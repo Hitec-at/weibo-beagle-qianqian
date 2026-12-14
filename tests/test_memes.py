@@ -148,10 +148,58 @@ class MemeSeedTest(unittest.TestCase):
 
         self.assertEqual(seed["pangzhuazhua"]["kind"], "fan_fiction")
         self.assertEqual(seed["cunzhang"]["kind"], "fan_fiction")
+        self.assertEqual(seed["chongni"]["kind"], "fan_fiction")
         self.assertIn("胖爪爪文学", seed["pangzhuazhua"]["auto_publish_terms"])
         self.assertIn("钱田村", seed["cunzhang"]["auto_publish_terms"])
         self.assertIn("不表示钱钱真实担任村长", seed["cunzhang"]["boundary"])
+        self.assertEqual(seed["chongni"]["name"], "溺爱式喂养")
+        self.assertIn("普通喂食", seed["chongni"]["boundary"])
+        self.assertEqual(
+            set(seed["chongni"]["curated_post_ids"]),
+            {
+                "4944744780924736",
+                "4938541493388799",
+                "4934575672787700",
+                "4941113683345592",
+            },
+        )
         self.assertEqual(seed["chishi"].get("kind", "behavior"), "behavior")
+
+    def test_20261214_confirmed_boundaries_are_registered(self) -> None:
+        seed = {item["slug"]: item for item in memes.load_seed()}
+
+        self.assertIn("摔个狗吃屎", seed["chishi"]["exclude"])
+        self.assertIn("跌个狗吃屎", seed["chishi"]["exclude"])
+        self.assertIn("摔倒", seed["chishi"]["boundary"])
+        self.assertIn("老黄", seed["pangshou-erxiangxing"]["exclude"])
+        self.assertIn("小黄", seed["pangshou-erxiangxing"]["exclude"])
+        self.assertIn("老黄、小黄", seed["pangshou-erxiangxing"]["boundary"])
+
+    def test_20261214_semantic_documents_are_registered(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        village = (root / "docs/semantics/qiantian-village-governance.md").read_text(
+            encoding="utf-8"
+        )
+        weight = (root / "docs/semantics/weight-duality.md").read_text(
+            encoding="utf-8"
+        )
+        professional = (
+            root / "docs/semantics/professional-personas.md"
+        ).read_text(encoding="utf-8")
+        classical = (
+            root / "docs/semantics/classical-phrase-parody.md"
+        ).read_text(encoding="utf-8")
+        index = (root / "docs/semantics/README.md").read_text(encoding="utf-8")
+
+        self.assertIn("酒桌应酬与基层监督", village)
+        self.assertIn("舆情处置与平台限流", village)
+        self.assertIn("致富节目与地方产业", village)
+        self.assertIn("称重供应商与公平秤问责", weight)
+        self.assertIn("体重数据与基层考核", weight)
+        self.assertIn("与宠物服装类型的关系", professional)
+        self.assertIn("胖瘦不能移", classical)
+        self.assertIn("professional-personas.md", index)
+        self.assertIn("classical-phrase-parody.md", index)
 
 
 class CuratedSyncTest(unittest.TestCase):

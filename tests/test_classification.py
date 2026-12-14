@@ -54,6 +54,11 @@ class ClassificationTest(unittest.TestCase):
         )
         self.assertIn("qianqian_aliases", categories)
 
+        categories = classify.classify_post(
+            self._post("4", "杨钱钱今天穿了新衣服")
+        )
+        self.assertIn("qianqian_aliases", categories)
+
         categories = classify.classify_post(self._post("1", "今天天气不错"))
         self.assertNotIn("qianqian_aliases", categories)
 
