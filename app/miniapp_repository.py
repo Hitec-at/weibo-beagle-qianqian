@@ -29,7 +29,7 @@ FEED_CATEGORIES = {
     "interactions": "interactions",
     "mengqian-cp": "interaction_mengqian_cp",
     "photos": "photos",
-    "entity-aliases": "entity_aliases",
+    "entity-aliases": "qianqian_aliases",
 }
 
 POST_SORTS = {"hot", "latest", "earliest"}
