@@ -136,6 +136,11 @@ class MiniAppApiTest(unittest.TestCase):
                 ("103", "memes", "rule"),
             )
             conn.execute(
+                "INSERT INTO post_categories (post_id, category, matched_by) "
+                "VALUES (?, ?, ?)",
+                ("102", "qianqian_aliases", "alias"),
+            )
+            conn.execute(
                 "INSERT INTO memes (slug, name, kind, aliases_json, origin, "
                 "explanation, behavior_tags_json, exclude_json, "
                 "search_queries_json, boundary, representative_url) "
@@ -169,6 +174,7 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertEqual(counts["home"], 3)
         self.assertEqual(counts["fan-memes"], 1)
         self.assertEqual(counts["memes"], 1)
+        self.assertEqual(counts["entity-aliases"], 1)
 
     def test_list_posts_defaults_to_hot_and_returns_safe_summary(self) -> None:
         result = miniapp_api.list_posts(
@@ -191,6 +197,12 @@ class MiniAppApiTest(unittest.TestCase):
 
         self.assertEqual([item["id"] for item in category["items"]], ["101"])
         self.assertEqual([item["id"] for item in meme["items"]], ["101"])
+
+        aliases = miniapp_api.list_posts(
+            feed="entity-aliases", meme="", page=1, page_size=20, sort="latest"
+        )["data"]
+        self.assertEqual(aliases["total"], 1)
+        self.assertEqual([item["id"] for item in aliases["items"]], ["102"])
 
     def test_search_supports_relevance_and_escaped_literal(self) -> None:
         result = miniapp_api.search_posts(
@@ -241,7 +253,7 @@ class MiniAppApiTest(unittest.TestCase):
 
         self.assertEqual(result["mode"], "dry-run")
         self.assertEqual(result["counts"]["posts"], 3)
-        self.assertEqual(result["counts"]["post_categories"], 2)
+        self.assertEqual(result["counts"]["post_categories"], 3)
 
     def test_mysql_repository_uses_mysql_placeholders_without_connecting(self) -> None:
         sqlite_repo = get_repository()
