@@ -34,8 +34,14 @@ class MiniProgramAssetTest(unittest.TestCase):
         )
 
         self.assertEqual(project["compileType"], "miniprogram")
-        self.assertEqual(project["appid"], "touristappid")
+        self.assertEqual(project["appid"], "wxf464fce1b706063d")
         self.assertNotIn("usingComponents", app)
+
+    def test_cloud_hosting_configuration_is_ready(self) -> None:
+        config = (MINI / "config.js").read_text(encoding="utf-8")
+
+        self.assertIn('cloudEnv: "prod-d9g9ubel05ab9e1da"', config)
+        self.assertIn('serviceName: "weibo-api"', config)
 
     def test_pages_do_not_reference_web_dom(self) -> None:
         forbidden = ("document.", "window.", "localStorage")

@@ -6,7 +6,8 @@ site.private.toml
 .public-snapshot-denylist.txt
 
 # 数据与私有高清图存档
-data/
+data/*
+!data/.gitkeep
 *.db
 *.sqlite
 
