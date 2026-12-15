@@ -1,5 +1,5 @@
 # 生产容器只读连接微信云托管 MySQL；仓库和镜像不包含运营数据快照。
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
