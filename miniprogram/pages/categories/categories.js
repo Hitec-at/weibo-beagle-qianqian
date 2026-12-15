@@ -1,58 +1,44 @@
 const app = getApp();
+const {
+  buildCategoryPageUrl,
+  visibleCategories
+} = require("../../utils/catalog");
 
 Page({
   data: {
     loading: true,
     error: "",
-    feeds: [],
-    behavior: [],
-    fanFiction: []
+    categories: []
   },
 
   onLoad() {
     this.load();
   },
 
+  onPullDownRefresh() {
+    this.load().finally(() => wx.stopPullDownRefresh());
+  },
+
   async load() {
     this.setData({ loading: true, error: "" });
     try {
-      const client = app.getClient();
-      const [bootstrap, behavior, fanFiction] = await Promise.all([
-        client.requestData("/bootstrap"),
-        client.requestData("/memes", { kind: "behavior" }),
-        client.requestData("/memes", { kind: "fan_fiction" })
-      ]);
+      const data = await app.getClient().requestData("/categories");
       this.setData({
-        feeds: bootstrap.feeds,
-        behavior: behavior.items,
-        fanFiction: fanFiction.items
+        categories: visibleCategories(data.categories || [])
       });
     } catch (error) {
-      this.setData({ error: error.message || "加载失败" });
+      this.setData({
+        error: error.message || "加载失败",
+        categories: []
+      });
     } finally {
       this.setData({ loading: false });
     }
   },
 
-  openFeed(event) {
-    const item = event.currentTarget.dataset.item;
-    wx.navigateTo({
-      url:
-        "/pages/feed/feed?feed=" +
-        encodeURIComponent(item.key) +
-        "&title=" +
-        encodeURIComponent(item.title)
-    });
-  },
-
-  openMeme(event) {
-    const item = event.currentTarget.dataset.item;
-    wx.navigateTo({
-      url:
-        "/pages/feed/feed?meme=" +
-        encodeURIComponent(item.slug) +
-        "&title=" +
-        encodeURIComponent(item.name)
-    });
+  openCategory(event) {
+    const id = event.currentTarget.dataset.id;
+    if (!id) return;
+    wx.navigateTo({ url: buildCategoryPageUrl(id) });
   }
 });

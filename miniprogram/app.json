@@ -4,6 +4,7 @@
     "pages/feed/feed",
     "pages/detail/detail",
     "pages/categories/categories",
+    "pages/category/category",
     "pages/search/search"
   ],
   "window": {

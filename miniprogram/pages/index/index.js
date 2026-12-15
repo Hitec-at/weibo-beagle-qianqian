@@ -1,110 +1,129 @@
 const app = getApp();
+const {
+  buildCategoryPageUrl,
+  buildSearchPageUrl,
+  selectFeaturedImages,
+  visibleCategories
+} = require("../../utils/catalog");
 
 Page({
   data: {
     loading: true,
     error: "",
-    feeds: [],
-    posts: [],
-    sorts: [],
-    sort: "hot",
+    searchError: "",
+    categories: [],
+    carousel: [],
+    currentCarousel: 0,
+    searching: false,
+    searchFocus: false,
+    searchQuery: "",
     rangeText: "",
-    notice: "",
-    page: 1,
-    hasMore: false
+    notice: ""
   },
 
   onLoad() {
-    this.refresh();
+    return this.refresh();
   },
 
   onPullDownRefresh() {
     this.refresh().finally(() => wx.stopPullDownRefresh());
   },
 
-  onReachBottom() {
-    if (!this.data.hasMore || this.data.loading) return;
-    this.loadPosts(this.data.page + 1, true);
-  },
-
   async refresh() {
     this.setData({ loading: true, error: "" });
     try {
-      const data = await app.getClient().requestData("/bootstrap");
-      const range = data.time_range;
+      const client = app.getClient();
+      const [bootstrap, featured] = await Promise.all([
+        client.requestData("/bootstrap"),
+        client
+          .requestData("/posts", {
+            feed: "photos",
+            page: 1,
+            page_size: 10,
+            sort: "hot"
+          })
+          .catch(() => ({ items: [] }))
+      ]);
+      const range = bootstrap.time_range || {};
       const rangeText = range.min_text
         ? range.min_text + " 至 " + range.max_text
         : "暂无收录微博";
       this.setData({
-        feeds: data.feeds,
-        sorts: data.sorts,
-        sort: data.default_sort || "hot",
+        categories: visibleCategories(bootstrap.categories || []),
+        carousel: selectFeaturedImages(
+          (featured && featured.items) || [],
+          5
+        ),
+        currentCarousel: 0,
         rangeText,
-        notice: data.notice || ""
+        notice: bootstrap.notice || ""
       });
-      await this.loadPosts(1, false);
     } catch (error) {
-      this.setData({ error: error.message || "加载失败" });
+      this.setData({
+        error: error.message || "加载失败",
+        categories: [],
+        carousel: []
+      });
     } finally {
       this.setData({ loading: false });
     }
   },
 
-  async loadPosts(page, append) {
-    const data = await app.getClient().requestData("/posts", {
-      feed: "home",
-      page,
-      page_size: 20,
-      sort: this.data.sort
-    });
+  onCarouselChange(event) {
     this.setData({
-      posts: append ? this.data.posts.concat(data.items) : data.items,
-      page: data.page,
-      hasMore: data.has_more
+      currentCarousel: Number(event.detail.current) || 0
     });
-  },
-
-  changeSort(event) {
-    const sort = event.currentTarget.dataset.sort;
-    if (sort === this.data.sort) return;
-    this.setData({ sort });
-    this.loadPosts(1, false).catch(error => {
-      this.setData({ error: error.message || "加载失败" });
-    });
-  },
-
-  openFeed(event) {
-    const item = event.currentTarget.dataset.item;
-    wx.navigateTo({
-      url:
-        "/pages/feed/feed?feed=" +
-        encodeURIComponent(item.key) +
-        "&title=" +
-        encodeURIComponent(item.title)
-    });
-  },
-
-  openCategories() {
-    wx.navigateTo({ url: "/pages/categories/categories" });
-  },
-
-  openSearch() {
-    wx.navigateTo({ url: "/pages/search/search" });
   },
 
   openDetail(event) {
+    const id = event.currentTarget.dataset.id;
+    if (!id) return;
     wx.navigateTo({
-      url: "/pages/detail/detail?id=" + encodeURIComponent(event.currentTarget.dataset.id)
+      url: "/pages/detail/detail?id=" + encodeURIComponent(id)
     });
   },
 
-  previewImage(event) {
-    const post = this.data.posts[Number(event.currentTarget.dataset.index || 0)];
-    const current = event.currentTarget.dataset.url;
-    if (!post) return;
-    wx.previewImage({
-      current,
-      urls: post.pics.map(item => item.url || item.thumb)
+  openCategory(event) {
+    const id = event.currentTarget.dataset.id;
+    if (!id) return;
+    wx.navigateTo({ url: buildCategoryPageUrl(id) });
+  },
+
+  openSearch() {
+    this.setData(
+      { searching: true, searchFocus: false, searchError: "" },
+      () => this.setData({ searchFocus: true })
+    );
+  },
+
+  closeSearch() {
+    this.setData({
+      searching: false,
+      searchFocus: false,
+      searchQuery: "",
+      searchError: ""
     });
+  },
+
+  onSearchInput(event) {
+    this.setData({
+      searchQuery: event.detail.value || "",
+      searchError: ""
+    });
+  },
+
+  submitSearch() {
+    const query = String(this.data.searchQuery || "").trim();
+    if (!query) {
+      this.setData({ searchError: "请输入搜索词" });
+      return;
+    }
+    this.setData({
+      searching: false,
+      searchFocus: false,
+      searchQuery: "",
+      searchError: ""
+    });
+    wx.navigateTo({ url: buildSearchPageUrl({ query }) });
   }
 });

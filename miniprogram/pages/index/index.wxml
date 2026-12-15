@@ -1,73 +1,91 @@
-<view class="page">
-  <view class="hero">
-    <view class="hero-title">比格钱钱 · 微博检索</view>
-    <view class="hero-text">{{notice}}</view>
-    <view class="hero-text range">收录范围：{{rangeText}}</view>
-  </view>
-
+<view class="page home-page">
   <view wx:if="{{error}}" class="error">{{error}}</view>
-
-  <view class="sort-row" style="margin-top: 28rpx;">
-    <view
-      wx:for="{{sorts}}"
-      wx:key="value"
-      class="chip {{sort === item.value ? 'active' : ''}}"
-      data-sort="{{item.value}}"
-      bindtap="changeSort"
-    >{{item.label}}</view>
-  </view>
-
-  <view class="section-title">分类与专题</view>
-  <view class="feed-grid">
-    <view
-      wx:for="{{feeds}}"
-      wx:key="key"
-      class="feed-card"
-      data-item="{{item}}"
-      bindtap="openFeed"
-    >
-      <view class="feed-card-title">{{item.title}}</view>
-      <view class="muted">收录 {{item.count}} 条</view>
-    </view>
-  </view>
-
-  <view class="sort-row" style="margin-top: 24rpx;">
-    <view class="button" bindtap="openCategories">分类条目</view>
-    <view class="button" bindtap="openSearch">搜索微博</view>
-  </view>
-
-  <view class="section-title">最新列表</view>
-  <view wx:if="{{!loading && !posts.length}}" class="empty">暂无内容</view>
-  <view
-    wx:for="{{posts}}"
-    wx:key="id"
-    class="card"
-    data-id="{{item.id}}"
-    bindtap="openDetail"
-  >
-    <view class="card-head">
-      <text>{{item.time_text}}</text>
-      <text>{{item.retweeted_user ? '转发互动' : item.author}}</text>
-    </view>
-    <view class="excerpt">{{item.text}}{{item.truncated ? '…' : ''}}</view>
-    <view wx:if="{{item.pics.length}}" class="thumbs">
-      <image
-        wx:for="{{item.pics}}"
-        wx:for-item="pic"
-        wx:for-index="picIndex"
-        wx:key="thumb"
-        class="thumb"
-        mode="aspectFill"
-        src="{{pic.thumb}}"
-        data-index="{{picIndex}}"
-        data-url="{{pic.url || pic.thumb}}"
-        catchtap="previewImage"
-      />
-    </view>
-    <view class="counts">
-      赞 {{item.counts.likes}} · 转 {{item.counts.reposts}} · 评 {{item.counts.comments}}
-    </view>
-  </view>
   <view wx:if="{{loading}}" class="empty">加载中…</view>
-  <view wx:if="{{!hasMore && posts.length}}" class="empty">已经到底了</view>
+
+  <block wx:if="{{!loading && !error}}">
+    <view class="featured-shell">
+      <swiper
+        wx:if="{{carousel.length}}"
+        class="featured-swiper"
+        circular="{{carousel.length > 1}}"
+        autoplay="{{carousel.length > 1}}"
+        interval="4500"
+        duration="500"
+        indicator-dots="{{carousel.length > 1}}"
+        indicator-color="rgba(255,255,255,0.55)"
+        indicator-active-color="#ffffff"
+        bindchange="onCarouselChange"
+      >
+        <swiper-item wx:for="{{carousel}}" wx:key="id">
+          <view
+            class="featured-slide"
+            data-id="{{item.id}}"
+            bindtap="openDetail"
+          >
+            <image class="featured-image" mode="aspectFill" src="{{item.image}}" />
+            <view class="featured-shade"></view>
+            <view class="featured-top">
+              <text class="featured-tag">经典图 · 原微博</text>
+              <text class="featured-count">{{currentCarousel + 1}} / {{carousel.length}}</text>
+            </view>
+            <view class="featured-caption">{{item.caption}}</view>
+          </view>
+        </swiper-item>
+      </swiper>
+      <view wx:else class="featured-empty">
+        <view class="featured-empty-mark">经</view>
+        <view class="featured-empty-title">经典图整理中</view>
+        <view class="muted">暂时没有可展示的已收录图片</view>
+      </view>
+    </view>
+
+    <view wx:if="{{!searching}}" class="search-launch" bindtap="openSearch">
+      <view class="search-glyph">搜</view>
+      <text class="search-placeholder">搜索微博、外号或名场面</text>
+      <view class="search-arrow">→</view>
+    </view>
+
+    <view wx:else class="search-compose">
+      <view class="search-input-wrap">
+        <view class="search-glyph small">搜</view>
+        <input
+          class="search-input compact"
+          value="{{searchQuery}}"
+          placeholder="搜索微博正文"
+          confirm-type="search"
+          focus="{{searchFocus}}"
+          bindinput="onSearchInput"
+          bindconfirm="submitSearch"
+        />
+      </view>
+      <view class="search-cancel" bindtap="closeSearch">取消</view>
+    </view>
+    <view wx:if="{{searchError}}" class="inline-error">{{searchError}}</view>
+
+    <view class="section-head">
+      <text class="section-heading">逛逛分类</text>
+      <text class="section-meta">四个入口</text>
+    </view>
+
+    <view wx:if="{{categories.length}}" class="category-grid">
+      <view
+        wx:for="{{categories}}"
+        wx:key="id"
+        class="category-card"
+        data-id="{{item.id}}"
+        bindtap="openCategory"
+      >
+        <text class="category-mark">{{item.mark}}</text>
+        <view class="category-name">{{item.name}}</view>
+        <view class="category-desc">{{item.description}}</view>
+        <view class="category-count">收录 {{item.count}} 条</view>
+      </view>
+    </view>
+    <view wx:else class="empty">暂无分类入口</view>
+
+    <view class="home-footer">
+      <view class="range-line">当前收录范围：{{rangeText}}</view>
+      <view class="footer-note">{{notice}}</view>
+    </view>
+  </block>
 </view>
