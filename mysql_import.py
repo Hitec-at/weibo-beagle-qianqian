@@ -78,6 +78,16 @@ CREATE TABLE IF NOT EXISTS post_categories (
     INDEX idx_post_categories_category (category)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS post_aliases (
+    post_id VARCHAR(32) NOT NULL,
+    alias_key VARCHAR(80) NOT NULL,
+    matched_by VARCHAR(32) NOT NULL,
+    matched_term VARCHAR(255) NOT NULL,
+    classified_at VARCHAR(64),
+    PRIMARY KEY (post_id, alias_key),
+    INDEX idx_post_aliases_key (alias_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS comments (
     id VARCHAR(32) PRIMARY KEY,
     post_id VARCHAR(32) NOT NULL,
@@ -189,6 +199,13 @@ TABLES: dict[str, tuple[str, ...]] = {
     "post_categories": (
         "post_id",
         "category",
+        "matched_by",
+        "matched_term",
+        "classified_at",
+    ),
+    "post_aliases": (
+        "post_id",
+        "alias_key",
         "matched_by",
         "matched_term",
         "classified_at",

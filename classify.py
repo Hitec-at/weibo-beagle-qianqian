@@ -53,6 +53,7 @@ def _candidates(day: str | None, all_posts: bool) -> list[dict]:
 
 def classify_post(post: dict) -> list[str]:
     store.clear_post_categories(post["id"])
+    store.clear_post_aliases(post["id"])
     text = post.get("text_plain") or ""
     categories = ["hot"]
     terms_by_category = {"hot": ""}
@@ -100,9 +101,17 @@ def classify_post(post: dict) -> list[str]:
     if filters.photo_match(post):
         add_category("photos")
 
-    alias_terms = filters.entity_alias_hits(text)
-    if alias_terms:
+    alias_matches = filters.entity_alias_matches(text)
+    if alias_matches:
+        alias_terms = [item["name"] for item in alias_matches]
         add_category("qianqian_aliases", "、".join(alias_terms))
+        for item in alias_matches:
+            store.add_post_alias(
+                post["id"],
+                item["key"],
+                matched_by="rule",
+                matched_term="、".join(item["terms"]),
+            )
 
     for slug in filters.curated_interaction_subcategories(post["id"]):
         category = f"interaction_{slug}"

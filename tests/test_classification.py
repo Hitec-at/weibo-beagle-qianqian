@@ -62,6 +62,36 @@ class ClassificationTest(unittest.TestCase):
         categories = classify.classify_post(self._post("1", "今天天气不错"))
         self.assertNotIn("qianqian_aliases", categories)
 
+    def test_entity_aliases_are_indexed_per_name_and_cleared_on_reclassify(self) -> None:
+        classify.classify_post(
+            self._post("90", "村长带着杨钱钱一起巡视钱田村")
+        )
+        conn = store.connect()
+        try:
+            rows = conn.execute(
+                "SELECT alias_key, matched_term FROM post_aliases "
+                "WHERE post_id = ? ORDER BY alias_key",
+                ("90",),
+            ).fetchall()
+        finally:
+            conn.close()
+        self.assertEqual(
+            [(row["alias_key"], row["matched_term"]) for row in rows],
+            [("cunzhang", "村长"), ("yang-qianqian", "杨钱钱")],
+        )
+
+        categories = classify.classify_post(self._post("90", "普通散步记录"))
+        self.assertNotIn("qianqian_aliases", categories)
+        conn = store.connect()
+        try:
+            count = conn.execute(
+                "SELECT COUNT(*) FROM post_aliases WHERE post_id = ?",
+                ("90",),
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        self.assertEqual(count, 0)
+
     def test_mengqian_cp_requires_interaction_match(self) -> None:
         categories = classify.classify_post(
             self._post("2", "今天和 @比格犬受害者联盟 高调示爱")

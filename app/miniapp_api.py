@@ -16,6 +16,7 @@ from app.miniapp_repository import (
     SEARCH_SORTS,
     get_repository,
 )
+from app.miniapp_catalog import build_category_tree, validate_scope
 from filters import search_terms
 from weibo_links import original_url
 
@@ -107,10 +108,13 @@ def _serialise_post(post: dict, *, detail: bool = False) -> dict:
         "is_video": bool(int(post.get("is_video") or 0)),
         "retweeted_user": str(post.get("retweeted_user") or ""),
     }
+    is_mengqian_cp = bool(int(post.get("is_mengqian_cp") or 0))
     if detail:
         labels = get_repository().post_labels(str(post["id"]))
+        is_mengqian_cp = "interaction_mengqian_cp" in labels["categories"]
         data["categories"] = labels["categories"]
         data["memes"] = labels["memes"]
+        data["aliases"] = labels["aliases"]
         data["video"] = (
             {
                 "source": int(video.get("source") or 0),
@@ -145,6 +149,11 @@ def _serialise_post(post: dict, *, detail: bool = False) -> dict:
             }
         else:
             data["source"] = None
+    data["badges"] = (
+        [{"key": "mengqian_cp", "label": "萌钱CP"}]
+        if is_mengqian_cp
+        else []
+    )
     return data
 
 
@@ -156,6 +165,13 @@ def _validate_feed(feed: str) -> str:
 
 def _validate_page(page: int, page_size: int) -> tuple[int, int]:
     return max(1, int(page or 1)), max(1, min(MAX_PAGE_SIZE, int(page_size or 20)))
+
+
+def _validate_category(category: str) -> str:
+    try:
+        return validate_scope(category)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="未知分类范围") from exc
 
 
 @router.get("/bootstrap")
@@ -178,6 +194,7 @@ def bootstrap() -> dict:
         {
             "api_version": "v1",
             "feeds": feeds,
+            "categories": build_category_tree(repo),
             "sorts": [
                 {"value": value, "label": label}
                 for value, label in MINIAPP_SORTS.items()
@@ -193,27 +210,38 @@ def bootstrap() -> dict:
     )
 
 
+@router.get("/categories")
+def categories() -> dict:
+    return _ok({"categories": build_category_tree(get_repository())})
+
+
 @router.get("/posts")
 def list_posts(
     feed: str = Query("home"),
     meme: str = Query("", max_length=80),
+    category: str = "",
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
     sort: str = Query("hot"),
 ) -> dict:
     feed = _validate_feed(feed)
+    category = _validate_category(category)
+    if category and meme.strip():
+        raise HTTPException(status_code=400, detail="分类和条目不能同时指定")
     if sort not in POST_SORTS:
         raise HTTPException(status_code=400, detail="未知排序")
     page, page_size = _validate_page(page, page_size)
     result = get_repository().list_posts(
         feed=feed,
         meme=meme.strip(),
+        category=category,
         page=page,
         page_size=page_size,
         sort=sort,
     )
     result["items"] = [_serialise_post(post) for post in result["items"]]
     result["feed"] = feed
+    result["category"] = category
     result["sort"] = sort
     return _ok(result)
 
@@ -221,6 +249,7 @@ def list_posts(
 @router.get("/search")
 def search_posts(
     q: str = Query("", max_length=MAX_QUERY_LENGTH),
+    category: str = "",
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE),
     sort: str = Query("relevance"),
@@ -230,14 +259,20 @@ def search_posts(
         raise HTTPException(status_code=400, detail="请输入搜索词")
     if sort not in SEARCH_SORTS:
         raise HTTPException(status_code=400, detail="未知排序")
+    category = _validate_category(category)
     page, page_size = _validate_page(page, page_size)
     result = get_repository().search_posts(
-        query=query, page=page, page_size=page_size, sort=sort
+        query=query,
+        category=category,
+        page=page,
+        page_size=page_size,
+        sort=sort,
     )
     result["items"] = [_serialise_post(post) for post in result["items"]]
     result.update(
         {
             "query": query,
+            "category": category or "all",
             "sort": sort,
             "sorts": [
                 {"value": value, "label": label}

@@ -33,7 +33,7 @@ FEED_CATEGORIES = {
 }
 
 POST_SORTS = {"hot", "latest", "earliest"}
-SEARCH_SORTS = {"relevance", "latest", "hot"}
+SEARCH_SORTS = {"relevance", "hot", "latest", "earliest"}
 MINIAPP_SORTS = {
     "hot": "热门",
     "latest": "最新",
@@ -41,14 +41,20 @@ MINIAPP_SORTS = {
 }
 SEARCH_SORT_LABELS = {
     "relevance": "相关度",
-    "latest": "最新",
     "hot": "热门",
+    "latest": "最新",
+    "earliest": "最早",
 }
 
 POST_COLUMNS = """
     id, mid, uid, screen_name, created_at, ts, text_plain,
     reposts_count, comments_count, attitudes_count, source,
-    is_longtext, is_video, is_live, has_pics, pics_json, retweeted_user
+    is_longtext, is_video, is_live, has_pics, pics_json, retweeted_user,
+    EXISTS (
+        SELECT 1 FROM post_categories badge_pc
+        WHERE badge_pc.post_id = posts.id
+          AND badge_pc.category = 'interaction_mengqian_cp'
+    ) AS is_mengqian_cp
 """
 
 
@@ -125,9 +131,77 @@ class Repository:
             tuple(params),
         )
 
+    def _scope_where(self, scope: str) -> tuple[str, tuple[Any, ...]]:
+        if scope == "memes":
+            return (
+                "EXISTS (SELECT 1 FROM post_memes pm "
+                "JOIN memes m ON m.slug = pm.meme_slug "
+                "WHERE pm.post_id = posts.id "
+                "AND m.kind = 'behavior' AND m.status = 'active')",
+                (),
+            )
+        if scope == "fan-memes":
+            return (
+                "EXISTS (SELECT 1 FROM post_memes pm "
+                "JOIN memes m ON m.slug = pm.meme_slug "
+                "WHERE pm.post_id = posts.id "
+                "AND m.kind = 'fan_fiction' AND m.status = 'active')",
+                (),
+            )
+        if scope == "qiancun-huaming":
+            return (
+                "EXISTS (SELECT 1 FROM post_aliases pa "
+                "WHERE pa.post_id = posts.id)",
+                (),
+            )
+        if scope == "mengqian-interactions":
+            return (
+                "EXISTS (SELECT 1 FROM post_categories pc "
+                f"WHERE pc.post_id = posts.id AND pc.category = {self.placeholder})",
+                ("interactions",),
+            )
+        if scope.startswith("meme:"):
+            slug = scope.split(":", 1)[1].strip()
+            if not slug:
+                raise ValueError("未知分类范围")
+            return (
+                "EXISTS (SELECT 1 FROM post_memes pm "
+                f"WHERE pm.post_id = posts.id AND pm.meme_slug = {self.placeholder})",
+                (slug,),
+            )
+        if scope.startswith("alias:"):
+            key = scope.split(":", 1)[1].strip()
+            if not key:
+                raise ValueError("未知分类范围")
+            return (
+                "EXISTS (SELECT 1 FROM post_aliases pa "
+                f"WHERE pa.post_id = posts.id AND pa.alias_key = {self.placeholder})",
+                (key,),
+            )
+        raise ValueError("未知分类范围")
+
+    def scope_count(self, scope: str) -> int:
+        where, params = self._scope_where(scope)
+        row = self._query_one(
+            f"SELECT COUNT(*) AS count FROM posts WHERE {where}", params
+        ) or {}
+        return int(row.get("count") or 0)
+
+    def alias_post_counts(self) -> dict[str, int]:
+        rows = self._query_all(
+            "SELECT alias_key, COUNT(DISTINCT post_id) AS count "
+            "FROM post_aliases GROUP BY alias_key"
+        )
+        return {
+            str(row["alias_key"]): int(row.get("count") or 0)
+            for row in rows
+        }
+
     def _list_where(
-        self, feed: str, meme: str = ""
+        self, feed: str, meme: str = "", category: str = ""
     ) -> tuple[str, tuple[Any, ...]]:
+        if category:
+            return self._scope_where(category)
         if meme:
             return (
                 "EXISTS (SELECT 1 FROM post_memes pm "
@@ -151,8 +225,9 @@ class Repository:
         page: int,
         page_size: int,
         sort: str,
+        category: str = "",
     ) -> dict:
-        where, params = self._list_where(feed, meme)
+        where, params = self._list_where(feed, meme, category)
         total_row = self._query_one(
             f"SELECT COUNT(*) AS total FROM posts WHERE {where}", params
         )
@@ -179,6 +254,7 @@ class Repository:
         page: int,
         page_size: int,
         sort: str,
+        category: str = "",
     ) -> dict:
         terms = _terms(query)
         clauses: list[str] = []
@@ -187,6 +263,10 @@ class Repository:
             clauses.append(self.search_like_sql)
             params.append(like_pattern(term))
         where = " AND ".join(clauses) if clauses else "1=0"
+        if category:
+            scope_where, scope_params = self._scope_where(category)
+            where = f"({where}) AND ({scope_where})"
+            params.extend(scope_params)
         total_row = self._query_one(
             f"SELECT COUNT(*) AS total FROM posts WHERE {where}", tuple(params)
         )
@@ -228,9 +308,15 @@ class Repository:
             "WHERE pm.post_id = ? ORDER BY m.sort_order, m.name",
             (post_id,),
         )
+        aliases = self._query_all(
+            "SELECT alias_key, matched_term FROM post_aliases "
+            "WHERE post_id = ? ORDER BY alias_key",
+            (post_id,),
+        )
         return {
             "categories": [row["category"] for row in categories],
             "memes": memes,
+            "aliases": aliases,
         }
 
     def list_memes(self, kind: str) -> list[dict]:
@@ -239,6 +325,7 @@ class Repository:
         return self._query_all(
             """
             SELECT m.slug, m.name, m.kind, m.origin, m.explanation, m.boundary,
+                   m.sort_order,
                    COUNT(pm.post_id) AS post_count
             FROM memes m
             LEFT JOIN post_memes pm ON pm.meme_slug = m.slug
