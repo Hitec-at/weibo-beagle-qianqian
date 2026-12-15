@@ -7,6 +7,7 @@ import config
 
 ALIAS_URL_RE = re.compile(r"(?:https?://|t\.cn/)\S+", re.IGNORECASE)
 ALIAS_MENTION_RE = re.compile(r"@[^\s@:：,，。！？!?；;]+")
+SEARCH_TERM_ALIASES = {"村": "钱村"}
 
 
 def like_pattern(term: str) -> str:
@@ -48,7 +49,8 @@ def photo_where(threshold: int | None = None) -> tuple[str, tuple]:
 
 
 def search_terms(q: str) -> list[str]:
-    return [t for t in re.split(r"\s+", (q or "").strip()) if t]
+    terms = [t for t in re.split(r"\s+", (q or "").strip()) if t]
+    return [SEARCH_TERM_ALIASES.get(term, term) for term in terms]
 
 
 def search_where(q: str) -> tuple[str, tuple]:
@@ -84,28 +86,6 @@ def interact_hits(text: str, retweeted_user: str) -> list[str]:
     """分类器用：正文或转发源账号命中的互动关键词。"""
     haystack = f"{text or ''}\n{retweeted_user or ''}"
     return [kw for kw in config.INTERACT_KEYWORDS if kw in haystack]
-
-
-def interaction_subcategory_hits(
-    text: str, retweeted_user: str
-) -> list[tuple[str, list[str]]]:
-    """分类器用：返回命中的互动子分类及其关键词。"""
-    haystack = f"{text or ''}\n{retweeted_user or ''}"
-    result: list[tuple[str, list[str]]] = []
-    for slug, terms in config.INTERACTION_SUBCATEGORIES.items():
-        hits = [term for term in terms if term in haystack]
-        if hits:
-            result.append((slug, hits))
-    return result
-
-
-def curated_interaction_subcategories(post_id: str) -> list[str]:
-    """返回人工审定属于某条互动关系线的子分类。"""
-    return [
-        slug
-        for slug, post_ids in config.INTERACTION_CURATED_POSTS.items()
-        if post_id in post_ids
-    ]
 
 
 def entity_alias_hits(text: str) -> list[str]:

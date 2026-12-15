@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 import filters
+import interaction_rules
 import store
 
 CST = timezone(timedelta(hours=8))
@@ -89,14 +90,20 @@ def classify_post(post: dict) -> list[str]:
     if fan_meme_terms:
         add_category("fan_memes", "、".join(fan_meme_terms))
 
-    interact_terms = filters.interact_hits(text, post.get("retweeted_user") or "")
-    if interact_terms:
-        add_category("interactions", "、".join(interact_terms))
-        for slug, hits in filters.interaction_subcategory_hits(
-            text, post.get("retweeted_user") or ""
-        ):
-            category = f"interaction_{slug}"
-            add_category(category, "、".join(hits))
+    interaction = interaction_rules.evaluate_interaction(post)
+    if interaction and interaction.published:
+        matched_term = "、".join(interaction.signals)
+        add_category(
+            "interactions",
+            matched_term,
+            matched_by=interaction.matched_by,
+        )
+        if interaction.is_cp:
+            add_category(
+                "interaction_mengqian_cp",
+                matched_term,
+                matched_by=interaction.matched_by,
+            )
 
     if filters.photo_match(post):
         add_category("photos")
@@ -112,11 +119,6 @@ def classify_post(post: dict) -> list[str]:
                 matched_by="rule",
                 matched_term="、".join(item["terms"]),
             )
-
-    for slug in filters.curated_interaction_subcategories(post["id"]):
-        category = f"interaction_{slug}"
-        add_category(category, "人工审定", matched_by="curated")
-        add_category("interactions", "人工审定", matched_by="curated")
 
     for category in categories:
         store.add_post_category(

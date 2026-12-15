@@ -337,6 +337,56 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertEqual([item["id"] for item in result["items"]], ["101"])
         self.assertEqual(empty["total"], 0)
 
+    def test_search_treats_single_village_as_qiancun_in_global_and_scoped_search(
+        self,
+    ) -> None:
+        conn = store.connect()
+        try:
+            conn.executemany(
+                "INSERT INTO posts (id, text_plain, ts) VALUES (?, ?, ?)",
+                [
+                    ("108", "钱村今天开会", 1_795_000_000),
+                    ("109", "村长今天开会", 1_795_000_100),
+                ],
+            )
+            conn.execute(
+                "INSERT INTO post_categories (post_id, category, matched_by) "
+                "VALUES (?, ?, ?)",
+                ("108", "interactions", "rule"),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        for category in ("", "mengqian-interactions"):
+            with self.subTest(category=category):
+                short = miniapp_api.search_posts(
+                    q="村",
+                    category=category,
+                    page=1,
+                    page_size=20,
+                    sort="relevance",
+                )["data"]
+                full = miniapp_api.search_posts(
+                    q="钱村",
+                    category=category,
+                    page=1,
+                    page_size=20,
+                    sort="relevance",
+                )["data"]
+                self.assertEqual([item["id"] for item in short["items"]], ["108"])
+                self.assertEqual(short["items"], full["items"])
+                self.assertEqual(short["terms"], ["钱村"])
+
+        village_head = miniapp_api.search_posts(
+            q="村长", page=1, page_size=20, sort="relevance"
+        )["data"]
+        self.assertEqual(
+            {item["id"] for item in village_head["items"]},
+            {"104", "109"},
+        )
+        self.assertEqual(village_head["terms"], ["村长"])
+
     def test_search_is_global_or_limited_to_the_requested_scope(self) -> None:
         unclassified = miniapp_api.search_posts(
             q="普通", category="", page=1, page_size=20, sort="relevance"

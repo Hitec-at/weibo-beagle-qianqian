@@ -37,7 +37,8 @@
 
 分类范围使用后端返回的稳定 ID：一级分类为 `memes`、`fan-memes`、
 `qiancun-huaming`、`mengqian-interactions`；二级条目为 `meme:<slug>`，
-钱村花名为 `alias:<key>`。搜索第一版只匹配微博正文，不搜索评论。
+钱村花名为 `alias:<key>`。搜索第一版只匹配微博正文，不搜索评论。单独搜索“村”
+时按“钱村”检索，不改“村长”这个称呼。
 
 列表和详情中的 `media` 是统一媒体数组，按原微博顺序混合图片与视频。图片项包含
 `thumb`、`url`；视频项包含视频封面 `poster`、来源 `source`、来源内序号
