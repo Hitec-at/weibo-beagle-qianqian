@@ -210,13 +210,5 @@ Page({
     const id = event.currentTarget.dataset.id;
     if (!id) return;
     wx.navigateTo({ url: buildCategoryPageUrl(id) });
-  },
-
-  openDetail(event) {
-    const id = event.currentTarget.dataset.id;
-    if (!id) return;
-    wx.navigateTo({
-      url: "/pages/detail/detail?id=" + encodeURIComponent(id)
-    });
   }
 });

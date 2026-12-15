@@ -78,6 +78,33 @@ test("post-card renders summary and exposes ordered mixed media", () => {
   assert.equal(context.data.badges[0].label, "萌钱CP");
 });
 
+test("post-card opens the matching detail page from the shared card action", () => {
+  const definition = loadComponent("../components/post-card/post-card");
+  const context = instance(definition, {
+    post: {
+      id: "42",
+      time_text: "2026-12-15 10:00",
+      author: "比格钱钱",
+      text: "一段摘要",
+      counts: { likes: 1, reposts: 2, comments: 3 }
+    }
+  });
+  const previousWx = global.wx;
+  const urls = [];
+  global.wx = {
+    navigateTo(options) {
+      urls.push(options.url);
+    }
+  };
+  try {
+    context.openDetail();
+  } finally {
+    global.wx = previousWx;
+  }
+
+  assert.deepEqual(urls, ["/pages/detail/detail?id=42"]);
+});
+
 test("media-viewer pauses the previous video when the user swipes away", () => {
   const definition = loadComponent("../components/media-viewer/media-viewer");
   const context = instance(definition, {

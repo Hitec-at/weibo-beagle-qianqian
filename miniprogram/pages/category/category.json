@@ -1,4 +1,7 @@
 {
   "navigationBarTitleText": "分类",
-  "enablePullDownRefresh": true
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "post-card": "../../components/post-card/post-card"
+  }
 }
