@@ -245,10 +245,18 @@ class MiniAppApiTest(unittest.TestCase):
         qiancun = next(
             item for item in result["categories"] if item["id"] == "qiancun-huaming"
         )
-        alias_counts = {item["alias_key"]: item["count"] for item in qiancun["children"]}
+        self.assertEqual(
+            [item["name"] for item in qiancun["children"]],
+            ["村长", "杨钱钱", "老猪", "花猪", "公公"],
+        )
+        alias_counts = {
+            item["alias_key"]: item["count"] for item in qiancun["children"]
+        }
         self.assertEqual(alias_counts["cunzhang"], 1)
         self.assertEqual(alias_counts["lao-zhu"], 1)
         self.assertEqual(alias_counts["yang-qianqian"], 0)
+        self.assertNotIn("pang-xifu", alias_counts)
+        self.assertNotIn("qian-fei", alias_counts)
 
     def test_categories_endpoint_returns_the_same_four_groups(self) -> None:
         result = miniapp_api.categories()["data"]
@@ -325,6 +333,51 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertEqual([item["id"] for item in alias["items"]], ["104"])
         self.assertEqual([item["id"] for item in interaction["items"]], ["104"])
         self.assertEqual(interaction["items"][0]["badges"][0]["key"], "mengqian_cp")
+
+    def test_hidden_alias_candidates_are_not_public_scopes_or_root_rows(self) -> None:
+        conn = store.connect()
+        try:
+            conn.execute(
+                "INSERT INTO post_aliases "
+                "(post_id, alias_key, matched_by, matched_term) "
+                "VALUES (?, ?, ?, ?)",
+                ("102", "pang-xifu", "rule", "胖媳妇"),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        qiancun = miniapp_api.list_posts(
+            feed="home",
+            meme="",
+            category="qiancun-huaming",
+            page=1,
+            page_size=20,
+            sort="latest",
+        )["data"]
+        self.assertEqual([item["id"] for item in qiancun["items"]], ["104"])
+
+        for category in ("alias:pang-xifu", "alias:qian-fei"):
+            with self.subTest(category=category):
+                with self.assertRaises(HTTPException) as list_error:
+                    miniapp_api.list_posts(
+                        feed="home",
+                        meme="",
+                        category=category,
+                        page=1,
+                        page_size=20,
+                        sort="hot",
+                    )
+                self.assertEqual(list_error.exception.status_code, 400)
+                with self.assertRaises(HTTPException) as search_error:
+                    miniapp_api.search_posts(
+                        q="钱钱",
+                        category=category,
+                        page=1,
+                        page_size=20,
+                        sort="relevance",
+                    )
+                self.assertEqual(search_error.exception.status_code, 400)
 
     def test_search_supports_relevance_and_escaped_literal(self) -> None:
         result = miniapp_api.search_posts(

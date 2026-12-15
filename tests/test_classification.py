@@ -51,7 +51,7 @@ class ClassificationTest(unittest.TestCase):
         self.assertIn("qianqian_aliases", categories)
 
         categories = classify.classify_post(
-            self._post("3", "钱妃娘娘吉祥")
+            self._post("3", "公公请上车")
         )
         self.assertIn("qianqian_aliases", categories)
 
@@ -62,6 +62,23 @@ class ClassificationTest(unittest.TestCase):
 
         categories = classify.classify_post(self._post("1", "今天天气不错"))
         self.assertNotIn("qianqian_aliases", categories)
+
+    def test_candidate_aliases_remain_auditable_but_are_not_publicly_classified(
+        self,
+    ) -> None:
+        for post_id, text, expected_key in (
+            ("5", "胖媳妇想喝奶茶了", "pang-xifu"),
+            ("6", "钱妃娘娘吉祥", "qian-fei"),
+        ):
+            with self.subTest(text=text):
+                self.assertNotIn(
+                    "qianqian_aliases",
+                    classify.classify_post(self._post(post_id, text)),
+                )
+                matches = filters.entity_alias_matches(
+                    text, include_hidden=True
+                )
+                self.assertEqual([item["key"] for item in matches], [expected_key])
 
     def test_entity_aliases_are_indexed_per_name_and_cleared_on_reclassify(self) -> None:
         classify.classify_post(

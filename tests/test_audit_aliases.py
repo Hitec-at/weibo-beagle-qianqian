@@ -43,6 +43,7 @@ class AliasAuditTest(unittest.TestCase):
                     ("2", "42", "1002", 200, "//@花猪厨:成功的猪手"),
                     ("3", "42", "1003", 300, "回复@村长:路过"),
                     ("4", "42", "1004", 400, "村长今天来巡视"),
+                    ("5", "42", "1005", 500, "胖媳妇想喝奶茶了"),
                 ],
             )
             conn.execute(
@@ -73,6 +74,9 @@ class AliasAuditTest(unittest.TestCase):
             [item["post_id"] for item in village_head["mention_only_matches"]],
             ["3"],
         )
+
+        candidate = by_alias["胖媳妇"]
+        self.assertEqual(candidate["body_post_count"], 1)
 
 
 if __name__ == "__main__":
