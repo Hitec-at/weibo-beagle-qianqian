@@ -5,6 +5,9 @@ import re
 
 import config
 
+ALIAS_URL_RE = re.compile(r"(?:https?://|t\.cn/)\S+", re.IGNORECASE)
+ALIAS_MENTION_RE = re.compile(r"@[^\s@:：,，。！？!?；;]+")
+
 
 def like_pattern(term: str) -> str:
     esc = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -110,9 +113,16 @@ def entity_alias_hits(text: str) -> list[str]:
     return [item["name"] for item in entity_alias_matches(text)]
 
 
+def clean_alias_text(text: str) -> str:
+    """移除链接和 @ 用户名，只保留可视为微博正文的内容。"""
+    value = ALIAS_URL_RE.sub(" ", text or "")
+    value = ALIAS_MENTION_RE.sub(" ", value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
 def entity_alias_matches(text: str) -> list[dict]:
     """返回正文命中的钱村花名及其稳定标识。"""
-    haystack = (text or "").lower()
+    haystack = clean_alias_text(text).lower()
     result: list[dict] = []
     for entry in config.ENTITY_ALIAS_DEFINITIONS:
         hits = [term for term in entry["terms"] if term.lower() in haystack]

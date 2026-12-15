@@ -17,21 +17,16 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import config
+import filters
 from weibo_links import original_url
 
 CST = timezone(timedelta(hours=8))
-URL_RE = re.compile(r"https?://\S+|t\.cn/\S+")
-MENTION_RE = re.compile(r"@[^\s:：,，。！？!?]+")
 PHONE_RE = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
 WECHAT_RE = re.compile(r"(?i)(?:vx|微信)\s*[:：]?\s*[a-z0-9_-]{5,}")
 
 
 def _text(value: Any) -> str:
     return " ".join(str(value or "").split())
-
-
-def _without_mentions(text: str) -> str:
-    return _text(MENTION_RE.sub("", URL_RE.sub("", text or "")))
 
 
 def _public_text(text: str) -> str:
@@ -88,11 +83,25 @@ def _audit(db_path: Path) -> list[dict]:
         conn.close()
 
     post_by_id = {post["id"]: post for post in posts}
+    clean_matches = {
+        post["id"]: {
+            item["key"]: item["name"]
+            for item in filters.entity_alias_matches(post.get("text_plain") or "")
+        }
+        for post in posts
+    }
     result: list[dict] = []
     for alias in config.ENTITY_ALIASES:
+        definition = next(
+            item
+            for item in config.ENTITY_ALIAS_DEFINITIONS
+            if item["name"] == alias
+        )
         raw_body = [post for post in posts if alias in (post.get("text_plain") or "")]
         clean_body = [
-            post for post in posts if alias in _without_mentions(post.get("text_plain") or "")
+            post
+            for post in posts
+            if clean_matches.get(post["id"], {}).get(definition["key"]) == alias
         ]
         body_ids = {post["id"] for post in clean_body}
         comment_matches = [
