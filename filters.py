@@ -100,11 +100,18 @@ def clean_alias_text(text: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
-def entity_alias_matches(text: str) -> list[dict]:
-    """返回正文命中的钱村花名及其稳定标识。"""
+def entity_alias_matches(
+    text: str, *, include_hidden: bool = False
+) -> list[dict]:
+    """返回正文命中的钱村花名；默认只包含公开称呼。"""
     haystack = clean_alias_text(text).lower()
     result: list[dict] = []
-    for entry in config.ENTITY_ALIAS_DEFINITIONS:
+    definitions = (
+        config.ENTITY_ALIAS_DEFINITIONS
+        if include_hidden
+        else config.PUBLIC_ENTITY_ALIAS_DEFINITIONS
+    )
+    for entry in definitions:
         hits = [term for term in entry["terms"] if term.lower() in haystack]
         if not hits:
             continue

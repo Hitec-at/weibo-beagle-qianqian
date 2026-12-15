@@ -86,7 +86,10 @@ def _audit(db_path: Path) -> list[dict]:
     clean_matches = {
         post["id"]: {
             item["key"]: item["name"]
-            for item in filters.entity_alias_matches(post.get("text_plain") or "")
+            for item in filters.entity_alias_matches(
+                post.get("text_plain") or "",
+                include_hidden=True,
+            )
         }
         for post in posts
     }

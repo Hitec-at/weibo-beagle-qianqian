@@ -9,6 +9,7 @@ import os
 import sqlite3
 from typing import Any
 
+import config
 import store
 from filters import like_pattern, search_terms
 
@@ -145,10 +146,16 @@ class Repository:
                 (),
             )
         if scope == "qiancun-huaming":
+            alias_keys = tuple(
+                str(item["key"]) for item in config.PUBLIC_ENTITY_ALIAS_DEFINITIONS
+            )
+            if not alias_keys:
+                return "1=0", ()
+            placeholders = ", ".join(self.placeholder for _ in alias_keys)
             return (
-                "EXISTS (SELECT 1 FROM post_aliases pa "
-                "WHERE pa.post_id = posts.id)",
-                (),
+                "posts.id IN (SELECT pa.post_id FROM post_aliases pa "
+                f"WHERE pa.alias_key IN ({placeholders}))",
+                alias_keys,
             )
         if scope == "mengqian-interactions":
             return (
@@ -167,11 +174,13 @@ class Repository:
             )
         if scope.startswith("alias:"):
             key = scope.split(":", 1)[1].strip()
-            if not key:
+            if not key or key not in {
+                item["key"] for item in config.PUBLIC_ENTITY_ALIAS_DEFINITIONS
+            }:
                 raise ValueError("未知分类范围")
             return (
-                "EXISTS (SELECT 1 FROM post_aliases pa "
-                f"WHERE pa.post_id = posts.id AND pa.alias_key = {self.placeholder})",
+                "posts.id IN (SELECT pa.post_id FROM post_aliases pa "
+                f"WHERE pa.alias_key = {self.placeholder})",
                 (key,),
             )
         raise ValueError("未知分类范围")
