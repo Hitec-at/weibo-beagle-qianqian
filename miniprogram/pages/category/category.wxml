@@ -1,0 +1,116 @@
+<view class="page category-page">
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+
+  <view class="category-hero">
+    <view class="eyebrow">{{parentName ? parentName + ' / 二级条目' : '一级分类'}}</view>
+    <view class="category-title">{{title}}</view>
+    <view class="category-description">{{description}}</view>
+    <view class="category-summary">{{summaryText}}</view>
+  </view>
+
+  <view class="scope-search">
+    <view class="search-input-wrap">
+      <view class="search-glyph">搜</view>
+      <input
+        class="scope-input"
+        value="{{query}}"
+        placeholder="{{searchPlaceholder}}"
+        confirm-type="search"
+        bindinput="onInput"
+        bindconfirm="submitSearch"
+      />
+    </view>
+    <view wx:if="{{query || activeQuery}}" class="search-clear" bindtap="clearSearch">清空</view>
+    <view class="search-submit" bindtap="submitSearch">搜索</view>
+  </view>
+
+  <view wx:if="{{isGroup && !activeQuery}}" class="children-section">
+    <view class="section-head">
+      <text class="section-title">下级条目</text>
+      <text class="section-meta">点进去继续查找</text>
+    </view>
+    <view class="children-grid">
+      <view
+        wx:for="{{children}}"
+        wx:key="id"
+        class="child-card"
+        data-id="{{item.id}}"
+        bindtap="openChild"
+      >
+        <text class="child-mark">{{item.mark}}</text>
+        <view class="child-name">{{item.name}}</view>
+        <view class="child-description">{{item.description}}</view>
+        <view class="child-count">收录 {{item.count}} 条</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{activeQuery || (!isGroup && !loading)}}" class="results-section">
+    <view wx:if="{{activeQuery}}" class="search-summary">
+      <view>
+        <view class="search-summary-label">当前搜索范围：{{title}}</view>
+        <view class="search-summary-query">“{{activeQuery}}”</view>
+      </view>
+      <view class="back-link" bindtap="clearSearch">
+        {{isGroup ? '返回下级条目' : '返回分类列表'}}
+      </view>
+    </view>
+
+    <view wx:if="{{!loading}}" class="result-toolbar">
+      <text class="result-count">共 {{total}} 条</text>
+      <view class="sort-row">
+        <view
+          wx:for="{{sorts}}"
+          wx:key="value"
+          class="sort-chip {{sort === item.value ? 'active' : ''}}"
+          data-sort="{{item.value}}"
+          bindtap="changeSort"
+        >{{item.label}}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{loading && !posts.length}}" class="empty">加载中…</view>
+    <view wx:if="{{!loading && !posts.length}}" class="empty">
+      {{activeQuery ? '该分类内没有匹配的微博' : '暂无内容'}}
+    </view>
+
+    <view
+      wx:for="{{posts}}"
+      wx:key="id"
+      class="result-card"
+      data-id="{{item.id}}"
+      bindtap="openDetail"
+    >
+      <view class="result-meta">
+        <text>{{item.time_text}}</text>
+        <text>{{item.author}}</text>
+      </view>
+      <view wx:if="{{item.badges.length}}" class="badge-row">
+        <text
+          wx:for="{{item.badges}}"
+          wx:for-item="badge"
+          wx:key="key"
+          class="post-badge"
+        >{{badge.label}}</text>
+      </view>
+      <view class="result-text">{{item.text}}{{item.truncated ? '…' : ''}}</view>
+      <view wx:if="{{item.pics.length}}" class="result-media">
+        <image
+          wx:for="{{item.pics}}"
+          wx:for-item="pic"
+          wx:key="thumb"
+          class="result-thumb"
+          mode="aspectFill"
+          src="{{pic.thumb || pic.url}}"
+        />
+      </view>
+      <view class="result-footer">
+        <text>赞 {{item.counts.likes}} · 转 {{item.counts.reposts}} · 评 {{item.counts.comments}}</text>
+        <text wx:if="{{item.is_video}}" class="video-label">视频 · 进详情播放</text>
+      </view>
+    </view>
+
+    <view wx:if="{{loadingMore}}" class="empty">加载中…</view>
+    <view wx:if="{{!loading && !loadingMore && !hasMore && posts.length}}" class="empty">已经到底了</view>
+  </view>
+</view>

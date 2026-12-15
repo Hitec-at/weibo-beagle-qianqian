@@ -1,0 +1,316 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const categories = [
+  {
+    id: "memes",
+    name: "N宗罪",
+    description: "钱钱干过的坏事",
+    visible: true,
+    order: 10,
+    count: 8,
+    children: [
+      {
+        id: "meme:chishi",
+        name: "吃屎",
+        description: "食用粪便或偷有屎的纸尿裤",
+        visible: true,
+        order: 1,
+        count: 3
+      }
+    ]
+  },
+  {
+    id: "fan-memes",
+    name: "粉丝二创",
+    description: "粉丝虚构故事",
+    visible: true,
+    order: 20,
+    count: 2,
+    children: []
+  },
+  {
+    id: "qiancun-huaming",
+    name: "钱村花名",
+    description: "粉丝给钱钱的称呼",
+    visible: true,
+    order: 30,
+    count: 2,
+    children: []
+  },
+  {
+    id: "mengqian-interactions",
+    name: "萌钱互动",
+    description: "钱钱与互动账号的关系",
+    visible: true,
+    order: 40,
+    count: 1,
+    children: []
+  }
+];
+
+function loadPage(relativePath, options) {
+  const previousGetApp = global.getApp;
+  const previousPage = global.Page;
+  const previousWx = global.wx;
+  let definition;
+  global.getApp = () => options.app;
+  global.Page = value => {
+    definition = value;
+  };
+  global.wx = Object.assign(
+    {
+      setNavigationBarTitle() {},
+      navigateTo() {},
+      pageScrollTo() {},
+      stopPullDownRefresh() {}
+    },
+    options.wx || {}
+  );
+
+  const modulePath = require.resolve(relativePath);
+  delete require.cache[modulePath];
+  require(modulePath);
+
+  const page = Object.assign({}, definition);
+  page.data = JSON.parse(JSON.stringify(definition.data || {}));
+  page.setData = function setData(patch, callback) {
+    Object.assign(this.data, patch);
+    if (callback) callback.call(this);
+  };
+
+  return {
+    page,
+    restore() {
+      global.getApp = previousGetApp;
+      global.Page = previousPage;
+      global.wx = previousWx;
+      delete require.cache[modulePath];
+    }
+  };
+}
+
+test("homepage loads only the four categories and image-only featured candidates", async () => {
+  const requests = [];
+  const app = {
+    getClient() {
+      return {
+        async requestData(path, data) {
+          requests.push({ path, data });
+          if (path === "/bootstrap") {
+            return {
+              categories,
+              time_range: { min_text: "2024-01-01 10:00", max_text: "2026-12-15 10:00" },
+              notice: "只读索引"
+            };
+          }
+          return {
+            items: [
+              { id: "video", is_video: true, pics: [{ thumb: "v.jpg" }] },
+              { id: "image", is_video: false, pics: [{ thumb: "i.jpg" }], text: "经典图", counts: { likes: 8 } }
+            ]
+          };
+        }
+      };
+    }
+  };
+  const loaded = loadPage("../pages/index/index", { app });
+  try {
+    await loaded.page.onLoad();
+    assert.deepEqual(loaded.page.data.categories.map(item => item.name), [
+      "N宗罪",
+      "粉丝二创",
+      "钱村花名",
+      "萌钱互动"
+    ]);
+    assert.deepEqual(loaded.page.data.carousel.map(item => item.id), ["image"]);
+    assert.equal(loaded.page.data.posts, undefined);
+    assert.deepEqual(requests[1], {
+      path: "/posts",
+      data: { feed: "photos", page: 1, page_size: 10, sort: "hot" }
+    });
+  } finally {
+    loaded.restore();
+  }
+});
+
+test("homepage search focuses the input, rejects blank input and navigates on enter", () => {
+  const urls = [];
+  const loaded = loadPage("../pages/index/index", {
+    app: { getClient() { throw new Error("not used"); } },
+    wx: {
+      navigateTo(options) {
+        urls.push(options.url);
+      }
+    }
+  });
+  try {
+    loaded.page.openSearch();
+    assert.equal(loaded.page.data.searching, true);
+    assert.equal(loaded.page.data.searchFocus, true);
+
+    loaded.page.onSearchInput({ detail: { value: "   " } });
+    loaded.page.submitSearch();
+    assert.equal(loaded.page.data.searchError, "请输入搜索词");
+    assert.equal(urls.length, 0);
+
+    loaded.page.onSearchInput({ detail: { value: " 纸尿裤 偷吃 " } });
+    loaded.page.submitSearch();
+    assert.match(urls[0], /^\/pages\/search\/search\?q=/);
+    assert.match(urls[0], /%E7%BA%B8%E5%B0%BF%E8%A3%A4%20%E5%81%B7%E5%90%83/);
+  } finally {
+    loaded.restore();
+  }
+});
+
+test("search page passes the decoded query and category scope to the backend", async () => {
+  const requests = [];
+  const app = {
+    getClient() {
+      return {
+        async requestData(path, data) {
+          requests.push({ path, data });
+          return {
+            items: [],
+            total: 0,
+            page: 1,
+            has_more: false,
+            sorts: [
+              { value: "relevance", label: "相关度" },
+              { value: "hot", label: "热门" },
+              { value: "latest", label: "最新" },
+              { value: "earliest", label: "最早" }
+            ]
+          };
+        }
+      };
+    }
+  };
+  const loaded = loadPage("../pages/search/search", { app });
+  try {
+    await loaded.page.onLoad({
+      q: "%E7%BA%B8%E5%B0%BF%E8%A3%A4",
+      category: "meme%3Achishi",
+      scopeName: "%E5%90%83%E5%B1%8E"
+    });
+    assert.equal(loaded.page.data.query, "纸尿裤");
+    assert.equal(loaded.page.data.scope, "meme:chishi");
+    assert.equal(loaded.page.data.scopeName, "吃屎");
+    assert.equal(loaded.page.data.sort, "relevance");
+    assert.equal(loaded.page.data.searched, true);
+    assert.deepEqual(requests[0], {
+      path: "/search",
+      data: {
+        q: "纸尿裤",
+        page: 1,
+        page_size: 20,
+        sort: "relevance",
+        category: "meme:chishi"
+      }
+    });
+
+    await loaded.page.changeSort({
+      currentTarget: { dataset: { sort: "latest" } }
+    });
+    assert.equal(requests[requests.length - 1].data.sort, "latest");
+    assert.equal(requests[requests.length - 1].data.page, 1);
+  } finally {
+    loaded.restore();
+  }
+});
+
+test("category group stays on children until a scoped search is submitted", async () => {
+  const requests = [];
+  const app = {
+    getClient() {
+      return {
+        async requestData(path, data) {
+          requests.push({ path, data });
+          if (path === "/categories") return { categories };
+          return { items: [{ id: "p1", time_text: "今天", author: "比格钱钱", text: "纸尿裤", counts: {} }], total: 1, page: 1, has_more: false };
+        }
+      };
+    }
+  };
+  const loaded = loadPage("../pages/category/category", { app });
+  try {
+    await loaded.page.onLoad({ category: "memes" });
+    assert.equal(loaded.page.data.isGroup, true);
+    assert.deepEqual(loaded.page.data.children.map(item => item.name), ["吃屎"]);
+    assert.equal(requests.filter(item => item.path === "/posts").length, 0);
+
+    loaded.page.onInput({ detail: { value: "纸尿裤" } });
+    await loaded.page.submitSearch();
+    const searchRequest = requests[requests.length - 1];
+    assert.equal(searchRequest.path, "/search");
+    assert.equal(searchRequest.data.category, "memes");
+    assert.equal(searchRequest.data.sort, "relevance");
+    assert.equal(loaded.page.data.posts.length, 1);
+
+    loaded.page.clearSearch();
+    assert.equal(loaded.page.data.activeQuery, "");
+    assert.equal(loaded.page.data.posts.length, 0);
+    assert.match(loaded.page.data.summaryText, /1 个下级条目/);
+  } finally {
+    loaded.restore();
+  }
+});
+
+test("leaf category loads hot posts directly and keeps CP badges", async () => {
+  const requests = [];
+  const app = {
+    getClient() {
+      return {
+        async requestData(path, data) {
+          requests.push({ path, data });
+          if (path === "/categories") return { categories };
+          return {
+            items: [
+              {
+                id: "p2",
+                time_text: "今天",
+                author: "比格钱钱",
+                text: "萌钱互动",
+                badges: [{ key: "mengqian_cp", label: "萌钱CP" }],
+                counts: {}
+              }
+            ],
+            total: 1,
+            page: 1,
+            has_more: false
+          };
+        }
+      };
+    }
+  };
+  const loaded = loadPage("../pages/category/category", { app });
+  try {
+    await loaded.page.onLoad({ category: "mengqian-interactions" });
+    assert.equal(loaded.page.data.isGroup, false);
+    const listRequest = requests.find(item => item.path === "/posts");
+    assert.deepEqual(listRequest.data, {
+      feed: "home",
+      page: 1,
+      page_size: 20,
+      sort: "hot",
+      category: "mengqian-interactions"
+    });
+    assert.equal(loaded.page.data.posts[0].badges[0].label, "萌钱CP");
+
+    await loaded.page.changeSort({
+      currentTarget: { dataset: { sort: "earliest" } }
+    });
+    const sortedRequest = requests[requests.length - 1];
+    assert.equal(sortedRequest.path, "/posts");
+    assert.equal(sortedRequest.data.sort, "earliest");
+    assert.equal(sortedRequest.data.page, 1);
+
+    loaded.page.onInput({ detail: { value: "官宣" } });
+    await loaded.page.submitSearch();
+    const searchRequest = requests[requests.length - 1];
+    assert.equal(searchRequest.data.category, "mengqian-interactions");
+    assert.equal(searchRequest.data.sort, "relevance");
+  } finally {
+    loaded.restore();
+  }
+});

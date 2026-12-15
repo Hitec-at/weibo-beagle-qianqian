@@ -1,44 +1,27 @@
-<view class="page">
-  <view wx:if="{{error}}" class="error">{{error}}</view>
-  <view wx:if="{{loading}}" class="empty">加载中…</view>
-
-  <view class="section-title">内容入口</view>
-  <view class="feed-grid">
-    <view
-      wx:for="{{feeds}}"
-      wx:key="key"
-      class="feed-card"
-      data-item="{{item}}"
-      bindtap="openFeed"
-    >
-      <view class="feed-card-title">{{item.title}}</view>
-      <view class="muted">{{item.count}} 条</view>
+<view class="page categories-page">
+  <view class="categories-intro">
+    <view class="categories-title">四个入口，继续往下找</view>
+    <view class="categories-text">
+      每个入口都有一句话说明；进入后还能在当前分类里继续搜索。
     </view>
   </view>
 
-  <view class="section-title">N宗罪</view>
-  <view
-    wx:for="{{behavior}}"
-    wx:key="slug"
-    class="card"
-    data-item="{{item}}"
-    bindtap="openMeme"
-  >
-    <view class="feed-card-title">{{item.name}}</view>
-    <view class="muted">{{item.explanation}}</view>
-    <view class="counts">收录 {{item.post_count}} 条</view>
-  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
 
-  <view class="section-title">粉丝二创</view>
-  <view
-    wx:for="{{fanFiction}}"
-    wx:key="slug"
-    class="card"
-    data-item="{{item}}"
-    bindtap="openMeme"
-  >
-    <view class="feed-card-title">{{item.name}}</view>
-    <view class="muted">{{item.explanation}}</view>
-    <view class="counts">收录 {{item.post_count}} 条</view>
+  <view wx:if="{{!loading && categories.length}}" class="category-grid">
+    <view
+      wx:for="{{categories}}"
+      wx:key="id"
+      class="category-card"
+      data-id="{{item.id}}"
+      bindtap="openCategory"
+    >
+      <text class="category-mark">{{item.mark}}</text>
+      <view class="category-name">{{item.name}}</view>
+      <view class="category-desc">{{item.description}}</view>
+      <view class="category-count">收录 {{item.count}} 条</view>
+    </view>
   </view>
+  <view wx:if="{{!loading && !error && !categories.length}}" class="empty">暂无分类</view>
 </view>
