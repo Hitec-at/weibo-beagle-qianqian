@@ -6,12 +6,11 @@
 from __future__ import annotations
 
 import os
-import re
 import sqlite3
 from typing import Any
 
 import store
-from filters import like_pattern
+from filters import like_pattern, search_terms
 
 FEED_LABELS = {
     "home": "全部微博",
@@ -57,10 +56,6 @@ POST_COLUMNS = """
           AND badge_pc.category = 'interaction_mengqian_cp'
     ) AS is_mengqian_cp
 """
-
-
-def _terms(value: str) -> list[str]:
-    return [item for item in re.split(r"\s+", (value or "").strip()) if item]
 
 
 class Repository:
@@ -257,7 +252,7 @@ class Repository:
         sort: str,
         category: str = "",
     ) -> dict:
-        terms = _terms(query)
+        terms = search_terms(query)
         clauses: list[str] = []
         params: list[Any] = []
         for term in terms:

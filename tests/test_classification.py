@@ -137,11 +137,19 @@ class ClassificationTest(unittest.TestCase):
 
     def test_mengqian_cp_requires_interaction_match(self) -> None:
         categories = classify.classify_post(
-            self._post("2", "今天和 @比格犬受害者联盟 高调示爱")
+            self._post("2", "今天钱钱和 @比格犬受害者联盟 高调示爱")
         )
 
         self.assertIn("interactions", categories)
         self.assertIn("interaction_mengqian_cp", categories)
+
+    def test_interaction_account_mention_alone_is_not_published(self) -> None:
+        categories = classify.classify_post(
+            self._post("4", "@比格犬受害者联盟 端午安康")
+        )
+
+        self.assertNotIn("interactions", categories)
+        self.assertNotIn("interaction_mengqian_cp", categories)
 
     def test_mengqian_cp_does_not_match_outside_interactions(self) -> None:
         categories = classify.classify_post(
