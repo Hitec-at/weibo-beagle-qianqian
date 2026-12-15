@@ -1,6 +1,6 @@
 # 技术文档
 
-本目录面向维护者和代码贡献者。普通读者直接访问站点即可，不需要阅读这里的运行、抓取和部署说明。
+本目录面向维护者和代码贡献者。普通读者直接使用微信小程序即可，不需要阅读这里的运行、抓取和部署说明。
 
 ## 开发与工具
 
@@ -21,10 +21,5 @@
 - [N宗罪 baseline v2 审核](baseline-reviews/2026-11-11-v2.md)
 - [N宗罪 baseline v3 首批人工审核](baseline-reviews/2026-11-12-v3.md)
 - [钱田村治理与上贡](../semantics/qiantian-village-governance.md)
-
-## 发布
-
-- [云端部署 SOP](deploy-sop.md)
-- [每日生产巡检](daily-patrol.md)
 
 产品边界、术语和优先级分别见[项目语言表](../glossary.md)、[项目决策](../decisions/README.md)和[路线图](../roadmap.md)。

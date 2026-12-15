@@ -13,7 +13,7 @@
 - 提交前运行：
 
   ```bash
-  python -m compileall -q app baseline.py comment_pilot.py config.py classify.py fetch_weibo.py filters.py memes.py patrol.py store.py wbq.py
+  python -m compileall -q app baseline.py comment_pilot.py config.py classify.py fetch_weibo.py filters.py interaction_rules.py memes.py mysql_import.py store.py weibo_cookie_refresh.py wbq.py
   python -m unittest discover -s tests -v
   ```
 
@@ -22,5 +22,5 @@
 不要提交 `.env`、Cookie、Token、SQLite 数据库、`data/`、`dist/` 或 `*.private`
 文件。微博抓取必须遵守项目默认的请求间隔、休眠和每日请求上限。
 
-生产部署和不可变数据 Release 的操作规则见
-[`AGENTS.md`](AGENTS.md) 与 [`docs/technical/deploy-sop.md`](docs/technical/deploy-sop.md)。
+生产发布和不可变数据 Release 的操作规则见
+[`AGENTS.md`](AGENTS.md) 与 [`docs/technical/wechat-miniprogram.md`](docs/technical/wechat-miniprogram.md)。
