@@ -34,5 +34,6 @@
 ## License 与数据
 
 本项目代码使用 [MIT License](LICENSE)。微博正文、评论、图片、视频及其他第三方
-内容的权利仍归原作者或相应权利人；MIT License 不覆盖这些内容。公开的 `data-*`
-Release 是站点运行所需的公开微博数据快照，不包含抓取 Cookie 或生产 Token。
+内容的权利仍归原作者或相应权利人；MIT License 不覆盖这些内容。项目不再发布
+仓库内运营数据快照，生产数据保存在微信云托管 MySQL；历史 `data-*` Release
+仅保留为历史记录，不包含抓取 Cookie 或生产 Token。

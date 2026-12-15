@@ -8,9 +8,13 @@
   -> 微信云托管 FastAPI
   -> 微信云托管 MySQL
 
-本地抓取 / 审核 / 运营
+GitHub main
+  -> 微信云托管平台侧 GitHub 流水线
+  -> 自动发布 weibo-api
+
+本地抓取 / 审核
   -> SQLite
-  -> mysql_import.py
+  -> 审核后的日常运营数据直接写入 MySQL
 ```
 
 小程序只提供只读检索，不提供登录、投稿、评论或其他写入能力。正式小程序不通过公网域名访问 FastAPI；云托管服务应关闭公网访问。
@@ -46,6 +50,35 @@
 `origin = "source"`，当前微博媒体使用 `origin = "self"`。详情中的 `text` 为完整正文，
 `text_preview` 为短摘要，`is_long_text` 表示页面应提供展开和收起。
 
+## 代码发布与自动部署
+
+微信云托管平台已经通过 GitHub webhook 绑定本仓库 `main`，平台侧流水线会在
+`main` 收到推送或合入后自动构建并发布 `weibo-api`。这是云托管平台的能力，
+不是仓库内的 GitHub Actions。完整取舍见
+[决策 0010](../decisions/0010-cloudrun-continuous-delivery-and-mysql-operations.md)。
+
+- PR 只运行仓库 CI，不部署生产；只有确认可以发布时才合入 `main`。
+- 仓库只保留 CI 和依赖管理，不新增、复制或取消云托管侧部署流水线，也不保留
+  Fly 或 Web 部署与巡检配置。
+- 云托管版本号、发布时间、版本备注、历史版本和操作记录以微信云托管控制台或
+  CLI/MCP 实时查询结果为准。不要把动态版本号写回 `main`，否则会触发下一次
+  自动部署，形成循环。
+- 每次合入 `main` 后都要对生产 `weibo-api` 做运行态验收；发现严重回归时，先在
+  云托管侧回滚历史版本，再通过分支、PR 和 CI 提交修复。
+
+## 运营数据更新
+
+每日抓取、分类、审核和运营结果直接写入生产 MySQL，不提交 `main`，不创建
+`data-*` Release，也不触发云托管代码发布。MySQL 增量写入 CLI 是后续实现项；
+实现前新的每日流程保持关闭，不得退回仓库快照发布。
+
+- 仓库不保存运营数据快照，不把数据库文件或导出文件打进镜像或 GitHub Release。
+- 历史 `data-*` Release 只保留为历史记录，不再作为生产数据来源或部署依据。
+- MySQL 写入批次、时间、数量、分类差异和审核结论保存在本地运营记录与 MySQL
+  写入结果中，不把生产数据回写到仓库。
+- 后续如增加备份能力，应提供从 MySQL 导出到本地私有目录的 CLI；导出文件必须
+  被 Git 和构建上下文忽略，不发布到 GitHub Release。
+
 ## 本地测试
 
 ```bash
@@ -55,12 +88,13 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 python scripts/smoke_miniapp_api.py http://127.0.0.1:8000
 ```
 
-## SQLite 到 MySQL
+## MySQL 初始化与灾难恢复
 
+`mysql_import.py` 只用于首次迁移、全量重建或灾难恢复，不是每日运营路径。
 先做只读检查：
 
 ```bash
-python mysql_import.py --sqlite data/weibo.db --snapshot-label data-YYYYMMDDTHHMMSSZ
+python mysql_import.py --sqlite data/weibo.db --snapshot-label mysql-bootstrap-YYYYMMDDTHHMMSSZ
 ```
 
 确认数量和字段后执行导入：
@@ -68,23 +102,63 @@ python mysql_import.py --sqlite data/weibo.db --snapshot-label data-YYYYMMDDTHHM
 ```bash
 python mysql_import.py \
   --sqlite data/weibo.db \
-  --snapshot-label data-YYYYMMDDTHHMMSSZ \
+  --snapshot-label mysql-bootstrap-YYYYMMDDTHHMMSSZ \
   --apply
 ```
 
-连接参数使用 `deploy/cloudrun.env.example` 中的变量。默认只检查，不传 `--apply` 不会写 MySQL。导入会替换目标库中的小程序镜像表，并逐表核对导入前后数量。
+连接参数使用 `deploy/cloudrun.env.example` 中的变量。默认只检查，不传
+`--apply` 不会写 MySQL。导入会替换目标库中的小程序镜像表，并逐表核对导入
+前后数量；该参数记录的是本次导入批次名，不是仓库发布资产名。
 
 ## 云托管配置
 
 1. 用微信小程序账号创建云托管环境。
 2. 开通 Serverless MySQL，为生产库 `weibo` 配置只读账号供 FastAPI 查询。
-3. 需要用 `mysql_import.py --apply` 更新镜像时，使用独立写入账号，不要把写入账号放进云托管。
-4. 使用现有 `Dockerfile` 部署 `weibo-api`，监听 8000 端口。
+3. 日常运营写入和 `mysql_import.py --apply` 使用独立写入账号，不要把写入账号
+   放进云托管容器。
+4. 在云托管的服务流水线中绑定本仓库 `main`、现有 `Dockerfile` 和 8000 端口，
+   保持推送触发全量发布。仓库中不维护同名部署 Action。
 5. 设置 `MINIAPP_DB_BACKEND=mysql` 和其余 `MINIAPP_DB_*` 环境变量。
 6. 除明确保留的临时访问窗口外，不开启云托管公网访问。
 7. 在小程序后台把基础库最低版本设为 2.23.0。
 8. 把 AppID 写入 `miniprogram/project.config.json`；本地开发者工具生成的 `project.private.config.json` 不进入 Git。
 9. 在 `miniprogram/config.js` 中维护云托管环境 ID 和固定服务名称 `weibo-api`。
+
+## CLI 与 MCP 接入
+
+需要查询云托管版本、发布记录或执行明确操作时，可使用以下官方接入方式。凭据
+只放在平台密钥、系统钥匙串或本地被忽略配置中，不写入仓库、日志或 Issue。
+
+### 微信云托管 CLI
+
+安装官方 `@wxcloud/cli` 后，在微信云托管控制台生成 CLI 密钥并登录：
+
+```bash
+npm install -g @wxcloud/cli
+wxcloud login --appId <AppID> --privateKey <CLI_KEY>
+wxcloud env:list --json
+wxcloud service:list --envId <ENV_ID> --serviceName weibo-api --json
+wxcloud version:list --envId <ENV_ID> --serviceName weibo-api --json
+```
+
+同一 CLI 还提供 `run:deploy` 和 `run:rollback`，用于明确确认后的手动发布或
+回滚。正常代码发布仍由云托管侧 `main` 流水线执行，不能把 CLI 部署再放进仓库
+Action 造成重复触发。
+
+### CloudBase MCP
+
+官方 `@cloudbase/cloudbase-mcp` 提供云托管相关工具，包括服务查询、部署记录、
+日志、配置、发布和回滚，可用于读取当前版本并在明确确认后操作。接入时在本机
+MCP 客户端或云端 MCP 服务中完成登录和环境选择；不要提交 MCP Token、密钥或
+环境配置文件。
+
+### 微信开发者工具 CLI、Skills 与 MCP
+
+微信开发者工具可用于小程序预览、上传、运行态检查，以及云环境、云函数、数据库
+和存储操作。截至 2026-12-15 检查的 CLI 云命令和 `wechatide` Skills/MCP 工具
+列表不包含云托管容器版本管理，因此适合调用生产 `weibo-api` 完成接口验收和
+小程序真机验证，不能替代云托管 CLI 或 CloudBase MCP 查询容器版本；后续升级
+工具时应重新核对能力范围。
 
 ## 真机预览与体验版
 
