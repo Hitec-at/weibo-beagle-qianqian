@@ -95,5 +95,4 @@ gh release create "$RELEASE_TAG" "$ASSET_PATH" "$ASSET_PATH.sha256" \
   --prerelease
 
 echo
-echo "下一步触发部署："
-echo "./deploy.sh"
+echo "快照已上传。小程序生产导入使用 mysql_import.py，并记录快照标签。"

@@ -576,7 +576,7 @@ def resolve_video(
 
 
 def _doh_resolve(host: str) -> str:
-    """Fly 东京节点偶发无法解析微博视频 CDN 时，用 DoH 取 A 记录。"""
+    """微博视频 CDN 偶发无法解析时，用 DoH 取 A 记录。"""
     now = time.time()
     cached = _DNS_CACHE.get(host)
     if cached and cached[1] > now:

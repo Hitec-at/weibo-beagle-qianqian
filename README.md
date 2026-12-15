@@ -2,17 +2,16 @@
 
 ## 简介
 
-一个小站，专门翻 `@比格钱钱` 的公开微博。内容只做短引文和缩略预览，点开回到原微博。
+面向微信小程序的只读微博检索项目，专门整理 `@比格钱钱` 的公开微博。内容只做短引文和缩略预览，点开回到原微博。
 
-[访问站点](https://wb-bgqq.fly.dev)
+项目只维护微信小程序入口，不维护公网网页备用站点。
 
-## 多面钱钱
+## 内容入口
 
-- [热门](https://wb-bgqq.fly.dev/)：最近大家都在看
-- [N宗罪](https://wb-bgqq.fly.dev/memes)：钱钱犯过的那些事
-- [互动](https://wb-bgqq.fly.dev/interactions)：和比格犬受害者联盟的来往
-- [二创](https://wb-bgqq.fly.dev/fan-memes)：粉丝围绕钱钱形象创作的虚拟梗
-- [高清图](https://wb-bgqq.fly.dev/photos)：值得收藏的钱钱照片
+- N宗罪：钱钱真实干过的“坏事”和行为主题。
+- 粉丝二创：粉丝围绕钱钱形象创作的虚构叙事。
+- 钱村花名：粉丝对钱钱的稳定称呼和身份。
+- 萌钱互动：钱钱与比格犬受害者联盟的互动、关系和 CP 讨论。
 
 ## 正事进度
 
@@ -26,7 +25,6 @@
 
 - [路线图](docs/roadmap.md)
 - [微信小程序迁移与部署](docs/technical/wechat-miniprogram.md)
-- [每日生产巡检](docs/technical/daily-patrol.md)
 - [技术文档](docs/technical/README.md)
 - [项目语言表](docs/glossary.md)
 - [项目决策](docs/decisions/README.md)

@@ -55,8 +55,6 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 python scripts/smoke_miniapp_api.py http://127.0.0.1:8000
 ```
 
-`scripts/smoke-test.sh` 已同时覆盖 Web 页面和小程序 API。
-
 ## SQLite 到 MySQL
 
 先做只读检查：
