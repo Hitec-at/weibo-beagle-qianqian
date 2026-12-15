@@ -23,9 +23,10 @@
 
 ## 只读接口
 
-- `GET /api/v1/bootstrap`：入口、排序和收录时间范围。
-- `GET /api/v1/posts`：微博列表，支持 `feed`、`meme`、分页和排序。
-- `GET /api/v1/search`：搜索与相关度排序。
+- `GET /api/v1/bootstrap`：入口、四类分类目录、排序和收录时间范围。
+- `GET /api/v1/categories`：四类分类目录、层级、介绍、显隐和动态收录数。
+- `GET /api/v1/posts`：微博列表，支持 `category` 范围、旧 `feed`/`meme` 兼容、分页和排序。
+- `GET /api/v1/search`：全局或 `category` 范围检索，支持相关度、热门、最新和最早排序。
 - `GET /api/v1/posts/{id}`：详情、分类、来源微博和媒体元数据。
 - `GET /api/v1/posts/{id}/video`：按需解析游客视频地址。
 - `GET /api/v1/media/image?u=`：小体积图片回退，单次最多 900 KiB。
@@ -33,6 +34,10 @@
 - `GET /api/v1/healthz`：当前数据库后端和微博数量。
 
 接口响应是 `{"ok": true, "data": ...}`。错误由 FastAPI 返回 `detail`。
+
+分类范围使用后端返回的稳定 ID：一级分类为 `memes`、`fan-memes`、
+`qiancun-huaming`、`mengqian-interactions`；二级条目为 `meme:<slug>`，
+钱村花名为 `alias:<key>`。搜索第一版只匹配微博正文，不搜索评论。
 
 ## 本地测试
 

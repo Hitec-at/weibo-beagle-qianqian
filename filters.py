@@ -107,8 +107,25 @@ def curated_interaction_subcategories(post_id: str) -> list[str]:
 
 def entity_alias_hits(text: str) -> list[str]:
     """返回正文中出现的钱钱实体别名。"""
-    haystack = text or ""
-    return [alias for alias in config.ENTITY_ALIASES if alias in haystack]
+    return [item["name"] for item in entity_alias_matches(text)]
+
+
+def entity_alias_matches(text: str) -> list[dict]:
+    """返回正文命中的钱村花名及其稳定标识。"""
+    haystack = (text or "").lower()
+    result: list[dict] = []
+    for entry in config.ENTITY_ALIAS_DEFINITIONS:
+        hits = [term for term in entry["terms"] if term.lower() in haystack]
+        if not hits:
+            continue
+        result.append(
+            {
+                "key": entry["key"],
+                "name": entry["name"],
+                "terms": hits,
+            }
+        )
+    return result
 
 
 def photo_match(post: dict, threshold: int | None = None) -> bool:

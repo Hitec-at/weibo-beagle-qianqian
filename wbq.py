@@ -79,7 +79,7 @@ def cmd_fetch(args) -> int:
                 f"{result['processed']} 条（热门 {result['hot']}、N宗罪 {result['memes']}、"
                 f"二创 {result['fan_memes']}、互动 {result['interactions']}、"
                 f"萌钱CP {result['interaction_mengqian_cp']}、"
-                f"实体别名 {result['qianqian_aliases']}、高清图 {result['photos']}）。"
+                f"钱村花名 {result['qianqian_aliases']}、高清图 {result['photos']}）。"
             )
         except Exception as exc:
             print(f"[分类] 失败：{exc}", file=sys.stderr)
@@ -430,7 +430,7 @@ def cmd_classify(args) -> int:
         f"已整理 {result['processed']} 条：热门 {result['hot']}、N宗罪 {result['memes']}、"
         f"二创 {result['fan_memes']}、互动 {result['interactions']}、"
         f"萌钱CP {result['interaction_mengqian_cp']}、"
-        f"实体别名 {result['qianqian_aliases']}、高清图 {result['photos']}。"
+        f"钱村花名 {result['qianqian_aliases']}、高清图 {result['photos']}。"
     )
     return 0
 

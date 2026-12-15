@@ -113,6 +113,28 @@ class MiniAppApiTest(unittest.TestCase):
                     "{}",
                     "2026-11-16T08:00:00Z",
                 ),
+                (
+                    "104",
+                    "5004",
+                    "42",
+                    "比格钱钱",
+                    "2026-11-15 07:00",
+                    1_794_700_800,
+                    "村长和老猪等萌钱官宣",
+                    "村长和老猪等萌钱官宣",
+                    0,
+                    0,
+                    2,
+                    "微博网页版",
+                    0,
+                    0,
+                    0,
+                    0,
+                    "[]",
+                    "比格犬受害者联盟",
+                    "{}",
+                    "2026-11-15T07:00:00Z",
+                ),
             ]
             conn.executemany(
                 """
@@ -135,10 +157,22 @@ class MiniAppApiTest(unittest.TestCase):
                 "VALUES (?, ?, ?)",
                 ("103", "memes", "rule"),
             )
-            conn.execute(
+            conn.executemany(
                 "INSERT INTO post_categories (post_id, category, matched_by) "
                 "VALUES (?, ?, ?)",
-                ("102", "qianqian_aliases", "alias"),
+                [
+                    ("104", "qianqian_aliases", "alias"),
+                    ("104", "interactions", "rule"),
+                    ("104", "interaction_mengqian_cp", "curated"),
+                ],
+            )
+            conn.executemany(
+                "INSERT INTO post_aliases (post_id, alias_key, matched_by, matched_term) "
+                "VALUES (?, ?, ?, ?)",
+                [
+                    ("104", "cunzhang", "rule", "村长"),
+                    ("104", "lao-zhu", "rule", "老猪"),
+                ],
             )
             conn.execute(
                 "INSERT INTO memes (slug, name, kind, aliases_json, origin, "
@@ -155,9 +189,28 @@ class MiniAppApiTest(unittest.TestCase):
                 ),
             )
             conn.execute(
+                "INSERT INTO memes (slug, name, kind, aliases_json, origin, "
+                "explanation, behavior_tags_json, exclude_json, "
+                "search_queries_json, boundary, representative_url, sort_order) "
+                "VALUES (?, ?, ?, '[]', ?, ?, '[]', '[]', '[]', ?, '', 2)",
+                (
+                    "chishi",
+                    "吃屎",
+                    "behavior",
+                    "N宗罪",
+                    "钱钱食用粪便的行为条目",
+                    "只收录直接证据",
+                ),
+            )
+            conn.execute(
                 "INSERT INTO post_memes (post_id, meme_slug, matched_by) "
                 "VALUES (?, ?, ?)",
                 ("101", "pangzhuazhua", "curated"),
+            )
+            conn.execute(
+                "INSERT INTO post_memes (post_id, meme_slug, matched_by) "
+                "VALUES (?, ?, ?)",
+                ("103", "chishi", "curated"),
             )
             conn.commit()
         finally:
@@ -168,24 +221,61 @@ class MiniAppApiTest(unittest.TestCase):
 
         self.assertEqual(result["api_version"], "v1")
         self.assertEqual(result["default_sort"], "hot")
-        self.assertEqual(result["time_range"]["min_text"], "2026-11-16 08:00")
+        self.assertEqual(result["time_range"]["min_text"], "2026-11-15 08:00")
         self.assertEqual(result["time_range"]["max_text"], "2026-11-18 10:00")
         counts = {item["key"]: item["count"] for item in result["feeds"]}
-        self.assertEqual(counts["home"], 3)
+        self.assertEqual(counts["home"], 4)
         self.assertEqual(counts["fan-memes"], 1)
         self.assertEqual(counts["memes"], 1)
         self.assertEqual(counts["entity-aliases"], 1)
+        category_names = [item["name"] for item in result["categories"]]
+        self.assertEqual(
+            category_names,
+            ["N宗罪", "粉丝二创", "钱村花名", "萌钱互动"],
+        )
+        category_counts = {
+            item["id"]: item["count"] for item in result["categories"]
+        }
+        self.assertEqual(category_counts["memes"], 1)
+        self.assertEqual(category_counts["fan-memes"], 1)
+        self.assertEqual(category_counts["qiancun-huaming"], 1)
+        self.assertEqual(category_counts["mengqian-interactions"], 1)
+
+        qiancun = next(
+            item for item in result["categories"] if item["id"] == "qiancun-huaming"
+        )
+        alias_counts = {item["alias_key"]: item["count"] for item in qiancun["children"]}
+        self.assertEqual(alias_counts["cunzhang"], 1)
+        self.assertEqual(alias_counts["lao-zhu"], 1)
+        self.assertEqual(alias_counts["yang-qianqian"], 0)
+
+    def test_categories_endpoint_returns_the_same_four_groups(self) -> None:
+        result = miniapp_api.categories()["data"]
+
+        self.assertEqual(
+            [item["id"] for item in result["categories"]],
+            ["memes", "fan-memes", "qiancun-huaming", "mengqian-interactions"],
+        )
+        self.assertTrue(all(item["description"] for item in result["categories"]))
 
     def test_list_posts_defaults_to_hot_and_returns_safe_summary(self) -> None:
         result = miniapp_api.list_posts(
             feed="home", meme="", page=1, page_size=20, sort="hot"
         )["data"]
 
-        self.assertEqual(result["total"], 3)
-        self.assertEqual([item["id"] for item in result["items"]], ["103", "102", "101"])
+        self.assertEqual(result["total"], 4)
+        self.assertEqual(
+            [item["id"] for item in result["items"]],
+            ["103", "102", "101", "104"],
+        )
         self.assertNotIn("raw_json", result["items"][0])
         self.assertEqual(result["items"][2]["original_url"], "https://weibo.com/42/5001")
         self.assertEqual(result["items"][2]["pics"][0]["thumb"], "https://wx1.sinaimg.cn/thumb.jpg")
+        badges = {item["id"]: item["badges"] for item in result["items"]}
+        self.assertEqual(
+            badges["104"],
+            [{"key": "mengqian_cp", "label": "萌钱CP"}],
+        )
 
     def test_category_and_meme_filters_are_independent(self) -> None:
         category = miniapp_api.list_posts(
@@ -202,7 +292,38 @@ class MiniAppApiTest(unittest.TestCase):
             feed="entity-aliases", meme="", page=1, page_size=20, sort="latest"
         )["data"]
         self.assertEqual(aliases["total"], 1)
-        self.assertEqual([item["id"] for item in aliases["items"]], ["102"])
+        self.assertEqual([item["id"] for item in aliases["items"]], ["104"])
+
+    def test_new_category_scope_filters_lists_without_leaking_siblings(self) -> None:
+        nzongzui = miniapp_api.list_posts(
+            feed="home",
+            meme="",
+            category="memes",
+            page=1,
+            page_size=20,
+            sort="latest",
+        )["data"]
+        alias = miniapp_api.list_posts(
+            feed="home",
+            meme="",
+            category="alias:cunzhang",
+            page=1,
+            page_size=20,
+            sort="latest",
+        )["data"]
+        interaction = miniapp_api.list_posts(
+            feed="home",
+            meme="",
+            category="mengqian-interactions",
+            page=1,
+            page_size=20,
+            sort="latest",
+        )["data"]
+
+        self.assertEqual([item["id"] for item in nzongzui["items"]], ["103"])
+        self.assertEqual([item["id"] for item in alias["items"]], ["104"])
+        self.assertEqual([item["id"] for item in interaction["items"]], ["104"])
+        self.assertEqual(interaction["items"][0]["badges"][0]["key"], "mengqian_cp")
 
     def test_search_supports_relevance_and_escaped_literal(self) -> None:
         result = miniapp_api.search_posts(
@@ -214,6 +335,33 @@ class MiniAppApiTest(unittest.TestCase):
 
         self.assertEqual([item["id"] for item in result["items"]], ["101"])
         self.assertEqual(empty["total"], 0)
+
+    def test_search_is_global_or_limited_to_the_requested_scope(self) -> None:
+        unclassified = miniapp_api.search_posts(
+            q="普通", category="", page=1, page_size=20, sort="relevance"
+        )["data"]
+        in_alias = miniapp_api.search_posts(
+            q="官宣",
+            category="alias:lao-zhu",
+            page=1,
+            page_size=20,
+            sort="relevance",
+        )["data"]
+        outside_scope = miniapp_api.search_posts(
+            q="胖爪爪",
+            category="mengqian-interactions",
+            page=1,
+            page_size=20,
+            sort="relevance",
+        )["data"]
+
+        self.assertEqual([item["id"] for item in unclassified["items"]], ["102"])
+        self.assertEqual([item["id"] for item in in_alias["items"]], ["104"])
+        self.assertEqual(outside_scope["total"], 0)
+        self.assertEqual(
+            [item["value"] for item in in_alias["sorts"]],
+            ["relevance", "hot", "latest", "earliest"],
+        )
 
     def test_detail_contains_labels_source_shape_and_no_raw_json(self) -> None:
         item = miniapp_api.get_post_detail("101")["data"]
@@ -234,6 +382,15 @@ class MiniAppApiTest(unittest.TestCase):
             miniapp_api.search_posts(
                 q="   ", page=1, page_size=20, sort="relevance"
             )
+        with self.assertRaises(HTTPException):
+            miniapp_api.list_posts(
+                feed="home",
+                meme="",
+                category="not-a-category",
+                page=1,
+                page_size=20,
+                sort="hot",
+            )
 
     def test_page_size_is_capped_for_response_budget(self) -> None:
         result = miniapp_api.list_posts(
@@ -252,8 +409,9 @@ class MiniAppApiTest(unittest.TestCase):
         )
 
         self.assertEqual(result["mode"], "dry-run")
-        self.assertEqual(result["counts"]["posts"], 3)
-        self.assertEqual(result["counts"]["post_categories"], 3)
+        self.assertEqual(result["counts"]["posts"], 4)
+        self.assertEqual(result["counts"]["post_categories"], 5)
+        self.assertEqual(result["counts"]["post_aliases"], 2)
 
     def test_mysql_repository_uses_mysql_placeholders_without_connecting(self) -> None:
         sqlite_repo = get_repository()

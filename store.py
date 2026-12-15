@@ -161,6 +161,15 @@ CREATE TABLE IF NOT EXISTS post_categories (
     PRIMARY KEY (post_id, category)
 );
 CREATE INDEX IF NOT EXISTS idx_post_categories_category ON post_categories(category);
+CREATE TABLE IF NOT EXISTS post_aliases (
+    post_id TEXT NOT NULL,
+    alias_key TEXT NOT NULL,
+    matched_by TEXT NOT NULL DEFAULT 'rule',
+    matched_term TEXT NOT NULL DEFAULT '',
+    classified_at TEXT,
+    PRIMARY KEY (post_id, alias_key)
+);
+CREATE INDEX IF NOT EXISTS idx_post_aliases_key ON post_aliases(alias_key);
 CREATE TABLE IF NOT EXISTS candidate_reviews (
     candidate_key TEXT PRIMARY KEY,
     source_type TEXT NOT NULL,
@@ -1196,6 +1205,15 @@ def clear_post_categories(post_id: str) -> None:
         conn.close()
 
 
+def clear_post_aliases(post_id: str) -> None:
+    conn = connect()
+    try:
+        conn.execute("DELETE FROM post_aliases WHERE post_id = ?", (post_id,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def add_post_category(
     post_id: str,
     category: str,
@@ -1215,6 +1233,31 @@ def add_post_category(
                 classified_at = excluded.classified_at
             """,
             (post_id, category, matched_by, matched_term),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def add_post_alias(
+    post_id: str,
+    alias_key: str,
+    matched_by: str = "rule",
+    matched_term: str = "",
+) -> None:
+    conn = connect()
+    try:
+        conn.execute(
+            """
+            INSERT INTO post_aliases
+                (post_id, alias_key, matched_by, matched_term, classified_at)
+            VALUES (?, ?, ?, ?, datetime('now'))
+            ON CONFLICT(post_id, alias_key) DO UPDATE SET
+                matched_by = excluded.matched_by,
+                matched_term = excluded.matched_term,
+                classified_at = excluded.classified_at
+            """,
+            (post_id, alias_key, matched_by, matched_term),
         )
         conn.commit()
     finally:

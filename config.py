@@ -78,15 +78,56 @@ INTERACT_KEYWORDS = [
     "比害盟",
 ]
 
-# ---- 钱钱实体别名（只用于正文索引，不单独触发 N宗罪）----
+# ---- 钱村花名（只用于正文索引，不单独触发 N宗罪）----
+# key 是对外稳定的称呼标识；name/description 是“钱村花名”页面文案。
+ENTITY_ALIAS_DEFINITIONS = [
+    {
+        "key": "cunzhang",
+        "name": "村长",
+        "description": "粉丝围绕“钱田村”编排出的村长身份，常和收礼、翻垃圾故事一起出现。",
+        "terms": ["村长"],
+    },
+    {
+        "key": "yang-qianqian",
+        "name": "杨钱钱",
+        "description": "粉丝把钱钱和“小杨”的称呼合在一起使用的名字。",
+        "terms": ["杨钱钱"],
+    },
+    {
+        "key": "pang-xifu",
+        "name": "胖媳妇",
+        "description": "粉丝在称体重、喂食和家庭角色玩笑里给钱钱起的称呼。",
+        "terms": ["胖媳妇"],
+    },
+    {
+        "key": "lao-zhu",
+        "name": "老猪",
+        "description": "粉丝在钱钱急食、护食或犯错时使用的猪化称呼。",
+        "terms": ["老猪"],
+    },
+    {
+        "key": "hua-zhu",
+        "name": "花猪",
+        "description": "以钱钱三色毛和圆润形象为基础产生的猪化称呼。",
+        "terms": ["花猪"],
+    },
+    {
+        "key": "qian-fei",
+        "name": "钱妃",
+        "description": "粉丝用宫斗叙事给钱钱安排的后宫称呼。",
+        "terms": ["钱妃"],
+    },
+    {
+        "key": "gonggong",
+        "name": "公公",
+        "description": "粉丝用宫廷关系给钱钱编排的身份称呼。",
+        "terms": ["公公"],
+    },
+]
+
+# 保留旧常量供历史脚本和测试读取；定义以 ENTITY_ALIAS_DEFINITIONS 为准。
 ENTITY_ALIASES = [
-    "村长",
-    "杨钱钱",
-    "胖媳妇",
-    "老猪",
-    "花猪",
-    "钱妃",
-    "公公",
+    item["name"] for item in ENTITY_ALIAS_DEFINITIONS
 ]
 
 # ---- 互动子分类：只在已命中互动账号的微博中继续判定 ----
