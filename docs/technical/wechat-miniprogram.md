@@ -69,13 +69,25 @@ GitHub main
 ## 运营数据更新
 
 每日抓取、分类、审核和运营结果直接写入生产 MySQL，不提交 `main`，不创建
-`data-*` Release，也不触发云托管代码发布。MySQL 增量写入 CLI 是后续实现项；
-实现前新的每日流程保持关闭，不得退回仓库快照发布。
+`data-*` Release，也不触发云托管代码发布。固定入口为：
+
+```bash
+scripts/run-daily-ops.sh
+```
+
+该脚本调用 `daily_ops.py run --fetch --fetch-comments --apply-mysql`，抓取阶段
+默认最多使用 400 次请求；随后构建离线 baseline、按最新规则分类、生成候选与
+评论审核材料，并通过 `mysql_sync.py` 对比和写入生产 MySQL。`daily_ops.py run`
+本身默认只读，不传 `--apply-mysql` 时只生成 `run-preview.json`。
 
 - 仓库不保存运营数据快照，不把数据库文件或导出文件打进镜像或 GitHub Release。
 - 历史 `data-*` Release 只保留为历史记录，不再作为生产数据来源或部署依据。
 - MySQL 写入批次、时间、数量、分类差异和审核结论保存在本地运营记录与 MySQL
-  写入结果中，不把生产数据回写到仓库。
+  `daily_ops_batches`、`miniapp_meta` 和本地 `dist/daily-ops/` 清单中，不把生产
+  数据回写到仓库。
+- 增量同步默认只处理真实差异；规则文件摘要变化时会自动全量重分类。核心表删除
+  或超过默认阈值的派生表删除必须显式传入 `--allow-large-delete`，本地微博数少于
+  生产时会直接拒绝同步。
 - 后续如增加备份能力，应提供从 MySQL 导出到本地私有目录的 CLI；导出文件必须
   被 Git 和构建上下文忽略，不发布到 GitHub Release。
 

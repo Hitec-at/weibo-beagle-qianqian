@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import daily_ops
 
@@ -24,10 +25,13 @@ class DailyOpsTest(unittest.TestCase):
             """
             CREATE TABLE post_categories (post_id TEXT, category TEXT);
             CREATE TABLE post_memes (post_id TEXT, meme_slug TEXT);
+            CREATE TABLE post_aliases (post_id TEXT, alias_key TEXT);
             INSERT INTO post_categories VALUES
                 ('100', 'hot'), ('200', 'hot'), ('200', 'interactions');
             INSERT INTO post_memes VALUES
                 ('100', 'chishi'), ('100', 'touchi'), ('200', 'chishi');
+            INSERT INTO post_aliases VALUES
+                ('100', 'cunzhang'), ('200', 'cunzhang'), ('200', 'lao-zhu');
             """
         )
 
@@ -46,6 +50,13 @@ class DailyOpsTest(unittest.TestCase):
             {
                 "chishi": {"associations": 2, "unique_posts": 2},
                 "touchi": {"associations": 1, "unique_posts": 1},
+            },
+        )
+        self.assertEqual(
+            counts["aliases"],
+            {
+                "cunzhang": {"associations": 2, "unique_posts": 2},
+                "lao-zhu": {"associations": 1, "unique_posts": 1},
             },
         )
 
@@ -90,6 +101,30 @@ class DailyOpsTest(unittest.TestCase):
         self.assertEqual(memes["touchi"]["association_delta"], 3)
         self.assertEqual(memes["touchi"]["unique_posts_delta"], 2)
 
+    def test_classification_deltas_report_alias_changes(self) -> None:
+        result = daily_ops.classification_deltas(
+            {
+                "categories": {},
+                "memes": {},
+                "aliases": {
+                    "cunzhang": {"associations": 2, "unique_posts": 2},
+                },
+            },
+            {
+                "categories": {},
+                "memes": {},
+                "aliases": {
+                    "cunzhang": {"associations": 3, "unique_posts": 2},
+                    "lao-zhu": {"associations": 1, "unique_posts": 1},
+                },
+            },
+        )
+
+        aliases = {row["alias_key"]: row for row in result["alias_deltas"]}
+        self.assertEqual(aliases["cunzhang"]["association_delta"], 1)
+        self.assertEqual(aliases["cunzhang"]["unique_posts_delta"], 0)
+        self.assertEqual(aliases["lao-zhu"]["association_delta"], 1)
+
     def test_success_manifest_records_mysql_target(self) -> None:
         result = daily_ops.write_run_manifest(
             self.root,
@@ -118,6 +153,7 @@ class DailyOpsTest(unittest.TestCase):
         self.assertEqual(manifest["data"]["posts"], 5005)
         self.assertEqual(manifest["category_deltas"], [])
         self.assertEqual(manifest["meme_deltas"], [])
+        self.assertEqual(manifest["alias_deltas"], [])
 
     def test_manifest_records_classification_deltas_idempotently(self) -> None:
         state = {
@@ -239,6 +275,189 @@ class DailyOpsTest(unittest.TestCase):
                     "data": {},
                 },
             )
+
+    @staticmethod
+    def _classification_counts(value: int) -> dict:
+        return {
+            "categories": {
+                "hot": {
+                    "associations": value,
+                    "unique_posts": value,
+                }
+            },
+            "memes": {},
+            "aliases": {},
+        }
+
+    @patch("mysql_sync.sync_sqlite")
+    @patch("comment_pilot.export")
+    @patch("comment_pilot.select_posts", return_value=[])
+    @patch("candidate_review.export_human_review")
+    @patch("candidate_review.export_batches")
+    @patch("classify.run_daily")
+    @patch("baseline.build")
+    @patch("daily_ops.store.weibo_request_stats")
+    @patch("daily_ops.capture_classification_counts")
+    @patch("daily_ops.store.init_db")
+    def test_run_daily_pipeline_applies_mysql_and_writes_manifest(
+        self,
+        _init_db,
+        capture_counts,
+        request_stats,
+        baseline_build,
+        classify_daily,
+        candidate_batches,
+        candidate_human,
+        select_posts,
+        comment_export,
+        sync_sqlite,
+    ) -> None:
+        before = self._classification_counts(10)
+        after = self._classification_counts(11)
+        capture_counts.side_effect = [before, after]
+        request_stats.return_value = {
+            "total": 12,
+            "categories": {"timeline": 12},
+        }
+        classify_daily.return_value = {
+            "processed": 2,
+            "rules_fingerprint": "fingerprint-1",
+            "full_reclassification": False,
+        }
+        candidate_batches.return_value = {
+            "total_pending": 0,
+            "batches": [],
+        }
+        candidate_human.return_value = {"pending": 0}
+        comment_export.return_value = {"posts": 0}
+        sync_sqlite.return_value = {
+            "mode": "apply",
+            "totals": {
+                "insert": 1,
+                "update": 0,
+                "delete": 0,
+                "unchanged": 10,
+            },
+            "target_counts": {"posts": 11, "comments": 3},
+        }
+
+        result = daily_ops.run_daily_pipeline(
+            output_dir=self.root / "run",
+            stamp="20261215T010000Z",
+            apply_mysql=True,
+        )
+
+        self.assertEqual(result["status"], "success")
+        manifest = json.loads(
+            Path(result["manifest"]).read_text(encoding="utf-8")
+        )
+        self.assertEqual(manifest["status"], "success")
+        self.assertEqual(manifest["data"]["posts"], 11)
+        self.assertEqual(manifest["data"]["comments"], 3)
+        self.assertEqual(manifest["classification"]["rules_fingerprint"], "fingerprint-1")
+        self.assertEqual(manifest["alias_deltas"], [])
+        self.assertEqual(manifest["request_ledger"]["used"], 12)
+        sync_sqlite.assert_called_once()
+
+    @patch("mysql_sync.sync_sqlite")
+    @patch("comment_pilot.export")
+    @patch("comment_pilot.select_posts", return_value=[])
+    @patch("candidate_review.export_human_review")
+    @patch("candidate_review.export_batches")
+    @patch("classify.run_daily")
+    @patch("baseline.build")
+    @patch("daily_ops.store.weibo_request_stats")
+    @patch("daily_ops.capture_classification_counts")
+    @patch("daily_ops.store.init_db")
+    def test_run_daily_pipeline_defaults_to_preview_without_mysql_write(
+        self,
+        _init_db,
+        capture_counts,
+        request_stats,
+        baseline_build,
+        classify_daily,
+        candidate_batches,
+        candidate_human,
+        select_posts,
+        comment_export,
+        sync_sqlite,
+    ) -> None:
+        counts = self._classification_counts(10)
+        capture_counts.side_effect = [counts, counts]
+        request_stats.return_value = {"total": 0, "categories": {}}
+        classify_daily.return_value = {
+            "processed": 0,
+            "rules_fingerprint": "fingerprint-1",
+            "full_reclassification": False,
+        }
+        candidate_batches.return_value = {"total_pending": 0, "batches": []}
+        candidate_human.return_value = {"pending": 0}
+        comment_export.return_value = {"posts": 0}
+        sync_sqlite.return_value = {
+            "mode": "dry-run",
+            "totals": {
+                "insert": 0,
+                "update": 0,
+                "delete": 0,
+                "unchanged": 10,
+            },
+            "target_counts": {"posts": 10, "comments": 0},
+        }
+
+        result = daily_ops.run_daily_pipeline(
+            output_dir=self.root / "preview",
+            stamp="20261215T010001Z",
+            apply_mysql=False,
+        )
+
+        self.assertEqual(result["status"], "dry-run")
+        self.assertTrue(Path(result["preview"]).is_file())
+        self.assertFalse(
+            (self.root / "preview" / "run-manifest.json").exists()
+        )
+        self.assertFalse(sync_sqlite.call_args.kwargs["apply"])
+
+    @patch("mysql_sync.sync_sqlite")
+    @patch("comment_pilot.export")
+    @patch("comment_pilot.select_posts", return_value=[])
+    @patch("candidate_review.export_human_review")
+    @patch("candidate_review.export_batches")
+    @patch("classify.run_daily", side_effect=RuntimeError("分类失败"))
+    @patch("baseline.build")
+    @patch("daily_ops.store.weibo_request_stats")
+    @patch("daily_ops.capture_classification_counts")
+    @patch("daily_ops.store.init_db")
+    def test_run_daily_pipeline_writes_failed_manifest(
+        self,
+        _init_db,
+        capture_counts,
+        request_stats,
+        baseline_build,
+        classify_daily,
+        candidate_batches,
+        candidate_human,
+        select_posts,
+        comment_export,
+        sync_sqlite,
+    ) -> None:
+        counts = self._classification_counts(10)
+        capture_counts.return_value = counts
+        request_stats.return_value = {"total": 0, "categories": {}}
+
+        result = daily_ops.run_daily_pipeline(
+            output_dir=self.root / "failed",
+            stamp="20261215T010002Z",
+            apply_mysql=True,
+        )
+
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["failed_stage"], "classification")
+        manifest = json.loads(
+            Path(result["manifest"]).read_text(encoding="utf-8")
+        )
+        self.assertEqual(manifest["status"], "failed")
+        self.assertEqual(manifest["failed_stage"], "classification")
+        sync_sqlite.assert_not_called()
 
     def test_semantic_proposal_validation_and_review_dossier(self) -> None:
         candidate_dir = self.root / "candidate"

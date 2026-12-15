@@ -146,6 +146,27 @@ $PYBIN wbq.py comments-pilot --strategy candidate-first \
 整批 candidate_key 和当前状态，再用一个事务写入；任一决定失败时整批不生效。
 同一决定可重复提交，已得到不同最终决定的候选不会被静默覆盖。
 
+## 每日运营与 MySQL 增量同步
+
+```bash
+# 只读预检：不联网，不写生产 MySQL
+.venv/bin/python daily_ops.py run --output dist/daily-ops/STAMP
+
+# 单独比较本地 SQLite 与生产 MySQL，默认只读
+.venv/bin/python mysql_sync.py --sqlite data/weibo.db
+
+# 确认差异后正式增量写入
+.venv/bin/python mysql_sync.py --sqlite data/weibo.db \
+  --apply --batch-id daily-sync-STAMP
+
+# 完整每日流程：抓取、评论采样、分类、审核材料和 MySQL 写入
+scripts/run-daily-ops.sh
+```
+
+`scripts/run-daily-ops.sh` 从本地被忽略的 `cloudrun.private` 读取
+`MINIAPP_DB_*` 变量。只有人工确认要删除核心表行或超过默认安全阈值的派生表行时，
+才给同步命令增加 `--allow-large-delete`。
+
 ## 每日完成清单与统一人审
 
 ```bash

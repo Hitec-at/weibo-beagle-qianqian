@@ -3,6 +3,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import classify
 import filters
@@ -62,6 +63,41 @@ class ClassificationTest(unittest.TestCase):
 
         categories = classify.classify_post(self._post("1", "今天天气不错"))
         self.assertNotIn("qianqian_aliases", categories)
+
+    def test_run_daily_reclassifies_all_when_rule_fingerprint_changes(
+        self,
+    ) -> None:
+        rules_root = Path(self.temp_dir.name) / "rules"
+        rules_root.mkdir()
+        for relative in classify.CLASSIFICATION_RULE_FILES:
+            (rules_root / relative).write_text("v1", encoding="utf-8")
+
+        with patch.object(
+            classify,
+            "run",
+            return_value={"processed": 3},
+        ) as run:
+            first = classify.run_daily(root=rules_root)
+            second = classify.run_daily(root=rules_root)
+
+        self.assertTrue(first["full_reclassification"])
+        self.assertTrue(run.call_args_list[0].kwargs["all_posts"])
+        self.assertFalse(second["full_reclassification"])
+        self.assertFalse(run.call_args_list[1].kwargs["all_posts"])
+
+        (rules_root / "interaction_rules.py").write_text(
+            "v2",
+            encoding="utf-8",
+        )
+        with patch.object(
+            classify,
+            "run",
+            return_value={"processed": 3},
+        ) as changed_run:
+            changed = classify.run_daily(root=rules_root)
+
+        self.assertTrue(changed["full_reclassification"])
+        self.assertTrue(changed_run.call_args.kwargs["all_posts"])
 
     def test_candidate_aliases_remain_auditable_but_are_not_publicly_classified(
         self,

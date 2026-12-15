@@ -4,11 +4,15 @@ from __future__ import annotations
 import argparse
 import json
 import math
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import config
 import store
 from weibo_links import markdown_link, original_url
 
+ROOT = Path(__file__).resolve().parent
+CST = timezone(timedelta(hours=8))
 MANIFEST_SCHEMA_VERSION = 2
 PROPOSAL_SCHEMA_VERSION = "semantic-proposals-v1"
 PROPOSAL_KINDS = {
@@ -54,6 +58,15 @@ def capture_classification_counts(connection=None) -> dict:
             ORDER BY meme_slug
             """
         ).fetchall()
+        alias_rows = connection.execute(
+            """
+            SELECT alias_key, COUNT(*) AS associations,
+                   COUNT(DISTINCT post_id) AS unique_posts
+            FROM post_aliases
+            GROUP BY alias_key
+            ORDER BY alias_key
+            """
+        ).fetchall()
     finally:
         if own_connection:
             connection.close()
@@ -72,6 +85,13 @@ def capture_classification_counts(connection=None) -> dict:
                 "unique_posts": int(row["unique_posts"]),
             }
             for row in meme_rows
+        },
+        "aliases": {
+            str(row["alias_key"]): {
+                "associations": int(row["associations"]),
+                "unique_posts": int(row["unique_posts"]),
+            }
+            for row in alias_rows
         },
     }
 
@@ -101,7 +121,7 @@ def _validated_classification_counts(
     value,
 ) -> dict[str, dict[str, dict[str, int]]]:
     if value in (None, {}):
-        return {"categories": {}, "memes": {}}
+        return {"categories": {}, "memes": {}, "aliases": {}}
     if not isinstance(value, dict):
         raise ValueError("classification_counts 必须是对象")
     return {
@@ -110,6 +130,9 @@ def _validated_classification_counts(
         ),
         "memes": _validated_count_map(
             value.get("memes"), "classification_counts.memes"
+        ),
+        "aliases": _validated_count_map(
+            value.get("aliases"), "classification_counts.aliases"
         ),
     }
 
@@ -152,6 +175,9 @@ def classification_deltas(before: dict, after: dict) -> dict:
         "meme_deltas": _delta_rows(
             previous["memes"], current["memes"], "meme_slug"
         ),
+        "alias_deltas": _delta_rows(
+            previous["aliases"], current["aliases"], "alias_key"
+        ),
     }
 
 
@@ -179,7 +205,11 @@ def write_run_manifest(output_dir: str | Path, state: dict) -> dict:
     deltas = (
         classification_deltas(checked_before, checked_after)
         if has_before and has_after
-        else {"category_deltas": [], "meme_deltas": []}
+        else {
+            "category_deltas": [],
+            "meme_deltas": [],
+            "alias_deltas": [],
+        }
     )
 
     request_ledger = state["request_ledger"]
@@ -207,6 +237,8 @@ def write_run_manifest(output_dir: str | Path, state: dict) -> dict:
             "before": checked_before if has_before else {},
             "after": checked_after if has_after else {},
         },
+        "classification": state.get("classification") or {},
+        "stages": state.get("stages") or {},
         **deltas,
         "failed_stage": state.get("failed_stage") or "",
         "error": state.get("error") or "",
@@ -435,6 +467,298 @@ def build_review_dossier(
     }
 
 
+def _request_ledger_state(request_day: str) -> dict:
+    try:
+        stats = store.weibo_request_stats(request_day)
+    except Exception:
+        stats = {"total": 0, "categories": {}}
+    return {
+        "used": int(stats.get("total") or 0),
+        "limit": int(config.DAILY_MAX_REQUESTS),
+        "by_category": stats.get("categories") or {},
+    }
+
+
+def _write_preview(path: Path, payload: dict) -> None:
+    _write_json(path, payload)
+
+
+def run_daily_pipeline(
+    *,
+    output_dir: str | Path | None = None,
+    stamp: str = "",
+    fetch: bool = False,
+    fetch_comments: bool = False,
+    fetch_mode: str = "auto",
+    resume: bool = False,
+    max_requests: int = 400,
+    comment_limit: int = 20,
+    candidate_count: int = 12,
+    apply_mysql: bool = False,
+    allow_large_delete: bool = False,
+    reclassify_all: bool = False,
+    db_env_file: str | Path | None = None,
+    batch_id: str = "",
+) -> dict:
+    """运行每日运营编排；默认不联网、不写生产 MySQL。"""
+    stamp = stamp.strip() or datetime.now(timezone.utc).strftime(
+        "%Y%m%dT%H%M%SZ"
+    )
+    output = Path(output_dir) if output_dir else ROOT / "dist" / "daily-ops" / stamp
+    output.mkdir(parents=True, exist_ok=True)
+    request_day = datetime.now(CST).date().isoformat()
+    batch_id = batch_id.strip() or f"daily-sync-{stamp}"
+    started_at = datetime.now(timezone.utc).isoformat()
+    stages: dict[str, dict] = {}
+    stage = "config"
+    classification_before: dict = {}
+    classification_after: dict = {}
+    classification_info: dict = {}
+    state: dict = {
+        "stamp": stamp,
+        "status": "failed",
+        "started_at": started_at,
+        "request_ledger": _request_ledger_state(request_day),
+        "data": {"target": "mysql", "posts": 0, "comments": 0},
+        "artifacts": {"output": str(output)},
+    }
+    try:
+        if not 1 <= max_requests <= config.DAILY_MAX_REQUESTS:
+            raise ValueError(
+                f"max_requests 必须在 1 到 {config.DAILY_MAX_REQUESTS} 之间"
+            )
+        if fetch_mode not in {"auto", "snapshot", "incremental"}:
+            raise ValueError("fetch_mode 只能是 auto、snapshot 或 incremental")
+        if db_env_file:
+            import mysql_import
+
+            mysql_import.load_mysql_env_file(db_env_file)
+            stages["environment"] = {"status": "loaded"}
+        else:
+            stages["environment"] = {"status": "process-env"}
+
+        import baseline
+        import candidate_review
+        import classify
+        import comment_pilot
+        import memes
+        import mysql_sync
+
+        stage = "init"
+        store.init_db()
+        classification_before = capture_classification_counts()
+
+        stage = "fetch"
+        if fetch:
+            import fetch_weibo
+
+            try:
+                fetch_weibo.run(
+                    fetch_mode,
+                    resume=bool(resume or fetch_mode == "auto"),
+                    limit=None,
+                    max_requests=max_requests,
+                )
+                stages["fetch"] = {"status": "success"}
+            except fetch_weibo.StageBudgetExhausted as exc:
+                stages["fetch"] = {
+                    "status": "budget_exhausted",
+                    "message": str(exc),
+                }
+        else:
+            stages["fetch"] = {"status": "skipped"}
+
+        stage = "baseline"
+        baseline_version = f"baseline-{stamp}"
+        baseline.build(baseline_version)
+        stages["baseline"] = {
+            "status": "success",
+            "version": baseline_version,
+        }
+
+        stage = "classification"
+        classification_result = classify.run_daily(all_posts=reclassify_all)
+        classification_info = {
+            "rules_fingerprint": classification_result.get(
+                "rules_fingerprint", ""
+            ),
+            "full_reclassification": bool(
+                classification_result.get("full_reclassification")
+            ),
+        }
+        stages["classification"] = {
+            "status": "success",
+            "processed": int(classification_result.get("processed") or 0),
+            **classification_info,
+        }
+
+        stage = "candidate_review"
+        candidate_dir = output / "candidate-review"
+        candidate_manifest = candidate_review.export_batches(
+            candidate_dir,
+            limit=150,
+            batch_size=50,
+        )
+        human_review = candidate_review.export_human_review(candidate_dir)
+        stages["candidate_review"] = {
+            "status": "success",
+            "pending": int(candidate_manifest.get("total_pending") or 0),
+            "batches": len(candidate_manifest.get("batches") or []),
+        }
+
+        stage = "comments"
+        comment_posts = comment_pilot.select_posts(
+            limit=comment_limit,
+            strategy="candidate-first",
+            candidate_count=candidate_count,
+        )
+        comment_fetch_result: dict = {"skipped": not fetch_comments}
+        if fetch_comments:
+            comment_fetch_result = comment_pilot.fetch(comment_posts)
+        comment_export = comment_pilot.export(
+            comment_posts,
+            output / "comment-pilot",
+            strategy="candidate-first",
+        )
+        stages["comments"] = {
+            "status": "success" if not fetch_comments else "fetched",
+            "selected": len(comment_posts),
+            "fetch": comment_fetch_result,
+        }
+
+        classification_after = capture_classification_counts()
+
+        stage = "mysql_sync"
+        sync_result = mysql_sync.sync_sqlite(
+            store.DB_PATH,
+            apply=apply_mysql,
+            batch_id=batch_id,
+            allow_large_delete=allow_large_delete,
+        )
+        stages["mysql_sync"] = {
+            "status": sync_result["mode"],
+            "totals": sync_result["totals"],
+        }
+
+        artifacts = {
+            "output": str(output),
+            "comment_pilot": comment_export,
+            "candidate_review": candidate_manifest,
+            "human_review": human_review,
+            "daily_review": {
+                "json": str(output / "daily-review" / "daily-review.json"),
+                "markdown": str(output / "daily-review" / "daily-review.md"),
+            },
+            "mysql_sync": {
+                "batch_id": batch_id,
+                "mode": sync_result["mode"],
+                "totals": sync_result["totals"],
+            },
+        }
+
+        if not apply_mysql:
+            preview_path = output / "run-preview.json"
+            _write_preview(
+                preview_path,
+                {
+                    "schema_version": "daily-preview-v1",
+                    "stamp": stamp,
+                    "status": "dry-run",
+                    "started_at": started_at,
+                    "finished_at": datetime.now(timezone.utc).isoformat(),
+                    "request_day": request_day,
+                    "request_ledger": _request_ledger_state(request_day),
+                    "stages": stages,
+                    "classification_before": classification_before,
+                    "classification_after": classification_after,
+                    "classification": classification_info,
+                    "mysql_sync": sync_result,
+                    "artifacts": artifacts,
+                },
+            )
+            return {
+                "status": "dry-run",
+                "output": str(output),
+                "preview": str(preview_path),
+                "stages": stages,
+            }
+
+        state.update(
+            {
+                "status": "success",
+                "finished_at": datetime.now(timezone.utc).isoformat(),
+                "request_ledger": _request_ledger_state(request_day),
+                "data": {
+                    "target": "mysql",
+                    "posts": int(sync_result["target_counts"]["posts"]),
+                    "comments": int(sync_result["target_counts"]["comments"]),
+                },
+                "baseline": {"version": baseline_version},
+                "artifacts": artifacts,
+                "classification_before": classification_before,
+                "classification_after": classification_after,
+                "classification": classification_info,
+                "stages": stages,
+            }
+        )
+        manifest_result = write_run_manifest(output, state)
+        stage = "daily_review"
+        daily_review = build_review_dossier(
+            candidate_dir,
+            output / "daily-review",
+            stamp,
+            manifest_path=manifest_result["path"],
+        )
+        return {
+            "status": "success",
+            "output": str(output),
+            "manifest": manifest_result["path"],
+            "daily_review": daily_review,
+            "mysql_sync": {
+                "batch_id": batch_id,
+                "totals": sync_result["totals"],
+            },
+        }
+    except Exception as exc:
+        if not classification_after and classification_before:
+            try:
+                classification_after = capture_classification_counts()
+            except Exception:
+                pass
+        state.update(
+            {
+                "status": "failed",
+                "finished_at": datetime.now(timezone.utc).isoformat(),
+                "request_ledger": _request_ledger_state(request_day),
+                "classification_before": classification_before,
+                "classification_after": classification_after,
+                "classification": classification_info,
+                "stages": {
+                    **stages,
+                    stage: {"status": "failed", "error": str(exc)},
+                },
+                "failed_stage": stage,
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+        )
+        try:
+            failure_manifest = write_run_manifest(output, state)
+            manifest_path = failure_manifest["path"]
+        except Exception as manifest_exc:
+            manifest_path = ""
+            state["error"] = (
+                f"{state['error']}; 失败清单写入失败："
+                f"{type(manifest_exc).__name__}: {manifest_exc}"
+            )
+        return {
+            "status": "failed",
+            "output": str(output),
+            "manifest": manifest_path,
+            "failed_stage": stage,
+            "error": state["error"],
+        }
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="每日任务清单与人审材料")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -452,6 +776,49 @@ def build_parser() -> argparse.ArgumentParser:
     review.add_argument("--stamp", required=True)
     review.add_argument("--proposals", default=None)
     review.add_argument("--manifest", default=None)
+
+    run = sub.add_parser(
+        "run",
+        help="执行每日抓取、分类、审核材料与 MySQL 增量同步（默认只读）",
+    )
+    run.add_argument("--output", default=None, help="运行产物目录")
+    run.add_argument("--stamp", default="", help="运行标识，默认当前 UTC 时间")
+    run.add_argument("--fetch", action="store_true", help="执行微博抓取")
+    run.add_argument(
+        "--fetch-comments",
+        action="store_true",
+        help="执行候选优先评论首页抓取",
+    )
+    run.add_argument(
+        "--fetch-mode",
+        choices=("auto", "snapshot", "incremental"),
+        default="auto",
+    )
+    run.add_argument("--resume", action="store_true")
+    run.add_argument("--max-requests", type=int, default=400)
+    run.add_argument("--comment-limit", type=int, default=20)
+    run.add_argument("--candidate-count", type=int, default=12)
+    run.add_argument(
+        "--apply-mysql",
+        action="store_true",
+        help="把增量同步结果正式写入生产 MySQL",
+    )
+    run.add_argument(
+        "--allow-large-delete",
+        action="store_true",
+        help="允许核心表删除或超过默认阈值的派生表删除",
+    )
+    run.add_argument(
+        "--reclassify-all",
+        action="store_true",
+        help="本次强制重分类全部微博",
+    )
+    run.add_argument(
+        "--db-env-file",
+        default=None,
+        help="只读取 MINIAPP_DB_* 变量的本地私有文件",
+    )
+    run.add_argument("--batch-id", default="")
     return parser
 
 
@@ -468,8 +835,9 @@ def main(argv=None) -> int:
             "path": str(output),
             "categories": len(counts["categories"]),
             "memes": len(counts["memes"]),
+            "aliases": len(counts["aliases"]),
         }
-    else:
+    elif args.command == "review":
         result = build_review_dossier(
             args.candidate_dir,
             args.output,
@@ -477,8 +845,25 @@ def main(argv=None) -> int:
             proposals_path=args.proposals,
             manifest_path=args.manifest,
         )
+    else:
+        result = run_daily_pipeline(
+            output_dir=args.output,
+            stamp=args.stamp,
+            fetch=args.fetch,
+            fetch_comments=args.fetch_comments,
+            fetch_mode=args.fetch_mode,
+            resume=args.resume,
+            max_requests=args.max_requests,
+            comment_limit=args.comment_limit,
+            candidate_count=args.candidate_count,
+            apply_mysql=args.apply_mysql,
+            allow_large_delete=args.allow_large_delete,
+            reclassify_all=args.reclassify_all,
+            db_env_file=args.db_env_file,
+            batch_id=args.batch_id,
+        )
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0
+    return 0 if result.get("status") != "failed" else 1
 
 
 if __name__ == "__main__":

@@ -146,6 +146,17 @@ CREATE TABLE IF NOT EXISTS miniapp_meta (
     k VARCHAR(80) PRIMARY KEY,
     v LONGTEXT NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS daily_ops_batches (
+    batch_id VARCHAR(128) PRIMARY KEY,
+    operation VARCHAR(64) NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    started_at VARCHAR(64) NOT NULL,
+    completed_at VARCHAR(64) NOT NULL,
+    source_posts INT NOT NULL DEFAULT 0,
+    changes_json LONGTEXT NOT NULL,
+    error LONGTEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 """
 
 TABLES: dict[str, tuple[str, ...]] = {
@@ -290,12 +301,44 @@ def inspect_sqlite(path: Path) -> dict[str, int]:
         conn.close()
 
 
-def _mysql_connect():
+MYSQL_ENV_KEYS = (
+    "MINIAPP_DB_HOST",
+    "MINIAPP_DB_PORT",
+    "MINIAPP_DB_NAME",
+    "MINIAPP_DB_USER",
+    "MINIAPP_DB_PASSWORD",
+    "MINIAPP_DB_CONNECT_TIMEOUT",
+    "MINIAPP_DB_READ_TIMEOUT",
+    "MINIAPP_DB_WRITE_TIMEOUT",
+)
+
+
+def load_mysql_env_file(path: str | Path) -> list[str]:
+    """加载本地私有文件中的 MySQL 连接变量，不覆盖已有环境变量。"""
+    env_path = Path(path)
+    if not env_path.is_file():
+        raise FileNotFoundError(f"MySQL 环境文件不存在：{env_path}")
+    loaded: list[str] = []
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip()
+        if key not in MYSQL_ENV_KEYS or key in os.environ:
+            continue
+        os.environ[key] = value.strip().strip('"').strip("'")
+        loaded.append(key)
+    return loaded
+
+
+def connect_mysql(*, streaming: bool = False):
+    """连接生产 MySQL；streaming 使用非缓冲游标避免整表载入内存。"""
     try:
         import pymysql
-        from pymysql.cursors import DictCursor
+        from pymysql.cursors import DictCursor, SSCursor
     except ImportError as exc:
-        raise RuntimeError("导入 MySQL 需要安装 PyMySQL") from exc
+        raise RuntimeError("连接 MySQL 需要安装 PyMySQL") from exc
     password = os.environ.get("MINIAPP_DB_PASSWORD", "")
     if not password:
         raise RuntimeError("缺少 MINIAPP_DB_PASSWORD")
@@ -306,12 +349,20 @@ def _mysql_connect():
         password=password,
         database=os.environ.get("MINIAPP_DB_NAME", ""),
         charset="utf8mb4",
-        cursorclass=DictCursor,
+        cursorclass=SSCursor if streaming else DictCursor,
         autocommit=False,
-        connect_timeout=10,
-        read_timeout=30,
-        write_timeout=30,
+        connect_timeout=int(
+            os.environ.get("MINIAPP_DB_CONNECT_TIMEOUT", "10") or 10
+        ),
+        read_timeout=int(os.environ.get("MINIAPP_DB_READ_TIMEOUT", "30") or 30),
+        write_timeout=int(
+            os.environ.get("MINIAPP_DB_WRITE_TIMEOUT", "30") or 30
+        ),
     )
+
+
+def _mysql_connect():
+    return connect_mysql()
 
 
 def import_sqlite(
