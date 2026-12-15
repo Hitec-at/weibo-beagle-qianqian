@@ -3,26 +3,14 @@ const { createClient } = require("./utils/api");
 
 App({
   onLaunch() {
+    this.globalData.client = createClient(wx, config);
     if (!wx.cloud) {
       this.globalData.startupError = "微信基础库过低，请升级到 2.23.0 以上";
       return;
     }
-
-    let runtimeConfig;
-    try {
-      runtimeConfig = config.resolveRuntimeConfig(wx);
-    } catch (error) {
-      this.globalData.startupError = error && error.message
-        ? error.message
-        : "无法识别小程序运行环境，已停止连接后端";
-      return;
-    }
-
-    this.globalData.client = createClient(wx, runtimeConfig);
-    wx.cloud.init({
-      env: runtimeConfig.cloudEnv,
-      traceUser: false
-    });
+    const options = { traceUser: false };
+    if (config.cloudEnv) options.env = config.cloudEnv;
+    wx.cloud.init(options);
   },
 
   getClient() {
