@@ -11,7 +11,8 @@
 ## 敏感信息边界
 
 - `.env`、`*.cookie`、`*.private` 和本地数据库不得提交到 Git。
-- GitHub Actions 的生产 Secret 只放在 `production` Environment。
-- 公开数据 Release 只应包含有意公开的微博站点快照，不得包含抓取 Cookie、
-  登录凭据、生产 Token 或本地私有配置。
+- 云托管、MySQL、CLI 密钥和 MCP 凭据只保存在平台密钥或本地被忽略文件中，
+  不得写入仓库、日志、Issue 或 PR。
+- 仓库不再发布运营数据快照，也不创建新的 `data-*` Release；历史数据资产不得
+  包含抓取 Cookie、登录凭据、生产 Token 或本地私有配置。
 - 发现误提交凭据时，应立即轮换凭据并清理公开发布资产；仅删除最新提交不足以撤销暴露。

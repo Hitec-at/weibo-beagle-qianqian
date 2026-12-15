@@ -44,11 +44,7 @@ class DockerRuntimeDependencyTest(unittest.TestCase):
         self.assertTrue((DATA_DIR / ".gitkeep").is_file())
 
     def test_private_files_are_excluded_from_docker_build_context(self) -> None:
-        patterns = tuple(
-            line.strip()
-            for line in DOCKERIGNORE.read_text(encoding="utf-8").splitlines()
-            if line.strip() and not line.lstrip().startswith("#")
-        )
+        patterns = self._dockerignore_patterns()
 
         for path in sorted(SENSITIVE_PATHS):
             with self.subTest(path=path):
@@ -59,6 +55,31 @@ class DockerRuntimeDependencyTest(unittest.TestCase):
 
         self.assertFalse(
             any(dockerignore_matches(pattern, "app/main.py") for pattern in patterns)
+        )
+
+    def test_database_files_are_excluded_from_docker_build_context(self) -> None:
+        patterns = self._dockerignore_patterns()
+        for path in (
+            "data/weibo.db",
+            "data/weibo.db-wal",
+            "data/weibo.db-shm",
+            "data/weibo.sqlite",
+        ):
+            with self.subTest(path=path):
+                self.assertTrue(
+                    any(dockerignore_matches(pattern, path) for pattern in patterns),
+                    f"{path} was not excluded by .dockerignore",
+                )
+        self.assertFalse(
+            any(dockerignore_matches(pattern, "data/.gitkeep") for pattern in patterns)
+        )
+
+    @staticmethod
+    def _dockerignore_patterns() -> tuple[str, ...]:
+        return tuple(
+            line.strip()
+            for line in DOCKERIGNORE.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
         )
 
 

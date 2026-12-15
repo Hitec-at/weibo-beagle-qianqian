@@ -9,7 +9,7 @@ from pathlib import Path
 import store
 from weibo_links import markdown_link, original_url
 
-MANIFEST_SCHEMA_VERSION = 1
+MANIFEST_SCHEMA_VERSION = 2
 PROPOSAL_SCHEMA_VERSION = "semantic-proposals-v1"
 PROPOSAL_KINDS = {
     "entity_alias",
@@ -213,9 +213,12 @@ def write_run_manifest(output_dir: str | Path, state: dict) -> dict:
     }
     if manifest["status"] == "success":
         data = manifest["data"]
-        for key in ("release", "asset_name", "sha256"):
-            if not str(data.get(key) or "").strip():
-                raise ValueError(f"成功清单缺少 data.{key}")
+        if str(data.get("target") or "").strip().lower() != "mysql":
+            raise ValueError("成功清单必须记录 data.target=mysql")
+        for key in ("posts", "comments"):
+            value = data.get(key)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"成功清单缺少有效的 data.{key}")
         if not str((manifest["baseline"] or {}).get("version") or "").strip():
             raise ValueError("成功清单缺少 baseline.version")
     else:

@@ -28,9 +28,10 @@ PLAN.md
 dist
 scripts
 
-# SQLite 临时文件（只打包主库）
-data/*.db-wal
-data/*.db-shm
-data/*.db-journal
+# 运营数据与数据库文件不入镜像
+data/*.db
+data/*.db-*
+data/*.sqlite
+data/*.sqlite3
 data/*.bak*
 data/*.backup*

@@ -90,7 +90,7 @@ class DailyOpsTest(unittest.TestCase):
         self.assertEqual(memes["touchi"]["association_delta"], 3)
         self.assertEqual(memes["touchi"]["unique_posts_delta"], 2)
 
-    def test_success_manifest_records_request_and_release(self) -> None:
+    def test_success_manifest_records_mysql_target(self) -> None:
         result = daily_ops.write_run_manifest(
             self.root,
             {
@@ -102,9 +102,7 @@ class DailyOpsTest(unittest.TestCase):
                     "by_category": {"timeline": 33, "comments": 20},
                 },
                 "data": {
-                    "release": "data-20261114T020000Z",
-                    "asset_name": "weibo.db.gz",
-                    "sha256": "a" * 64,
+                    "target": "mysql",
                     "posts": 5005,
                     "comments": 791,
                 },
@@ -113,8 +111,10 @@ class DailyOpsTest(unittest.TestCase):
         )
 
         manifest = json.loads(Path(result["path"]).read_text(encoding="utf-8"))
+        self.assertEqual(manifest["schema_version"], 2)
         self.assertEqual(manifest["status"], "success")
         self.assertEqual(manifest["request_ledger"]["remaining"], 53)
+        self.assertEqual(manifest["data"]["target"], "mysql")
         self.assertEqual(manifest["data"]["posts"], 5005)
         self.assertEqual(manifest["category_deltas"], [])
         self.assertEqual(manifest["meme_deltas"], [])
@@ -125,9 +125,9 @@ class DailyOpsTest(unittest.TestCase):
             "status": "success",
             "request_ledger": {"used": 447, "limit": 500},
             "data": {
-                "release": "data-20261114T020000Z",
-                "asset_name": "weibo.db.gz",
-                "sha256": "a" * 64,
+                "target": "mysql",
+                "posts": 5005,
+                "comments": 0,
             },
             "baseline": {"version": "baseline-20261114T010000Z"},
             "classification_before": {
@@ -183,9 +183,9 @@ class DailyOpsTest(unittest.TestCase):
                     "status": "success",
                     "request_ledger": {"used": 10, "limit": 500},
                     "data": {
-                        "release": "data-20261114T020000Z",
-                        "asset_name": "weibo.db.gz",
-                        "sha256": "a" * 64,
+                        "target": "mysql",
+                        "posts": 5005,
+                        "comments": 0,
                     },
                     "baseline": {"version": "baseline-20261114T010000Z"},
                     "classification_before": {
@@ -197,6 +197,34 @@ class DailyOpsTest(unittest.TestCase):
                         },
                         "memes": {},
                     },
+                },
+            )
+
+    def test_success_manifest_requires_mysql_target_and_counts(self) -> None:
+        base = {
+            "stamp": "20261114T010000Z",
+            "status": "success",
+            "request_ledger": {"used": 10, "limit": 500},
+            "baseline": {"version": "baseline-20261114T010000Z"},
+        }
+        with self.assertRaises(ValueError):
+            daily_ops.write_run_manifest(
+                self.root,
+                {
+                    **base,
+                    "data": {
+                        "target": "github-release",
+                        "posts": 5005,
+                        "comments": 0,
+                    },
+                },
+            )
+        with self.assertRaises(ValueError):
+            daily_ops.write_run_manifest(
+                self.root,
+                {
+                    **base,
+                    "data": {"target": "mysql", "posts": 5005},
                 },
             )
 
