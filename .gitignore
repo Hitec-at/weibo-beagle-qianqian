@@ -2,6 +2,7 @@
 .env
 *.cookie
 *.private
+*.private.*
 site.private.toml
 .public-snapshot-denylist.txt
 
