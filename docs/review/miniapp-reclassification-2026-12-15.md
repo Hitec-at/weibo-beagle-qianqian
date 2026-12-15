@@ -80,3 +80,15 @@
 小程序生产后端与云托管 MySQL 已返回本次重分类后的目录和行为，并通过上述运行态
 验收。仓库不再维护公网网页部署路径；后续发布记录固定代码提交、不可变 `data-*`
 Release、资产名、SHA256 和云托管版本。
+
+本次生产发布绑定如下：
+
+- 代码提交：`300456cc2e902bcb957de8e0b2fc086f3abc876d`
+- 云托管环境与服务：`prod` / `weibo-api`
+- 云托管线上版本：`weibo-api-017`
+- 发布时间：2026-12-15 17:44:31（Asia/Shanghai）
+- 版本备注：`chore: remove Fly and web automation configuration (#155) (#156)`
+- 数据 Release：`data-20261215T093156Z`
+- 资产：`weibo-20261215T093156Z.db.gz`
+- SHA256：
+  `978563ddc71facc944edececce239f7b5b637c1f118499dd18c73ee3039e98a5`
