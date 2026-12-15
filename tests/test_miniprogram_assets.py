@@ -41,13 +41,11 @@ class MiniProgramAssetTest(unittest.TestCase):
         config = (MINI / "config.js").read_text(encoding="utf-8")
         app = (MINI / "app.js").read_text(encoding="utf-8")
 
-        self.assertIn('const CLOUD_ENV = "prod-d9g9ubel05ab9e1da";', config)
-        self.assertIn('test: "weibo-api-test"', config)
-        self.assertIn('production: "weibo-api"', config)
-        self.assertIn('develop: SERVICE_NAMES.test', config)
-        self.assertIn('trial: SERVICE_NAMES.test', config)
-        self.assertIn('release: SERVICE_NAMES.production', config)
-        self.assertIn("config.resolveRuntimeConfig(wx)", app)
+        self.assertIn('cloudEnv: "prod-d9g9ubel05ab9e1da"', config)
+        self.assertIn('serviceName: "weibo-api"', config)
+        self.assertNotIn("weibo-api-test", config)
+        self.assertIn("createClient(wx, config)", app)
+        self.assertNotIn("getAccountInfoSync", app)
 
     def test_feed_grid_uses_two_equal_columns(self) -> None:
         styles = (MINI / "app.wxss").read_text(encoding="utf-8")
