@@ -45,41 +45,11 @@
     <view class="muted">可以搜索名场面、外号或微博正文里的词</view>
   </view>
 
-  <view
+  <post-card
     wx:for="{{posts}}"
     wx:key="id"
-    class="result-card"
-    data-id="{{item.id}}"
-    bindtap="openDetail"
-  >
-    <view class="result-meta">
-      <text>{{item.time_text}}</text>
-      <text>{{item.author}}</text>
-    </view>
-    <view wx:if="{{item.badges.length}}" class="badge-row">
-      <text
-        wx:for="{{item.badges}}"
-        wx:for-item="badge"
-        wx:key="key"
-        class="post-badge"
-      >{{badge.label}}</text>
-    </view>
-    <view class="result-text">{{item.text}}{{item.truncated ? '…' : ''}}</view>
-    <view wx:if="{{item.pics.length}}" class="result-media">
-      <image
-        wx:for="{{item.pics}}"
-        wx:for-item="pic"
-        wx:key="thumb"
-        class="result-thumb"
-        mode="aspectFill"
-        src="{{pic.thumb || pic.url}}"
-      />
-    </view>
-    <view class="result-footer">
-      <text>赞 {{item.counts.likes}} · 转 {{item.counts.reposts}} · 评 {{item.counts.comments}}</text>
-      <text wx:if="{{item.is_video}}" class="video-label">视频 · 进详情播放</text>
-    </view>
-  </view>
+    post="{{item}}"
+  />
 
   <view wx:if="{{loading && posts.length}}" class="empty">加载中…</view>
   <view wx:if="{{!loading && !hasMore && posts.length}}" class="empty">已经到底了</view>

@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "搜索微博"
+  "navigationBarTitleText": "搜索微博",
+  "usingComponents": {
+    "post-card": "../../components/post-card/post-card"
+  }
 }
