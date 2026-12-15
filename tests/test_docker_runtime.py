@@ -5,6 +5,7 @@ from pathlib import Path
 
 
 DOCKERFILE = Path(__file__).resolve().parents[1] / "Dockerfile"
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 APP_MODULES = {
     "config.py",
     "filters.py",
@@ -20,6 +21,9 @@ class DockerRuntimeDependencyTest(unittest.TestCase):
         for module in APP_MODULES:
             with self.subTest(module=module):
                 self.assertIn(module, dockerfile)
+
+    def test_docker_build_context_contains_data_directory(self) -> None:
+        self.assertTrue((DATA_DIR / ".gitkeep").is_file())
 
 
 if __name__ == "__main__":
