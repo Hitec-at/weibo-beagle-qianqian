@@ -30,8 +30,10 @@
   也不在仓库保存运营数据快照。
 - 云托管版本和发布记录通过控制台、`@wxcloud/cli` 或 CloudBase MCP 实时查询，
   不把动态版本号回写到 `main`。
-- 后续增加从 MySQL 导出本地私有备份的 CLI 和增量写入工具；导出文件不进入
-  Git、镜像或公开 Release。
+- 每日入口使用 `daily_ops.py run` 和 `scripts/run-daily-ops.sh`，通过
+  `mysql_sync.py` 增量写入生产 MySQL；规则摘要变化时自动全量重分类。
+- 后续增加从 MySQL 导出本地私有备份的 CLI；导出文件不进入 Git、镜像或公开
+  Release。
 
 ### P0：N宗罪
 

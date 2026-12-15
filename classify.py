@@ -1,13 +1,24 @@
 """按 Web tab 整理微博：热门 / 热梗 / 互动 / 高清图。"""
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import filters
 import interaction_rules
 import store
 
 CST = timezone(timedelta(hours=8))
+ROOT = Path(__file__).resolve().parent
+CLASSIFICATION_RULE_FILES = (
+    "classify.py",
+    "config.py",
+    "filters.py",
+    "interaction_rules.py",
+    "memes.py",
+    "memes.seed.toml",
+)
 CATEGORIES = (
     "hot",
     "memes",
@@ -138,3 +149,35 @@ def run(day: str | None = None, all_posts: bool = False) -> dict:
         for category in classify_post(post):
             counts[category] += 1
     return {"processed": len(posts), **counts}
+
+
+def rules_fingerprint(root: str | Path | None = None) -> str:
+    """返回当前分类规则与种子文件的稳定摘要。"""
+    base = Path(root) if root is not None else ROOT
+    digest = hashlib.sha256()
+    for relative in CLASSIFICATION_RULE_FILES:
+        path = base / relative
+        digest.update(relative.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
+def run_daily(
+    *,
+    all_posts: bool = False,
+    root: str | Path | None = None,
+) -> dict:
+    """每日分类入口；规则文件变化时自动全量重分类。"""
+    store.init_db()
+    fingerprint = rules_fingerprint(root)
+    previous = store.get_meta("classification_fingerprint")
+    full = bool(all_posts or previous != fingerprint)
+    result = run(all_posts=full)
+    store.set_meta("classification_fingerprint", fingerprint)
+    return {
+        **result,
+        "full_reclassification": full,
+        "rules_fingerprint": fingerprint,
+    }
