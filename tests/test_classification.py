@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 import classify
+import filters
 import memes
 import store
 
@@ -91,6 +92,48 @@ class ClassificationTest(unittest.TestCase):
         finally:
             conn.close()
         self.assertEqual(count, 0)
+
+    def test_entity_alias_matching_ignores_mentions_and_urls(self) -> None:
+        cases = (
+            "//@花猪厨:成功的猪手",
+            "回复@宿命是爱上一只湘西小花猪:很有品味了",
+            "看原图 https://example.com/花猪 和 t.cn/abc花猪",
+            "没有称呼，只看用户名 @村长",
+        )
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(filters.entity_alias_matches(text), [])
+
+        matches = filters.entity_alias_matches(
+            "@花猪厨:今天看到三色大花猪，村长快来"
+        )
+        self.assertEqual(
+            [(item["key"], item["name"], item["terms"]) for item in matches],
+            [("cunzhang", "村长", ["村长"]), ("hua-zhu", "花猪", ["花猪"])],
+        )
+
+    def test_alias_classification_and_shadow_storage_use_visible_body(self) -> None:
+        categories = classify.classify_post(
+            self._post("91", "//@花猪厨:成功的猪手")
+        )
+        self.assertNotIn("qianqian_aliases", categories)
+
+        categories = classify.classify_post(
+            self._post("92", "@花猪厨:今天看到三色大花猪")
+        )
+        self.assertIn("qianqian_aliases", categories)
+        conn = store.connect()
+        try:
+            rows = conn.execute(
+                "SELECT alias_key, matched_term FROM post_aliases WHERE post_id = ?",
+                ("92",),
+            ).fetchall()
+        finally:
+            conn.close()
+        self.assertEqual(
+            [(row["alias_key"], row["matched_term"]) for row in rows],
+            [("hua-zhu", "花猪")],
+        )
 
     def test_mengqian_cp_requires_interaction_match(self) -> None:
         categories = classify.classify_post(
