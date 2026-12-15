@@ -1,0 +1,103 @@
+const PREVIEW_LIMIT = 9;
+
+function numberOr(value, fallback) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function normaliseItem(item, index) {
+  const value = item || {};
+  const type = value.type === "video" ? "video" : "image";
+  const origin =
+    value.origin || (numberOr(value.source, 0) === 1 ? "source" : "self");
+  const source = numberOr(
+    value.source,
+    origin === "source" ? 1 : 0
+  );
+  return {
+    ...value,
+    key: value.key || origin + "-" + type + "-" + index,
+    index: numberOr(value.index, index),
+    type,
+    origin,
+    source,
+    video_index: numberOr(value.video_index, 0),
+    thumb: value.thumb || value.poster || value.url || "",
+    poster: value.poster || value.thumb || ""
+  };
+}
+
+function normaliseMedia(post) {
+  const value = post || {};
+  if (Array.isArray(value.media) && value.media.length) {
+    return value.media.map(normaliseItem);
+  }
+
+  const items = [];
+  (value.pics || []).forEach((pic, index) => {
+    const image = normaliseItem(
+      {
+        type: "image",
+        origin: "self",
+        source: 0,
+        thumb: pic.thumb || pic.url || "",
+        url: pic.url || pic.thumb || ""
+      },
+      index
+    );
+    if (image.thumb || image.url) items.push(image);
+  });
+
+  if (value.video) {
+    const source = numberOr(value.video.source, 0);
+    items.push(
+      normaliseItem(
+        {
+          type: "video",
+          origin: source === 1 ? "source" : "self",
+          source,
+          video_index: 0,
+          poster: value.video.poster || "",
+          page_url: value.video.page_url || ""
+        },
+        items.length
+      )
+    );
+  }
+  return items;
+}
+
+function buildPreview(media, limit) {
+  const values = Array.isArray(media) ? media : [];
+  const max = numberOr(limit, PREVIEW_LIMIT);
+  const size = max > 0 ? Math.max(1, Math.floor(max)) : PREVIEW_LIMIT;
+  const hiddenCount = Math.max(0, values.length - size);
+  const items = values.slice(0, size).map((item, index) => ({
+    ...item,
+    showMore: hiddenCount > 0 && index === size - 1,
+    hiddenCount: hiddenCount > 0 && index === size - 1 ? hiddenCount : 0
+  }));
+  return { items, hiddenCount };
+}
+
+function gridClass(media) {
+  const count = Array.isArray(media) ? media.length : 0;
+  if (count <= 1) return "single";
+  if (count === 2 || count === 4) return "two";
+  return "three";
+}
+
+function positionLabel(index, total) {
+  const count = Math.max(0, numberOr(total, 0));
+  if (!count) return "";
+  const current = Math.min(Math.max(0, numberOr(index, 0)), count - 1);
+  return current + 1 + " / " + count;
+}
+
+module.exports = {
+  PREVIEW_LIMIT,
+  normaliseMedia,
+  buildPreview,
+  gridClass,
+  positionLabel
+};

@@ -5,6 +5,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi import HTTPException
 
@@ -369,9 +370,303 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertEqual(item["categories"], ["fan_memes"])
         self.assertEqual(item["memes"][0]["slug"], "pangzhuazhua")
         self.assertIsNone(item["video"])
+        self.assertEqual(item["media"][0]["type"], "image")
+        self.assertEqual(item["text"], "胖爪爪今天在钱田村值班")
+        self.assertFalse(item["is_long_text"])
         self.assertNotIn("raw_json", item)
         serialised = json.dumps(item, ensure_ascii=False).encode("utf-8")
         self.assertLess(len(serialised), 1000 * 1024)
+
+    def test_ordered_media_preserves_mix_order_and_hides_raw_payload(self) -> None:
+        long_text = "钱钱" + "在钱田村认真巡逻。" * 30
+        raw = {
+            "mix_media_info": {
+                "items": [
+                    {
+                        "type": "pic",
+                        "data": {
+                            "pic_id": "p1",
+                            "bmiddle": {"url": "//wx2.sinaimg.cn/a-thumb.jpg"},
+                            "large": {"url": "http://wx2.sinaimg.cn/a.jpg"},
+                        },
+                    },
+                    {
+                        "type": "video",
+                        "data": {
+                            "object_type": "video",
+                            "object_id": "1034:video1",
+                            "page_pic": "https://wx3.sinaimg.cn/v1.jpg",
+                            "media_info": {
+                                "h5_url": "https://h5.video.weibo.com/tv/show/1034:video1",
+                                "stream_url": "https://f.video.weibocdn.com/v1.mp4?Expires=1",
+                            },
+                        },
+                    },
+                    {
+                        "type": "pic",
+                        "data": {
+                            "pic_id": "p2",
+                            "bmiddle": {"url": "https://wx2.sinaimg.cn/b-thumb.jpg"},
+                            "large": {"url": "https://wx2.sinaimg.cn/b.jpg"},
+                        },
+                    },
+                    {
+                        "type": "video",
+                        "data": {
+                            "object_type": "video",
+                            "object_id": "1034:video2",
+                            "page_pic": "https://wx3.sinaimg.cn/v2.jpg",
+                            "media_info": {
+                                "h5_url": "https://h5.video.weibo.com/tv/show/1034:video2",
+                                "stream_url": "https://f.video.weibocdn.com/v2.mp4?Expires=1",
+                            },
+                        },
+                    },
+                ]
+            }
+        }
+        conn = store.connect()
+        try:
+            conn.execute(
+                """
+                INSERT INTO posts (
+                    id, mid, uid, screen_name, created_at, ts, text, text_plain,
+                    reposts_count, comments_count, attitudes_count, source,
+                    is_longtext, is_video, is_live, has_pics, pics_json,
+                    retweeted_user, raw_json, fetched_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "105",
+                    "5005",
+                    "42",
+                    "比格钱钱",
+                    "2026-11-19 10:00",
+                    1_795_053_600,
+                    long_text,
+                    long_text,
+                    1,
+                    2,
+                    3,
+                    "微博网页版",
+                    0,
+                    1,
+                    0,
+                    1,
+                    json.dumps(
+                        [
+                            {
+                                "thumb": "https://wx1.sinaimg.cn/a-thumb.jpg",
+                                "url": "https://wx1.sinaimg.cn/a.jpg",
+                            },
+                            {
+                                "thumb": "https://wx1.sinaimg.cn/b-thumb.jpg",
+                                "url": "https://wx1.sinaimg.cn/b.jpg",
+                            },
+                        ],
+                        ensure_ascii=False,
+                    ),
+                    "",
+                    json.dumps(raw, ensure_ascii=False),
+                    "2026-11-19T10:00:00Z",
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        item = next(
+            row
+            for row in miniapp_api.list_posts(
+                feed="home",
+                meme="",
+                category="",
+                page=1,
+                page_size=20,
+                sort="latest",
+            )["data"]["items"]
+            if row["id"] == "105"
+        )
+
+        self.assertEqual(
+            [media["type"] for media in item["media"]],
+            ["image", "video", "image", "video"],
+        )
+        self.assertEqual(
+            [media.get("video_index") for media in item["media"] if media["type"] == "video"],
+            [0, 1],
+        )
+        self.assertEqual(item["media"][0]["thumb"], "https://wx2.sinaimg.cn/a-thumb.jpg")
+        self.assertEqual(item["media"][1]["poster"], "https://wx3.sinaimg.cn/v1.jpg")
+        self.assertEqual(len(item["text"]), 140)
+        self.assertEqual(len(item["text_preview"]), 140)
+        self.assertTrue(item["truncated"])
+        self.assertTrue(item["is_long_text"])
+        self.assertNotIn("raw_json", item)
+        self.assertNotIn("stream_url", json.dumps(item, ensure_ascii=False))
+
+        detail = miniapp_api.get_post_detail("105")["data"]
+        self.assertEqual(detail["text"], long_text)
+        self.assertEqual(detail["text_preview"], long_text[:140])
+        self.assertFalse(detail["truncated"])
+        self.assertTrue(detail["is_long_text"])
+        self.assertEqual(
+            [media["type"] for media in detail["media"]],
+            ["image", "video", "image", "video"],
+        )
+
+    def test_retweeted_source_media_is_ordered_after_self_media(self) -> None:
+        raw = {
+            "retweeted_status": {
+                "mix_media_info": {
+                    "items": [
+                        {
+                            "type": "video",
+                            "data": {
+                                "object_type": "video",
+                                "object_id": "1034:sourcevideo",
+                                "page_pic": "https://wx3.sinaimg.cn/source-video.jpg",
+                                "media_info": {
+                                    "h5_url": "https://h5.video.weibo.com/tv/show/1034:sourcevideo",
+                                    "stream_url": "https://f.video.weibocdn.com/source.mp4?Expires=1",
+                                },
+                            },
+                        },
+                        {
+                            "type": "pic",
+                            "data": {
+                                "bmiddle": {"url": "https://wx2.sinaimg.cn/source-thumb.jpg"},
+                                "large": {"url": "https://wx2.sinaimg.cn/source.jpg"},
+                            },
+                        },
+                    ]
+                }
+            }
+        }
+        conn = store.connect()
+        try:
+            conn.execute(
+                """
+                INSERT INTO posts (
+                    id, mid, uid, screen_name, created_at, ts, text, text_plain,
+                    reposts_count, comments_count, attitudes_count, source,
+                    is_longtext, is_video, is_live, has_pics, pics_json,
+                    retweeted_user, raw_json, fetched_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "106",
+                    "5006",
+                    "42",
+                    "比格钱钱",
+                    "2026-11-20 10:00",
+                    1_795_140_000,
+                    "转发原微博",
+                    "转发原微博",
+                    0,
+                    0,
+                    1,
+                    "微博网页版",
+                    0,
+                    0,
+                    0,
+                    0,
+                    "[]",
+                    "比格犬受害者联盟",
+                    json.dumps(raw, ensure_ascii=False),
+                    "2026-11-20T10:00:00Z",
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        media = miniapp_api.get_post_detail("106")["data"]["media"]
+        self.assertEqual([item["type"] for item in media], ["video", "image"])
+        self.assertEqual([item["origin"] for item in media], ["source", "source"])
+        self.assertEqual([item["source"] for item in media], [1, 1])
+        self.assertEqual(media[0]["video_index"], 0)
+
+    def test_video_endpoint_selects_the_requested_mix_video(self) -> None:
+        raw = {
+            "mix_media_info": {
+                "items": [
+                    {
+                        "type": "video",
+                        "data": {
+                            "object_type": "video",
+                            "object_id": "1034:first",
+                            "media_info": {"stream_url": "https://f.video.weibocdn.com/first.mp4?Expires=1"},
+                        },
+                    },
+                    {
+                        "type": "video",
+                        "data": {
+                            "object_type": "video",
+                            "object_id": "1034:second",
+                            "media_info": {"stream_url": "https://f.video.weibocdn.com/second.mp4?Expires=1"},
+                        },
+                    },
+                ]
+            }
+        }
+        conn = store.connect()
+        try:
+            conn.execute(
+                """
+                INSERT INTO posts (
+                    id, mid, uid, screen_name, created_at, ts, text, text_plain,
+                    reposts_count, comments_count, attitudes_count, source,
+                    is_longtext, is_video, is_live, has_pics, pics_json,
+                    retweeted_user, raw_json, fetched_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "107",
+                    "5007",
+                    "42",
+                    "比格钱钱",
+                    "2026-11-21 10:00",
+                    1_795_226_400,
+                    "双视频",
+                    "双视频",
+                    0,
+                    0,
+                    1,
+                    "微博网页版",
+                    0,
+                    1,
+                    0,
+                    0,
+                    "[]",
+                    "",
+                    json.dumps(raw, ensure_ascii=False),
+                    "2026-11-21T10:00:00Z",
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        with patch("app.main.resolve_video") as resolve:
+            resolve.return_value = {
+                "url": "https://f.video.weibocdn.com/second.mp4?Expires=2000000000",
+                "poster": "https://wx1.sinaimg.cn/second.jpg",
+                "expires_at": 2_000_000_000,
+            }
+            result = miniapp_api.get_post_video(
+                "107", source=0, video_index=1
+            )["data"]
+
+        self.assertEqual(
+            result["url"],
+            "https://f.video.weibocdn.com/second.mp4?Expires=2000000000",
+        )
+        self.assertEqual(resolve.call_args.kwargs["video_index"], 1)
+
+        with self.assertRaises(HTTPException) as context:
+            miniapp_api.get_post_video("107", source=0, video_index=2)
+        self.assertEqual(context.exception.status_code, 404)
 
     def test_unknown_feed_and_empty_search_are_rejected(self) -> None:
         with self.assertRaises(HTTPException):

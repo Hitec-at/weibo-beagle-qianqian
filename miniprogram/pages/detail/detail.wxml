@@ -7,47 +7,24 @@
       <text>{{post.time_text}}</text>
       <text>赞 {{post.counts.likes}} · 转 {{post.counts.reposts}} · 评 {{post.counts.comments}}</text>
     </view>
-    <view class="detail-text" style="margin-top: 18rpx;">{{post.text}}{{post.truncated ? '…' : ''}}</view>
+    <view class="detail-text" style="margin-top: 18rpx;" bindtap="toggleText">
+      <text>{{textExpanded ? post.text : (post.text_preview || post.text)}}</text>
+      <text wx:if="{{!textExpanded && isLongText}}">…</text>
+    </view>
+    <view wx:if="{{isLongText}}" class="text-toggle" bindtap="toggleText">
+      {{textExpanded ? '收起' : '展开全文'}}
+    </view>
 
-    <video
-      wx:if="{{videoUrl}}"
-      class="video"
-      src="{{videoUrl}}"
-      poster="{{post.video.poster}}"
-      controls
-      show-center-play-btn
+    <media-gallery
+      media="{{media}}"
+      post-id="{{post.id}}"
+      original-url="{{post.original_url}}"
+      show-detail="{{false}}"
     />
-    <view wx:if="{{videoError}}" class="error" style="margin-top: 18rpx;">
-      {{videoError}}
-      <view class="link" bindtap="copyVideoPage">复制视频原页</view>
-    </view>
-
-    <view wx:if="{{post.pics.length}}" class="thumbs" style="flex-wrap: wrap;">
-      <image
-        wx:for="{{post.pics}}"
-        wx:key="thumb"
-        class="thumb"
-        mode="aspectFill"
-        src="{{item.thumb}}"
-        data-url="{{item.url || item.thumb}}"
-        bindtap="previewImage"
-      />
-    </view>
 
     <view wx:if="{{post.source}}" class="source-box">
       <view class="feed-card-title">源微博 · @{{post.source.user}}</view>
       <view class="excerpt">{{post.source.text}}</view>
-      <view wx:if="{{post.source.pics.length}}" class="thumbs">
-        <image
-          wx:for="{{post.source.pics}}"
-          wx:key="thumb"
-          class="thumb"
-          mode="aspectFill"
-          src="{{item.thumb}}"
-          data-url="{{item.url || item.thumb}}"
-          bindtap="previewImage"
-        />
-      </view>
     </view>
 
     <view wx:if="{{post.memes.length}}" class="section-title">所属条目</view>

@@ -1,0 +1,35 @@
+<view wx:if="{{previewItems.length}}" class="media-gallery">
+  <view class="media-grid media-grid--{{previewGridClass}}">
+    <view
+      wx:for="{{previewItems}}"
+      wx:key="key"
+      class="media-tile"
+      data-index="{{index}}"
+      bindtap="openViewer"
+    >
+      <image
+        wx:if="{{item.thumb || item.poster}}"
+        class="media-image"
+        src="{{item.thumb || item.poster}}"
+        mode="aspectFill"
+      />
+      <view wx:else class="media-empty">
+        {{item.type === 'video' ? '视频' : '图片'}}
+      </view>
+      <view wx:if="{{item.type === 'video'}}" class="media-play">▶</view>
+      <view wx:if="{{item.origin === 'source'}}" class="media-origin">原微博</view>
+      <view wx:if="{{item.showMore}}" class="media-more">+{{item.hiddenCount}}</view>
+    </view>
+  </view>
+
+  <media-viewer
+    wx:if="{{viewerVisible}}"
+    media="{{items}}"
+    current-index="{{viewerIndex}}"
+    post-id="{{postId}}"
+    original-url="{{originalUrl}}"
+    show-detail="{{showDetail}}"
+    bind:close="closeViewer"
+    bind:detail="openDetail"
+  />
+</view>

@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "media-viewer": "../media-viewer/media-viewer"
+  }
+}
