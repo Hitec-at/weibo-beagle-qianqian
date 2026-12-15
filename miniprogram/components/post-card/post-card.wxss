@@ -1,0 +1,64 @@
+.post-card {
+  margin-bottom: 20rpx;
+  padding: 26rpx;
+  background: #fff;
+  border: 1rpx solid #ece5db;
+  border-radius: 20rpx;
+  color: #2b2b2b;
+}
+
+.post-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16rpx;
+  color: #8a8178;
+  font-size: 23rpx;
+}
+
+.post-card__text {
+  margin-top: 18rpx;
+  font-size: 28rpx;
+  line-height: 1.72;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.post-card__expand {
+  margin-top: 8rpx;
+  color: #c2703d;
+  font-size: 24rpx;
+}
+
+.post-card__media {
+  margin: 0 -2rpx;
+}
+
+.post-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 14rpx;
+}
+
+.post-card__badge {
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: #fbf1e8;
+  color: #b85f2a;
+  font-size: 21rpx;
+}
+
+.post-card__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 16rpx;
+  color: #8a8178;
+  font-size: 23rpx;
+}
+
+.post-card__detail {
+  flex: 0 0 auto;
+  color: #c2703d;
+}

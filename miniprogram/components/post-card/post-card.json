@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "media-gallery": "../media-gallery/media-gallery"
+  }
+}

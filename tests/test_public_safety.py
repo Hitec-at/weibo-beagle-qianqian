@@ -131,6 +131,133 @@ class GuestVideoPlaybackTest(unittest.TestCase):
             "1034:5235472251944992",
         )
 
+    def test_mixed_media_video_index_selects_the_requested_video(self) -> None:
+        node = {
+            "mix_media_info": {
+                "items": [
+                    {
+                        "type": "video",
+                        "data": {
+                            "object_type": "video",
+                            "object_id": "1034:111111",
+                            "page_pic": "https://wx1.sinaimg.cn/first.jpg",
+                            "media_info": {"media_id": "111111"},
+                        },
+                    },
+                    {
+                        "type": "video",
+                        "data": {
+                            "object_type": "video",
+                            "object_id": "1034:222222",
+                            "page_pic": "https://wx1.sinaimg.cn/second.jpg",
+                            "media_info": {"media_id": "222222"},
+                        },
+                    },
+                ]
+            }
+        }
+
+        self.assertEqual(main_module._video_oid(node, 0), "1034:111111")
+        self.assertEqual(main_module._video_oid(node, 1), "1034:222222")
+        self.assertEqual(main_module._video_meta(node, 1)["poster"], "https://wx1.sinaimg.cn/second.jpg")
+        self.assertEqual(main_module._video_oid(node, 2), "")
+
+    def test_indexed_guest_video_fetch_uses_the_requested_oid(self) -> None:
+        node = {
+            "mix_media_info": {
+                "items": [
+                    {
+                        "type": "video",
+                        "data": {
+                            "object_type": "video",
+                            "object_id": "1034:111111",
+                            "media_info": {"media_id": "111111"},
+                        },
+                    },
+                    {
+                        "type": "video",
+                        "data": {
+                            "object_type": "video",
+                            "object_id": "1034:222222",
+                            "media_info": {"media_id": "222222"},
+                        },
+                    },
+                ]
+            }
+        }
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {
+            "code": "100000",
+            "data": {
+                "Component_Play_Playinfo": {
+                    "urls": {
+                        "高清 720P": "//f.video.weibocdn.com/second.mp4?Expires=2000000000"
+                    },
+                    "cover_image": "https://wx1.sinaimg.cn/second.jpg",
+                }
+            },
+        }
+
+        with patch.object(main_module.requests, "post", return_value=response) as post:
+            result = main_module._fetch_guest_video(node, 1)
+
+        self.assertEqual(
+            result["url"],
+            "https://f.video.weibocdn.com/second.mp4?Expires=2000000000",
+        )
+        self.assertEqual(post.call_args.kwargs["params"], {"page": "/tv/show/1034:222222"})
+
+    def test_resolve_video_uses_distinct_cache_keys_for_mix_videos(self) -> None:
+        expires = int(time.time()) + 3600
+        node = {
+            "mix_media_info": {
+                "items": [
+                    {
+                        "type": "video",
+                        "data": {
+                            "object_type": "video",
+                            "object_id": "1034:111111",
+                            "media_info": {
+                                "stream_url": f"https://f.video.weibocdn.com/first.mp4?Expires={expires}"
+                            },
+                        },
+                    },
+                    {
+                        "type": "video",
+                        "data": {
+                            "object_type": "video",
+                            "object_id": "1034:222222",
+                            "media_info": {
+                                "stream_url": f"https://f.video.weibocdn.com/second.mp4?Expires={expires}"
+                            },
+                        },
+                    },
+                ]
+            }
+        }
+        post = {"id": "200", "is_video": 1, "raw_json": json.dumps(node)}
+        cached: dict[str, dict] = {}
+
+        def set_cache(key, url, poster, expires_at):
+            cached[key] = {
+                "key": key,
+                "url": url,
+                "poster": poster,
+                "expires_at": expires_at,
+            }
+
+        with (
+            patch.object(main_module.store, "get_video_cache", side_effect=cached.get),
+            patch.object(main_module.store, "set_video_cache", side_effect=set_cache),
+        ):
+            first = main_module.resolve_video(post, False, video_index=0)
+            second = main_module.resolve_video(post, False, video_index=1)
+
+        self.assertTrue(first["url"].endswith("/first.mp4?Expires=" + str(expires)))
+        self.assertTrue(second["url"].endswith("/second.mp4?Expires=" + str(expires)))
+        self.assertEqual(set(cached), {"200:self", "200:self:1"})
+
     def test_guest_endpoint_uses_raw_data_body_and_returns_https_url(self) -> None:
         response = Mock()
         response.status_code = 200

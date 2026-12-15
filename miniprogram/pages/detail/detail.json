@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "微博详情"
+  "navigationBarTitleText": "微博详情",
+  "usingComponents": {
+    "media-gallery": "../../components/media-gallery/media-gallery"
+  }
 }

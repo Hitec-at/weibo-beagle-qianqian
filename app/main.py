@@ -232,11 +232,14 @@ def _video_lock(key: str) -> threading.Lock:
         return _VIDEO_LOCKS.setdefault(key, threading.Lock())
 
 
-def _video_data(node: dict) -> dict:
+def _video_datas(node: dict) -> list[dict]:
+    """按原始顺序返回一条微博节点内的所有视频数据。"""
+    result: list[dict] = []
     pi = node.get("page_info") or {}
     mi = pi.get("media_info") or {}
     if pi.get("object_type") == "video" or mi.get("stream_url") or mi.get("stream_url_hd"):
-        return pi
+        result.append(pi)
+        return result
     for item in (node.get("mix_media_info") or {}).get("items") or []:
         data = item.get("data") or {}
         media = data.get("media_info") or {}
@@ -246,8 +249,23 @@ def _video_data(node: dict) -> dict:
             or media.get("stream_url")
             or media.get("stream_url_hd")
         ):
-            return data
-    return {}
+            result.append(data)
+    return result
+
+
+def _video_index(value: object) -> int:
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _video_data(node: dict, index: int = 0) -> dict:
+    if not node:
+        return {}
+    videos = _video_datas(node)
+    position = _video_index(index)
+    return videos[position] if position < len(videos) else {}
 
 
 def _normalise_video_oid(value: object) -> str:
@@ -255,9 +273,9 @@ def _normalise_video_oid(value: object) -> str:
     return oid if re.fullmatch(r"\d{1,10}:\d{6,30}", oid) else ""
 
 
-def _video_oid(node: dict) -> str:
+def _video_oid(node: dict, index: int = 0) -> str:
     """从普通或混合媒体节点中取得只含数字的微博视频对象 id。"""
-    data = _video_data(node)
+    data = _video_data(node, index)
     if not data:
         return ""
     media = data.get("media_info") or {}
@@ -283,8 +301,8 @@ def _video_oid(node: dict) -> str:
     return _normalise_video_oid(fid)
 
 
-def _video_meta(node: dict) -> dict | None:
-    pi = _video_data(node)
+def _video_meta(node: dict, index: int = 0) -> dict | None:
+    pi = _video_data(node, index)
     if not pi:
         return None
     mi = pi.get("media_info") or {}
@@ -301,7 +319,7 @@ def _video_meta(node: dict) -> dict | None:
     poster = (big.get("pic_big") or {}).get("url") if isinstance(big, dict) else ""
     if not poster:
         poster = pi.get("page_pic") or ""
-    oid = _video_oid(node)
+    oid = _video_oid(node, index)
     page_url = mi.get("h5_url") or pi.get("page_url") or ""
     if not page_url and oid:
         page_url = f"https://h5.video.weibo.com/tv/show/{oid}"
@@ -335,8 +353,8 @@ def video_info(p: dict) -> dict | None:
     return None
 
 
-def _video_url_of(node: dict) -> str:
-    mi = (_video_data(node).get("media_info") or {})
+def _video_url_of(node: dict, index: int = 0) -> str:
+    mi = (_video_data(node, index).get("media_info") or {})
     return (
         mi.get("stream_url_hd")
         or mi.get("stream_url")
@@ -388,9 +406,9 @@ def _normalise_guest_video_url(value: object) -> str:
     return url if _is_weibo_video_url(url) else ""
 
 
-def _fetch_guest_video(node: dict) -> dict | None:
+def _fetch_guest_video(node: dict, index: int = 0) -> dict | None:
     """用无 Cookie 的公开游客组件取得短期播放地址。"""
-    oid = _video_oid(node)
+    oid = _video_oid(node, index)
     if not oid:
         return None
     page_path = f"/tv/show/{oid}"
@@ -455,7 +473,11 @@ def _fetch_guest_video(node: dict) -> dict | None:
 
 
 def _refresh_guest_video(
-    node: dict, key: str, *, ignore_cooldown: bool = False
+    node: dict,
+    key: str,
+    *,
+    video_index: int = 0,
+    ignore_cooldown: bool = False,
 ) -> dict | None:
     if not config.ENABLE_GUEST_VIDEO_REFRESH:
         return None
@@ -467,7 +489,11 @@ def _refresh_guest_video(
         and now < failed_at + config.VIDEO_REFRESH_COOLDOWN_SECONDS
     ):
         return None
-    fresh = _fetch_guest_video(node)
+    fresh = (
+        _fetch_guest_video(node)
+        if video_index == 0
+        else _fetch_guest_video(node, video_index)
+    )
     if not fresh:
         _VIDEO_FAILURES[key] = now
         return None
@@ -475,7 +501,9 @@ def _refresh_guest_video(
     return _cache_video(key, fresh["url"], fresh["poster"])
 
 
-def _refresh_video(p: dict, source: bool, key: str) -> dict | None:
+def _refresh_video(
+    p: dict, source: bool, key: str, video_index: int = 0
+) -> dict | None:
     """兼容显式启用的登录态刷新；公网默认关闭。"""
     if not config.ENABLE_VIDEO_REFRESH:
         return None
@@ -492,29 +520,39 @@ def _refresh_video(p: dict, source: bool, key: str) -> dict | None:
     except Exception:
         return None
     fresh_node = data if isinstance(data, dict) else {}
-    url = _video_url_of(fresh_node)
+    url = _video_url_of(fresh_node, video_index)
     if not url:
         return None
-    meta = _video_meta(fresh_node) or {}
+    meta = _video_meta(fresh_node, video_index) or {}
     return _cache_video(key, url, meta.get("poster") or "")
 
 
 def resolve_video(
-    p: dict, source: bool, *, force_guest_refresh: bool = False
+    p: dict,
+    source: bool,
+    *,
+    video_index: int = 0,
+    force_guest_refresh: bool = False,
 ) -> dict | None:
-    key = f"{p['id']}:{'rt' if source else 'self'}"
+    position = _video_index(video_index)
+    base_key = f"{p['id']}:{'rt' if source else 'self'}"
+    key = base_key if position == 0 else f"{base_key}:{position}"
     now = int(time.time())
     refresh_before = max(60, config.VIDEO_CACHE_REFRESH_SECONDS)
     cached = store.get_video_cache(key)
     if cached and int(cached["expires_at"]) > now + refresh_before:
         return cached
     node = _video_node(p, source)
-    url = _video_url_of(node)
+    url = _video_url_of(node, position)
     if url and _expires_at(url) > now + refresh_before:
-        meta = _video_meta(node) or {}
+        meta = _video_meta(node, position) or {}
         return _cache_video(key, url, meta.get("poster") or "")
     stale = cached or (
-        {"url": url, "poster": (_video_meta(node) or {}).get("poster") or "", "expires_at": _expires_at(url)}
+        {
+            "url": url,
+            "poster": (_video_meta(node, position) or {}).get("poster") or "",
+            "expires_at": _expires_at(url),
+        }
         if url
         else None
     )
@@ -524,11 +562,14 @@ def resolve_video(
         if cached and int(cached["expires_at"]) > now + refresh_before:
             return cached
         fresh = _refresh_guest_video(
-            node, key, ignore_cooldown=force_guest_refresh
+            node,
+            key,
+            video_index=position,
+            ignore_cooldown=force_guest_refresh,
         )
         if fresh:
             return fresh
-        fresh = _refresh_video(p, source, key)
+        fresh = _refresh_video(p, source, key, position)
         if fresh:
             return fresh
         return stale
@@ -664,12 +705,19 @@ def wechat_browser_verification():
 
 
 @app.get("/video/{pid}")
-def video(pid: str, request: Request, source: int = 0):
+def video(
+    pid: str,
+    request: Request,
+    source: int = 0,
+    video_index: int = 0,
+):
     p = store.get_post(pid)
     if not p:
         raise HTTPException(status_code=404, detail="微博不存在")
     is_source = bool(source)
-    key = f"{pid}:{'rt' if is_source else 'self'}"
+    position = _video_index(video_index)
+    base_key = f"{pid}:{'rt' if is_source else 'self'}"
+    key = base_key if position == 0 else f"{base_key}:{position}"
     headers = {"User-Agent": VIDEO_UA, "Referer": "https://weibo.com/"}
     range_header = request.headers.get("range")
     if range_header:
@@ -689,7 +737,10 @@ def video(pid: str, request: Request, source: int = 0):
 
     def open_upstream(*, force_guest_refresh: bool = False):
         info = resolve_video(
-            p, is_source, force_guest_refresh=force_guest_refresh
+            p,
+            is_source,
+            video_index=position,
+            force_guest_refresh=force_guest_refresh,
         )
         if not info:
             return None
@@ -710,7 +761,7 @@ def video(pid: str, request: Request, source: int = 0):
         # guest refresh once inside this request, but never retry indefinitely.
         opening_retry = bool(
             config.ENABLE_GUEST_VIDEO_REFRESH
-            and _video_oid(_video_node(p, is_source))
+            and _video_oid(_video_node(p, is_source), position)
         )
         if opening_retry:
             time.sleep(0.25)

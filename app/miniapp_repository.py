@@ -50,6 +50,7 @@ POST_COLUMNS = """
     id, mid, uid, screen_name, created_at, ts, text_plain,
     reposts_count, comments_count, attitudes_count, source,
     is_longtext, is_video, is_live, has_pics, pics_json, retweeted_user,
+    raw_json,
     EXISTS (
         SELECT 1 FROM post_categories badge_pc
         WHERE badge_pc.post_id = posts.id

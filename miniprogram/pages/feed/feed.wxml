@@ -32,28 +32,11 @@
   </view>
 
   <view wx:else>
-    <view
+    <post-card
       wx:for="{{posts}}"
       wx:key="id"
-      class="card"
-      data-id="{{item.id}}"
-      bindtap="openDetail"
-    >
-      <view class="card-head">
-        <text>{{item.time_text}}</text>
-        <text>{{item.author}}</text>
-      </view>
-      <view class="excerpt">{{item.text}}{{item.truncated ? '…' : ''}}</view>
-      <image
-        wx:if="{{item.pics.length}}"
-        class="thumb"
-        mode="aspectFill"
-        src="{{item.pics[0].thumb}}"
-      />
-      <view class="counts">
-        赞 {{item.counts.likes}} · 转 {{item.counts.reposts}} · 评 {{item.counts.comments}}
-      </view>
-    </view>
+      post="{{item}}"
+    />
   </view>
 
   <view wx:if="{{loading}}" class="empty">加载中…</view>
