@@ -84,10 +84,15 @@ page {
   font-size: 25rpx;
 }
 
-.sort-row,
-.feed-grid {
+.sort-row {
   display: flex;
   flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.feed-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14rpx;
 }
 
@@ -113,7 +118,8 @@ page {
 }
 
 .feed-card {
-  width: calc(50% - 7rpx);
+  box-sizing: border-box;
+  min-width: 0;
   padding: 24rpx;
 }
 

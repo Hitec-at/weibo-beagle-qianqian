@@ -43,6 +43,20 @@ class MiniProgramAssetTest(unittest.TestCase):
         self.assertIn('cloudEnv: "prod-d9g9ubel05ab9e1da"', config)
         self.assertIn('serviceName: "weibo-api"', config)
 
+    def test_feed_grid_uses_two_equal_columns(self) -> None:
+        styles = (MINI / "app.wxss").read_text(encoding="utf-8")
+        grid = styles.split(".feed-grid {", 1)[1].split("}", 1)[0]
+        card = styles.split(".feed-card {", 1)[1].split("}", 1)[0]
+
+        self.assertIn("display: grid;", grid)
+        self.assertIn(
+            "grid-template-columns: repeat(2, minmax(0, 1fr));",
+            grid,
+        )
+        self.assertIn("box-sizing: border-box;", card)
+        self.assertIn("min-width: 0;", card)
+        self.assertNotIn("calc(50% - 7rpx)", card)
+
     def test_pages_do_not_reference_web_dom(self) -> None:
         forbidden = ("document.", "window.", "localStorage")
         for path in (MINI / "pages").rglob("*.js"):
