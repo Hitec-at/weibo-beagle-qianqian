@@ -636,7 +636,7 @@ def _fetch_pages(
                     shown = fetch_show(session, limiter, pid)
                     pics = pics_from_pic_infos(shown)
                     is_live_val = 1 if is_live(shown) else 0
-                except (WeiboBlocked, WeiboAuthError):
+                except (WeiboBlocked, WeiboAuthError, StageBudgetExhausted):
                     raise
                 except Exception as exc:
                     print(f"取图失败 {pid}：{exc}", flush=True)
@@ -650,7 +650,7 @@ def _fetch_pages(
                     if lt:
                         p["text"] = lt
                         p["text_plain"] = clean_text(lt)
-                except (WeiboBlocked, WeiboAuthError):
+                except (WeiboBlocked, WeiboAuthError, StageBudgetExhausted):
                     raise
                 except Exception as exc:
                     print(f"长文失败 {p['mid']}：{exc}", flush=True)
