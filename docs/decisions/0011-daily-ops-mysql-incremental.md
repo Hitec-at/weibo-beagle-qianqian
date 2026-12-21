@@ -4,6 +4,7 @@
 - 日期：2026-12-15
 - 关联：Issue #161、Issue #44、[决策 0010](0010-cloudrun-continuous-delivery-and-mysql-operations.md)
 - 后续调整：每日请求上限和抓取顺序由[决策 0012](0012-latest-first-daily-ops.md)调整，其余决策继续有效。
+- 读取路径：网页与小程序共用的只读仓储边界见[决策 0013](0013-web-mysql-repository.md)。
 
 ## 背景
 

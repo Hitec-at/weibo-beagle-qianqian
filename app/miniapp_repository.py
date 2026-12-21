@@ -1,4 +1,4 @@
-"""小程序只读接口的数据访问层。
+"""小程序只读接口与网页只读视图的数据访问层。
 
 本地默认读取 SQLite；微信云托管通过环境变量切换到 MySQL。查询只允许使用
 固定 feed、排序和搜索条件，不向数据库暴露原始 SQL。
@@ -128,6 +128,22 @@ class Repository:
             tuple(params),
         )
 
+    def _search_filter(
+        self, query: str, category: str = ""
+    ) -> tuple[list[str], str, tuple[Any, ...]]:
+        terms = search_terms(query)
+        clauses: list[str] = []
+        params: list[Any] = []
+        for term in terms:
+            clauses.append(self.search_like_sql)
+            params.append(like_pattern(term))
+        where = " AND ".join(clauses) if clauses else "1=0"
+        if category:
+            scope_where, scope_params = self._scope_where(category)
+            where = f"({where}) AND ({scope_where})"
+            params.extend(scope_params)
+        return terms, where, tuple(params)
+
     def _scope_where(self, scope: str) -> tuple[str, tuple[Any, ...]]:
         if scope == "memes":
             return (
@@ -222,6 +238,19 @@ class Repository:
             (category,),
         )
 
+    def count_list_posts(
+        self,
+        *,
+        feed: str,
+        meme: str = "",
+        category: str = "",
+    ) -> int:
+        where, params = self._list_where(feed, meme, category)
+        row = self._query_one(
+            f"SELECT COUNT(*) AS total FROM posts WHERE {where}", params
+        ) or {}
+        return int(row.get("total") or 0)
+
     def list_posts(
         self,
         *,
@@ -233,10 +262,7 @@ class Repository:
         category: str = "",
     ) -> dict:
         where, params = self._list_where(feed, meme, category)
-        total_row = self._query_one(
-            f"SELECT COUNT(*) AS total FROM posts WHERE {where}", params
-        )
-        total = int((total_row or {}).get("total") or 0)
+        total = self.count_list_posts(feed=feed, meme=meme, category=category)
         offset = (page - 1) * page_size
         rows = self._query_all(
             f"SELECT {POST_COLUMNS} FROM posts WHERE {where} "
@@ -252,6 +278,13 @@ class Repository:
             "has_more": offset + len(rows) < total,
         }
 
+    def count_search(self, query: str, category: str = "") -> int:
+        _, where, params = self._search_filter(query, category)
+        row = self._query_one(
+            f"SELECT COUNT(*) AS total FROM posts WHERE {where}", params
+        ) or {}
+        return int(row.get("total") or 0)
+
     def search_posts(
         self,
         *,
@@ -261,19 +294,9 @@ class Repository:
         sort: str,
         category: str = "",
     ) -> dict:
-        terms = search_terms(query)
-        clauses: list[str] = []
-        params: list[Any] = []
-        for term in terms:
-            clauses.append(self.search_like_sql)
-            params.append(like_pattern(term))
-        where = " AND ".join(clauses) if clauses else "1=0"
-        if category:
-            scope_where, scope_params = self._scope_where(category)
-            where = f"({where}) AND ({scope_where})"
-            params.extend(scope_params)
+        terms, where, params = self._search_filter(query, category)
         total_row = self._query_one(
-            f"SELECT COUNT(*) AS total FROM posts WHERE {where}", tuple(params)
+            f"SELECT COUNT(*) AS total FROM posts WHERE {where}", params
         )
         total = int((total_row or {}).get("total") or 0)
         order_sql, order_params = (
