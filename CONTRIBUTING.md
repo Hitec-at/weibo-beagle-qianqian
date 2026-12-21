@@ -14,8 +14,9 @@
 - 提交前运行：
 
   ```bash
-  python -m compileall -q app baseline.py comment_pilot.py config.py classify.py fetch_weibo.py filters.py interaction_rules.py memes.py mysql_import.py store.py weibo_cookie_refresh.py wbq.py
+  python -m compileall -q app *.py
   python -m unittest discover -s tests -v
+  node --test miniprogram/tests/*.test.js
   ```
 
 ## 数据与凭据
