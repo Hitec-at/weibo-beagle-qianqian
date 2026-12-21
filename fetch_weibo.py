@@ -540,77 +540,54 @@ def _newer_id(left: str | None, right: str | None) -> str | None:
         return left
 
 
-def _resolve_mode(mode: str) -> str:
-    if mode != "auto":
-        return mode
-    return (
-        "incremental"
-        if store.get_meta("snapshot_complete") == "1"
-        else "snapshot"
-    )
+def _incremental_anchor() -> str | None:
+    """返回本轮增量需要追到的位置；缺少检查点时以库内最新 ID 为界。"""
+    return store.get_meta("last_id") or store.latest_post_id()
 
 
-def run(
-    mode: str,
-    resume: bool,
-    limit: int | None,
-    max_requests: int | None = None,
-) -> None:
-    store.init_db()
-    session = make_session()
-    limiter = RateLimiter(max_requests=max_requests)
+def _snapshot_resume_page() -> int:
+    saved = store.get_meta("last_page")
+    if saved and saved.isdigit() and int(saved) > 0:
+        return int(saved)
+    return 1
 
-    if mode == "probe":
-        posts, since_id = fetch_mymblog(session, limiter, 1)
-        print(f"Cookie 有效。首页微博数：{len(posts)}，since_id={since_id}", flush=True)
-        if posts:
-            p = posts[0]
-            print("首条顶层键：", sorted(p.keys()), flush=True)
-            print("text_raw 前 80：", (p.get("text_raw") or "")[:80], flush=True)
-            print("page_info：", json.dumps(p.get("page_info"), ensure_ascii=False)[:300], flush=True)
-            print("pic_ids：", p.get("pic_ids"), flush=True)
-            pic_posts = [x for x in posts if (x.get("pic_num") or 0) > 0]
-            if pic_posts and config.FETCH_PIC_INFO:
-                shown = fetch_show(session, limiter, post_id(pic_posts[0]))
-                pi = shown.get("pic_infos") or {}
-                k0 = list(pi.keys())[0] if pi else None
-                print("pic_infos 示例键：", sorted(pi[k0].keys()) if k0 else "无", flush=True)
-        return
 
-    effective_mode = _resolve_mode(mode)
-    if mode == "auto":
-        print(f"自动模式：本轮执行 {effective_mode} 抓取。", flush=True)
-    if effective_mode == "incremental":
-        print("目标：补齐上次检查点之后的首页新微博。", flush=True)
-    else:
-        print(f"目标：抓取截至 {config.SNAPSHOT_CUTOFF} 的存量微博（含更早历史）。", flush=True)
-
-    start_page = 1
-    if resume or mode == "auto":
-        saved = store.get_meta("last_page")
-        if saved and saved.isdigit() and int(saved) > 0:
-            start_page = int(saved)
-
-    last_id: str | None = None
-    if effective_mode == "incremental":
-        last_id = _newer_id(store.get_meta("last_id"), store.latest_post_id())
-
+def _fetch_pages(
+    session: requests.Session,
+    limiter: RateLimiter,
+    *,
+    start_page: int,
+    page_limit: int | None,
+    anchor_id: str | None,
+    stop_at_anchor: bool,
+    mark_snapshot: bool,
+) -> dict:
+    """按从新到旧的时间线抓取一段，并只在阶段完整完成时返回可提交的锚点。"""
     page = start_page
-    while True:
-        if limit is not None and page - start_page + 1 > limit:
-            break
+    pages_done = 0
+    newest_id: str | None = None
+
+    while page_limit is None or pages_done < page_limit:
         posts, _ = fetch_mymblog(session, limiter, page)
+        pages_done += 1
         if not posts:
-            if effective_mode == "snapshot":
+            if mark_snapshot:
                 store.set_meta("snapshot_complete", "1")
                 store.set_meta("last_page", "0")
                 print(
-                    f"本页无内容，历史存量已完成。后续自动运行将改为增量抓取。",
+                    "本页无内容，历史存量已完成。后续自动运行只补最新内容。",
                     flush=True,
                 )
+            elif stop_at_anchor:
+                print("本页无内容，最新内容抓取结束。", flush=True)
             else:
                 print("本页无内容，增量抓取结束。", flush=True)
-            break
+            return {
+                "pages": pages_done,
+                "completed": True,
+                "ended_empty": True,
+                "newest_id": newest_id,
+            }
 
         stopped = False
         own_count = 0
@@ -621,8 +598,8 @@ def run(
             pid = post_id(mblog)
             if page_newest is None:
                 page_newest = pid
-            if last_id and pid and int(pid) <= int(last_id):
-                print(f"已到上次位置 {last_id}，增量结束。", flush=True)
+            if stop_at_anchor and anchor_id and pid and int(pid) <= int(anchor_id):
+                print(f"已到上次位置 {anchor_id}，最新内容抓取结束。", flush=True)
                 stopped = True
                 break
 
@@ -655,24 +632,140 @@ def run(
             own_count += 1
 
         if page == 1 and page_newest:
-            stored_last_id = store.get_meta("last_id")
-            updated_last_id = _newer_id(stored_last_id, page_newest)
-            if updated_last_id != stored_last_id:
-                store.set_meta("last_id", updated_last_id or "")
-                last_id = updated_last_id
-
+            newest_id = _newer_id(newest_id, page_newest)
         if stopped:
-            break
+            return {
+                "pages": pages_done,
+                "completed": True,
+                "ended_empty": False,
+                "newest_id": newest_id,
+            }
 
-        if effective_mode == "snapshot":
+        if mark_snapshot:
             store.set_meta("last_page", str(page))
         print(f"第 {page} 页完成（本页她的帖子 {own_count} 条）。", flush=True)
         page += 1
-        pages_done = page - start_page
         if config.PAGES_PER_BREAK > 0 and pages_done % config.PAGES_PER_BREAK == 0:
             secs = random.uniform(config.BREAK_MIN_SEC, config.BREAK_MAX_SEC)
             print(f"已连续抓取 {pages_done} 页，休眠 {int(secs)} 秒…", flush=True)
             time.sleep(secs)
+
+    return {
+        "pages": pages_done,
+        "completed": False,
+        "ended_empty": False,
+        "newest_id": newest_id,
+    }
+
+
+def run(
+    mode: str,
+    resume: bool,
+    limit: int | None,
+    max_requests: int | None = None,
+) -> None:
+    store.init_db()
+    session = make_session()
+    limiter = RateLimiter(max_requests=max_requests)
+
+    if mode == "probe":
+        posts, since_id = fetch_mymblog(session, limiter, 1)
+        print(f"Cookie 有效。首页微博数：{len(posts)}，since_id={since_id}", flush=True)
+        if posts:
+            p = posts[0]
+            print("首条顶层键：", sorted(p.keys()), flush=True)
+            print("text_raw 前 80：", (p.get("text_raw") or "")[:80], flush=True)
+            print("page_info：", json.dumps(p.get("page_info"), ensure_ascii=False)[:300], flush=True)
+            print("pic_ids：", p.get("pic_ids"), flush=True)
+            pic_posts = [x for x in posts if (x.get("pic_num") or 0) > 0]
+            if pic_posts and config.FETCH_PIC_INFO:
+                shown = fetch_show(session, limiter, post_id(pic_posts[0]))
+                pi = shown.get("pic_infos") or {}
+                k0 = list(pi.keys())[0] if pi else None
+                print("pic_infos 示例键：", sorted(pi[k0].keys()) if k0 else "无", flush=True)
+        return
+
+    if mode == "snapshot":
+        start_page = _snapshot_resume_page() if resume else 1
+        print(
+            f"目标：从第 {start_page} 页向旧日期抓取历史存量（含更早历史）。",
+            flush=True,
+        )
+        _fetch_pages(
+            session,
+            limiter,
+            start_page=start_page,
+            page_limit=limit,
+            anchor_id=None,
+            stop_at_anchor=False,
+            mark_snapshot=True,
+        )
+    elif mode == "incremental":
+        anchor_id = _incremental_anchor()
+        print("目标：从第 1 页向旧日期补齐最新内容。", flush=True)
+        result = _fetch_pages(
+            session,
+            limiter,
+            start_page=1,
+            page_limit=limit,
+            anchor_id=anchor_id,
+            stop_at_anchor=True,
+            mark_snapshot=False,
+        )
+        if result["completed"]:
+            stored_last_id = store.get_meta("last_id")
+            updated_last_id = _newer_id(stored_last_id, result["newest_id"])
+            if updated_last_id != stored_last_id:
+                store.set_meta("last_id", updated_last_id or "")
+    else:
+        print("自动模式：先抓最新内容，再用剩余预算向旧日期续抓历史。", flush=True)
+        anchor_id = _incremental_anchor()
+        print("阶段 1/2：从第 1 页抓取最新内容。", flush=True)
+        incremental = _fetch_pages(
+            session,
+            limiter,
+            start_page=1,
+            page_limit=limit,
+            anchor_id=anchor_id,
+            stop_at_anchor=True,
+            mark_snapshot=False,
+        )
+        if incremental["completed"]:
+            stored_last_id = store.get_meta("last_id")
+            updated_last_id = _newer_id(
+                stored_last_id,
+                incremental["newest_id"],
+            )
+            if updated_last_id != stored_last_id:
+                store.set_meta("last_id", updated_last_id or "")
+
+        if not incremental["completed"]:
+            print("最新内容尚未抓完，本轮不转向历史。", flush=True)
+        elif incremental["ended_empty"] and anchor_id is None:
+            store.set_meta("snapshot_complete", "1")
+            store.set_meta("last_page", "0")
+            print("已从最新页抓到时间线末尾，历史存量同时完成。", flush=True)
+        elif store.get_meta("snapshot_complete") != "1":
+            remaining_pages = (
+                None
+                if limit is None
+                else max(0, limit - int(incremental["pages"]))
+            )
+            if remaining_pages != 0:
+                start_page = _snapshot_resume_page()
+                print(
+                    f"阶段 2/2：从第 {start_page} 页向旧日期续抓历史。",
+                    flush=True,
+                )
+                _fetch_pages(
+                    session,
+                    limiter,
+                    start_page=start_page,
+                    page_limit=remaining_pages,
+                    anchor_id=None,
+                    stop_at_anchor=False,
+                    mark_snapshot=True,
+                )
 
     print(f"完成。当前库中共 {store.count_posts()} 条微博。", flush=True)
 

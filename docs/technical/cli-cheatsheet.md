@@ -12,21 +12,23 @@ export PYBIN=.venv/bin/python
 ```bash
 $PYBIN wbq.py fetch --mode probe                # 校验 Cookie 是否有效，打印首条样本
 $PYBIN wbq.py fetch --mode snapshot             # 全量快照，从第 1 页开始
-$PYBIN wbq.py fetch --mode snapshot --resume    # 从检查点续抓（日限 500 次触发后，下轮用它继续）
+$PYBIN wbq.py fetch --mode snapshot --resume    # 从检查点续抓（每日上限下轮继续）
 $PYBIN wbq.py fetch --mode incremental          # 增量：自上次检查点起补新
-$PYBIN wbq.py fetch --mode auto                 # 历史未完成时续抓，完成后自动转为增量
+$PYBIN wbq.py fetch --mode auto                 # 先补最新，再用剩余预算续抓历史
 $PYBIN wbq.py fetch --mode snapshot --limit 5   # 只抓 5 页，测试用
-$PYBIN wbq.py fetch --mode snapshot --resume --max-requests 400
-                                                 # 本阶段最多 400 次请求，为后续分析预留日额度
+$PYBIN wbq.py fetch --mode snapshot --resume --max-requests 800
+                                                 # 本阶段最多 800 次请求，为后续分析预留日额度
 ```
 
 退出码：`0` 正常，`2` Cookie 失效，`3` 被风控/日限，`4` 达到本次阶段预算，
 `130` 手动中断（检查点已保存）。
 每次 fetch 结束（含日限中断）后会自动运行一次分类整理。
 
-`auto` 模式由 `meta.snapshot_complete` 控制。历史抓取遇到空页后写入完成状态并把
-`last_page` 归零；后续 `auto` 运行从首页执行增量，不会覆盖历史检查点。增量锚点
-同时取 `meta.last_id` 与数据库最大帖子 ID 中较新的值，可修复旧检查点偏旧的问题。
+`auto` 模式分成两段：先从第 1 页抓取最新内容，追到增量锚点后结束；若本次仍有
+预算且 `meta.snapshot_complete` 不为 `1`，再从 `meta.last_page` 继续向旧日期
+抓历史。历史遇到空页后写入完成状态并把 `last_page` 归零。增量阶段只有完整追到
+旧锚点或时间线末尾，才把 `meta.last_id` 推进到本轮最新值；中途被预算、限页或
+异常打断时保留旧锚点，避免漏抓。缺少 `last_id` 时以数据库最大帖子 ID 为锚点。
 
 ## 查看与筛选（纯读库，不联网）
 
@@ -196,4 +198,4 @@ scripts/run-daily-ops.sh
 
 只改一处真相源：`filters.py`（Web 与 CLI 共用）。关键词与阈值在 `config.py`（或 `.env` 覆盖）。
 
-> 反爬红线：不要调低 `RATE_MIN_SEC/RATE_MAX_SEC`，不要绕过 `DAILY_MAX_REQUESTS=500`，遇到 `[Cookie]`/`[停止]` 就停，不要短间隔重试。
+> 反爬红线：不要调低 `RATE_MIN_SEC/RATE_MAX_SEC`，不要绕过 `DAILY_MAX_REQUESTS=1000`，遇到 `[Cookie]`/`[停止]` 就停，不要短间隔重试。

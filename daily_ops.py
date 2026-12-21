@@ -214,7 +214,7 @@ def write_run_manifest(output_dir: str | Path, state: dict) -> dict:
 
     request_ledger = state["request_ledger"]
     used = int(request_ledger.get("used") or 0)
-    limit = int(request_ledger.get("limit") or 500)
+    limit = int(request_ledger.get("limit") or 1000)
     if used < 0 or limit <= 0 or used > limit:
         raise ValueError("request_ledger 必须满足 0 <= used <= limit")
 
@@ -491,7 +491,7 @@ def run_daily_pipeline(
     fetch_comments: bool = False,
     fetch_mode: str = "auto",
     resume: bool = False,
-    max_requests: int = 400,
+    max_requests: int = 800,
     comment_limit: int = 20,
     candidate_count: int = 12,
     apply_mysql: bool = False,
@@ -795,7 +795,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="auto",
     )
     run.add_argument("--resume", action="store_true")
-    run.add_argument("--max-requests", type=int, default=400)
+    run.add_argument("--max-requests", type=int, default=800)
     run.add_argument("--comment-limit", type=int, default=20)
     run.add_argument("--candidate-count", type=int, default=12)
     run.add_argument(

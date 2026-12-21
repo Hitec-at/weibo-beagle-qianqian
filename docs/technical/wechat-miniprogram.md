@@ -75,9 +75,10 @@ GitHub main
 scripts/run-daily-ops.sh
 ```
 
-该脚本调用 `daily_ops.py run --fetch --fetch-comments --apply-mysql`，抓取阶段
-默认最多使用 400 次请求；随后构建离线 baseline、按最新规则分类、生成候选与
-评论审核材料，并通过 `mysql_sync.py` 对比和写入生产 MySQL。`daily_ops.py run`
+该脚本调用 `daily_ops.py run --fetch --fetch-comments --apply-mysql`。自动抓取先
+补齐最新内容，再用剩余预算向旧日期续抓历史；共享每日上限默认 1000 次，抓取
+阶段默认最多使用 800 次请求。随后构建离线 baseline、按最新规则分类、生成候选
+与评论审核材料，并通过 `mysql_sync.py` 对比和写入生产 MySQL。`daily_ops.py run`
 本身默认只读，不传 `--apply-mysql` 时只生成 `run-preview.json`。
 
 - 仓库不保存运营数据快照，不把数据库文件或导出文件打进镜像或 GitHub Release。

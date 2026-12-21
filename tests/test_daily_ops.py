@@ -18,6 +18,12 @@ class DailyOpsTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
 
+    def test_default_fetch_budget_reserves_twenty_percent_of_daily_limit(self) -> None:
+        args = daily_ops.build_parser().parse_args(["run"])
+
+        self.assertEqual(args.fetch_mode, "auto")
+        self.assertEqual(args.max_requests, 800)
+
     def test_capture_classification_counts(self) -> None:
         connection = sqlite3.connect(":memory:")
         connection.row_factory = sqlite3.Row
