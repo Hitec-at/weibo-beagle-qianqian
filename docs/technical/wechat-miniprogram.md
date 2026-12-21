@@ -19,6 +19,11 @@ GitHub main
 
 小程序只提供只读检索，不提供登录、投稿、评论或其他写入能力。正式小程序不通过公网域名访问 FastAPI；云托管服务应关闭公网访问。
 
+网页首页、分类、搜索、微博详情和视频入口与小程序接口共用
+`app/miniapp_repository.get_repository()`。`MINIAPP_DB_BACKEND=mysql` 时两者都读取
+生产 MySQL；本地默认仍读取 SQLite。容器内 SQLite 不再承担业务内容读取，只保留
+按需视频缓存的临时用途。
+
 ## 运行方式
 
 开发版、预览版、体验版和正式版统一调用生产云托管服务 `weibo-api`，读取生产只读库 `weibo`。不维护独立测试服务、测试数据库或第二套 AppID。

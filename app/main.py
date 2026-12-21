@@ -16,9 +16,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 import config
-import filters
 import memes
 import store
+from app.miniapp_repository import get_repository
 from weibo_links import original_url
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -101,6 +101,10 @@ def sort_control(
 def post_sort_control(request: Request) -> dict:
     """所有微博列表共用的排序入口：热门、最新、最早。"""
     return sort_control(request, POST_SORT_OPTIONS, "hot")
+
+
+def post_time_range() -> dict:
+    return get_repository().time_range()
 
 
 def excerpt(text: str, n: int = 80) -> str:
@@ -690,8 +694,6 @@ def img(u: str = ""):
 
 @app.get("/healthz")
 def healthz():
-    from app.miniapp_repository import get_repository
-
     return {"status": "ok", "posts": get_repository().count_posts()}
 
 
@@ -711,7 +713,7 @@ def video(
     source: int = 0,
     video_index: int = 0,
 ):
-    p = store.get_post(pid)
+    p = get_repository().get_post(pid)
     if not p:
         raise HTTPException(status_code=404, detail="微博不存在")
     is_source = bool(source)
@@ -798,23 +800,24 @@ templates.env.globals.update(
     original_url=original_url,
     fmt_time=fmt_time,
     img_proxy=img_proxy,
-    post_time_range=store.post_time_range,
+    post_time_range=post_time_range,
 )
 
 
 @app.get("/")
 def home(request: Request, page: int = 1):
-    total = store.count_posts()
+    repo = get_repository()
+    total = repo.count_posts()
     sort_control_data = post_sort_control(request)
     sort_key = sort_control_data["current"]
     pagination = pagination_context(request, total, page, PAGE_SIZE, sort_key)
-    rows = store.query_posts(
-        "1=1",
-        (),
-        limit=PAGE_SIZE,
-        order=sort_key,
-        offset=(pagination["page"] - 1) * PAGE_SIZE,
-    )
+    rows = repo.list_posts(
+        feed="home",
+        meme="",
+        page=pagination["page"],
+        page_size=PAGE_SIZE,
+        sort=sort_key,
+    )["items"]
     return templates.TemplateResponse(
         request,
         "list.html",
@@ -830,7 +833,7 @@ def home(request: Request, page: int = 1):
 
 @app.get("/memes")
 def meme_index(request: Request):
-    rows = store.list_memes(kind="behavior")
+    rows = get_repository().list_memes(kind="behavior")
     return templates.TemplateResponse(
         request,
         "meme_index.html",
@@ -846,7 +849,7 @@ def meme_index(request: Request):
 
 @app.get("/fan-memes")
 def fan_meme_index(request: Request):
-    rows = store.list_memes(kind="fan_fiction")
+    rows = get_repository().list_memes(kind="fan_fiction")
     return templates.TemplateResponse(
         request,
         "meme_index.html",
@@ -862,14 +865,18 @@ def fan_meme_index(request: Request):
 
 @app.get("/memes/all")
 def memes_all(request: Request, page: int = 1):
-    where, params = filters.category_where("memes")
-    total = store.count_posts(where, params)
+    repo = get_repository()
+    total = repo.count_list_posts(feed="memes")
     sort_control_data = post_sort_control(request)
     sort_key = sort_control_data["current"]
     pagination = pagination_context(request, total, page, PAGE_SIZE, sort_key)
-    rows = store.query_posts(
-        where, params, limit=PAGE_SIZE, order=sort_key, offset=(pagination["page"] - 1) * PAGE_SIZE
-    )
+    rows = repo.list_posts(
+        feed="memes",
+        meme="",
+        page=pagination["page"],
+        page_size=PAGE_SIZE,
+        sort=sort_key,
+    )["items"]
     return templates.TemplateResponse(
         request,
         "list.html",
@@ -885,19 +892,19 @@ def memes_all(request: Request, page: int = 1):
 
 @app.get("/fan-memes/all")
 def fan_memes_all(request: Request, page: int = 1):
-    where, params = filters.category_where("fan_memes")
-    total = store.count_posts(where, params)
+    repo = get_repository()
+    total = repo.count_list_posts(feed="fan-memes")
     options = [("hot", "热门"), ("latest", "最新"), ("earliest", "最早")]
     sort_control_data = sort_control(request, options, "hot")
     sort_key = sort_control_data["current"]
     pagination = pagination_context(request, total, page, PAGE_SIZE, sort_key)
-    rows = store.query_posts(
-        where,
-        params,
-        limit=PAGE_SIZE,
-        order=sort_key,
-        offset=(pagination["page"] - 1) * PAGE_SIZE,
-    )
+    rows = repo.list_posts(
+        feed="fan-memes",
+        meme="",
+        page=pagination["page"],
+        page_size=PAGE_SIZE,
+        sort=sort_key,
+    )["items"]
     return templates.TemplateResponse(
         request,
         "list.html",
@@ -917,16 +924,21 @@ def meme_detail(request: Request, slug: str, page: int = 1):
     if canonical != slug:
         query = f"?{request.url.query}" if request.url.query else ""
         return RedirectResponse(f"/meme/{canonical}{query}", status_code=308)
-    meme = store.get_meme(slug)
+    repo = get_repository()
+    meme = repo.get_meme(slug)
     if not meme or meme.get("status", "active") != "active":
         raise HTTPException(status_code=404, detail="分类条目不存在")
-    total = store.count_meme_posts(slug)
+    total = repo.count_list_posts(feed="home", meme=slug)
     sort_control_data = post_sort_control(request)
     sort_key = sort_control_data["current"]
     pagination = pagination_context(request, total, page, PAGE_SIZE, sort_key)
-    posts = store.query_meme_posts(
-        slug, limit=PAGE_SIZE, order=sort_key, offset=(pagination["page"] - 1) * PAGE_SIZE
-    )
+    posts = repo.list_posts(
+        feed="home",
+        meme=slug,
+        page=pagination["page"],
+        page_size=PAGE_SIZE,
+        sort=sort_key,
+    )["items"]
     return templates.TemplateResponse(
         request,
         "meme_detail.html",
@@ -946,15 +958,19 @@ def meme_detail(request: Request, slug: str, page: int = 1):
     )
 
 
-def interaction_page(request: Request, page: int, category: str, title: str):
-    where, params = filters.category_where(category)
-    total = store.count_posts(where, params)
+def interaction_page(request: Request, page: int, feed: str, title: str):
+    repo = get_repository()
+    total = repo.count_list_posts(feed=feed)
     sort_control_data = post_sort_control(request)
     sort_key = sort_control_data["current"]
     pagination = pagination_context(request, total, page, PAGE_SIZE, sort_key)
-    rows = store.query_posts(
-        where, params, limit=PAGE_SIZE, order=sort_key, offset=(pagination["page"] - 1) * PAGE_SIZE
-    )
+    rows = repo.list_posts(
+        feed=feed,
+        meme="",
+        page=pagination["page"],
+        page_size=PAGE_SIZE,
+        sort=sort_key,
+    )["items"]
     return templates.TemplateResponse(
         request,
         "list.html",
@@ -988,25 +1004,25 @@ def interaction_mengqian_cp(request: Request, page: int = 1):
     return interaction_page(
         request,
         page,
-        "interaction_mengqian_cp",
+        "mengqian-cp",
         "萌钱CP",
     )
 
 
 @app.get("/photos")
 def photos(request: Request, page: int = 1):
-    where, params = filters.category_where("photos")
-    total = store.count_posts(where, params)
+    repo = get_repository()
+    total = repo.count_list_posts(feed="photos")
     sort_control_data = post_sort_control(request)
     sort_key = sort_control_data["current"]
     pagination = pagination_context(request, total, page, PHOTO_PAGE_SIZE, sort_key)
-    rows = store.query_posts(
-        where,
-        params,
-        limit=PHOTO_PAGE_SIZE,
-        order=sort_key,
-        offset=(pagination["page"] - 1) * PHOTO_PAGE_SIZE,
-    )
+    rows = repo.list_posts(
+        feed="photos",
+        meme="",
+        page=pagination["page"],
+        page_size=PHOTO_PAGE_SIZE,
+        sort=sort_key,
+    )["items"]
     return templates.TemplateResponse(
         request,
         "list.html",
@@ -1025,21 +1041,18 @@ def search(request: Request, q: str = "", page: int = 1):
     q = q.strip()
     if not q:
         return RedirectResponse("/")
-    where, params = filters.search_where(q)
-    total = store.count_posts(where, params)
+    repo = get_repository()
+    total = repo.count_search(q)
     options = [("relevance", "相关度"), ("latest", "最新"), ("hot", "热门")]
     sort_control_data = sort_control(request, options, "relevance")
     sort_key = sort_control_data["current"]
     pagination = pagination_context(request, total, page, PAGE_SIZE, sort_key)
-    offset = (pagination["page"] - 1) * PAGE_SIZE
-    if sort_key == "relevance":
-        rows = store.query_posts_relevance(
-            where, params, filters.search_terms(q), limit=PAGE_SIZE, offset=offset
-        )
-    else:
-        rows = store.query_posts(
-            where, params, limit=PAGE_SIZE, order=sort_key, offset=offset
-        )
+    rows = repo.search_posts(
+        query=q,
+        page=pagination["page"],
+        page_size=PAGE_SIZE,
+        sort=sort_key,
+    )["items"]
     return templates.TemplateResponse(
         request,
         "list.html",
@@ -1055,7 +1068,7 @@ def search(request: Request, q: str = "", page: int = 1):
 
 @app.get("/post/{pid}")
 def post_detail(request: Request, pid: str):
-    p = store.get_post(pid)
+    p = get_repository().get_post(pid)
     if not p:
         raise HTTPException(status_code=404, detail="微博不存在")
     return templates.TemplateResponse(request, "post.html", {"p": p})

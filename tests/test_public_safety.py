@@ -454,9 +454,15 @@ class GuestVideoPlaybackTest(unittest.TestCase):
         )
         recovered.iter_content.return_value = [b"x"]
         request = Request({"type": "http", "method": "GET", "headers": []})
+        repository = Mock()
+        repository.get_post.return_value = post
 
         with (
-            patch.object(main_module.store, "get_post", return_value=post),
+            patch.object(
+                main_module,
+                "get_repository",
+                return_value=repository,
+            ),
             patch.object(
                 main_module,
                 "resolve_video",
@@ -475,6 +481,7 @@ class GuestVideoPlaybackTest(unittest.TestCase):
             response = main_module.video("103", request, source=0)
 
         self.assertEqual(response.status_code, 206)
+        repository.get_post.assert_called_once_with("103")
         self.assertEqual(resolve_video.call_count, 2)
         self.assertFalse(
             resolve_video.call_args_list[0].kwargs["force_guest_refresh"]
