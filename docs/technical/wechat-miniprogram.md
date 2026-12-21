@@ -17,12 +17,15 @@ GitHub main
   -> 审核后的日常运营数据直接写入 MySQL
 ```
 
-小程序只提供只读检索，不提供登录、投稿、评论或其他写入能力。正式小程序不通过公网域名访问 FastAPI；云托管服务应关闭公网访问。
+小程序只提供只读检索，不提供登录、投稿、评论或其他写入能力。正式小程序不依赖
+公网域名访问 FastAPI；云托管在正常运行时原则上关闭公网访问，只在发布后的运维
+验收需要时临时开放或通过平台内入口检查，验收后恢复。
 
-网页首页、分类、搜索、微博详情和视频入口与小程序接口共用
-`app/miniapp_repository.get_repository()`。`MINIAPP_DB_BACKEND=mysql` 时两者都读取
-生产 MySQL；本地默认仍读取 SQLite。容器内 SQLite 不再承担业务内容读取，只保留
-按需视频缓存的临时用途。
+微信小程序是唯一正式产品入口。仓库保留的网页首页、分类、搜索、微博详情和视频
+入口只用于生产发布后的运维验收和数据核验，不作为公开产品入口。它们与小程序接口
+共用 `app/miniapp_repository.get_repository()`。`MINIAPP_DB_BACKEND=mysql` 时
+两者都读取生产 MySQL；本地默认仍读取 SQLite。容器内 SQLite 不再承担业务内容
+读取，只保留按需视频缓存的临时用途。
 
 ## 运行方式
 
@@ -137,7 +140,8 @@ python mysql_import.py \
 4. 在云托管的服务流水线中绑定本仓库 `main`、现有 `Dockerfile` 和 8000 端口，
    保持推送触发全量发布。仓库中不维护同名部署 Action。
 5. 设置 `MINIAPP_DB_BACKEND=mysql` 和其余 `MINIAPP_DB_*` 环境变量。
-6. 除明确保留的临时访问窗口外，不开启云托管公网访问。
+6. 除明确的发布验收窗口外，不开启云托管公网访问；网页页面不作为长期公开产品
+   入口。
 7. 在小程序后台把基础库最低版本设为 2.23.0。
 8. 把 AppID 写入 `miniprogram/project.config.json`；本地开发者工具生成的 `project.private.config.json` 不进入 Git。
 9. 在 `miniprogram/config.js` 中维护云托管环境 ID 和固定服务名称 `weibo-api`。

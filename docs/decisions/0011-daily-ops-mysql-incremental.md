@@ -1,6 +1,6 @@
 # 每日运营分类与 MySQL 增量同步
 
-- 状态：采用
+- 状态：采用（每日请求额度与抓取顺序由决策 0012 调整）
 - 日期：2026-12-15
 - 关联：Issue #161、Issue #44、[决策 0010](0010-cloudrun-continuous-delivery-and-mysql-operations.md)
 - 后续调整：每日请求上限和抓取顺序由[决策 0012](0012-latest-first-daily-ops.md)调整，其余决策继续有效。

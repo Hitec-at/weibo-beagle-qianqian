@@ -1,8 +1,9 @@
 # 每日数据运营流程
 
-按[决策 0010](../decisions/0010-cloudrun-continuous-delivery-and-mysql-operations.md)
-和[决策 0011](../decisions/0011-daily-ops-mysql-incremental.md)，运营数据直接写入
-生产 MySQL，不提交 `main`，也不发布仓库数据快照。
+按[决策 0010](../decisions/0010-cloudrun-continuous-delivery-and-mysql-operations.md)、
+[决策 0011](../decisions/0011-daily-ops-mysql-incremental.md)和
+[决策 0012](../decisions/0012-latest-first-daily-ops.md)，运营数据直接写入生产
+MySQL，不提交 `main`，也不发布仓库数据快照。
 
 每日入口已经提供，但默认只读：直接运行 `daily_ops.py run` 不联网、不写生产，
 只生成预检报告。需要完整执行时使用固定脚本，它会显式启用抓取、评论采样和
@@ -172,7 +173,8 @@ scripts/run-daily-ops.sh
 - 当前共享每日上限为 1000 次；调整额度、抓取顺序或阶段预算必须先通过决策记录
   和代码发布流程，不得在单次运行中临时绕过。
 - 语义建议不得自动修改关键词、分类、few-shot 或文档。
-- 候选优先模式默认关闭，自动化启用必须单独确认。
+- 独立运行 `wbq.py comments-pilot` 时仍默认使用原有选帖方式；固定每日脚本已经
+  按用户确认启用候选优先模式，不再重复等待启用确认。
 - 分类统计失败不能掩盖主任务状态；失败清单至少保留已经采集到的阶段数据。
 
 精简指标及样本不足时的报告口径见
