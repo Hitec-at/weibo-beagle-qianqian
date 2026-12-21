@@ -2,7 +2,7 @@
 
 - 状态：采用
 - 日期：2026-11-19
-- 关联：[0010：微信云托管自动部署与 MySQL 运营数据](0010-cloudrun-continuous-delivery-and-mysql-operations.md)
+- 关联：[0010：微信云托管自动部署与 MySQL 运营数据](0010-cloudrun-continuous-delivery-and-mysql-operations.md)、[0016：微信小程序唯一入口与首页精选微博](0016-miniapp-entry-and-featured-posts.md)
 
 ## 决定
 
@@ -19,7 +19,8 @@
 - 关闭云托管公网访问后，服务只允许授权小程序调用。
 - 本地 SQLite 只承担抓取、审核和影子计算；生产 MySQL 是在线运营数据源，
   仓库不再保存运营数据快照。
-- Web 备用站方案已废弃，项目只维护微信小程序入口。
+- 微信小程序是唯一正式产品入口。现有网页页面只用于生产发布后的运维验收和
+  数据核验，不作为独立产品或兼容目标；具体边界见决策 0016。
 
 ## 边界
 

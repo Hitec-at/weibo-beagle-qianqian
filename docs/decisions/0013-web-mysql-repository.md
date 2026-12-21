@@ -2,7 +2,7 @@
 
 - 状态：采用
 - 日期：2026-12-21
-- 关联：Issue #168、[决策 0010](0010-cloudrun-continuous-delivery-and-mysql-operations.md)、[决策 0011](0011-daily-ops-mysql-incremental.md)
+- 关联：Issue #168、[决策 0010](0010-cloudrun-continuous-delivery-and-mysql-operations.md)、[决策 0011](0011-daily-ops-mysql-incremental.md)、[决策 0016](0016-miniapp-entry-and-featured-posts.md)
 
 ## 背景
 
@@ -28,6 +28,8 @@
    微博数据源。
 4. **不改变接口和数据模型。** 小程序 JSON 结构、MySQL 表结构、每日运营写入
    流程和图片代理边界保持不变。
+5. **网页只用于运维验收。** 这些页面不再承担产品体验或小程序兼容目标；保留
+   它们是为了验证生产服务能正确读取 MySQL 并完成发布验收。
 
 ## 备选方案
 

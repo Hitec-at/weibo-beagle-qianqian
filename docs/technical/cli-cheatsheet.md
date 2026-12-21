@@ -7,7 +7,11 @@ cd weibo-beagle-qianqian
 export PYBIN=.venv/bin/python
 ```
 
-## 抓取（唯一联网写入命令）
+## 抓取（阶段抓取入口）
+
+`wbq.py fetch`、`baseline probe`、`comments-pilot --fetch` 和
+`daily_ops.py run --fetch` 都会访问微博，并共用同一个请求账本；不要把
+`fetch` 理解为唯一的联网命令。
 
 ```bash
 $PYBIN wbq.py fetch --mode probe                # 校验 Cookie 是否有效，打印首条样本
@@ -49,9 +53,9 @@ $PYBIN wbq.py memes                              # 列出N宗罪专题及各自�
 $PYBIN wbq.py meme chishi                        # 查看某个N宗罪专题下的微博（按时间正序）
 $PYBIN wbq.py meme chishi --order hot --limit 20  # 按热度查看某个N宗罪专题
 $PYBIN wbq.py memes-raw                          # 旧版关键词罪证列表（dsnmd/吃屎/垃圾桶/抢零食）
-$PYBIN wbq.py interactions                       # 与 @比格犬受害者联盟 的互动
-$PYBIN wbq.py photos                              # 高清图（默认阈值见 config.PHOTO_MIN_ENGAGEMENT）
-$PYBIN wbq.py photos --threshold 100              # 自定义阈值：转+评 > 100
+$PYBIN wbq.py interactions                       # 萌钱互动的旧代码入口
+$PYBIN wbq.py photos                              # 历史高清图筛选；小程序不使用
+$PYBIN wbq.py photos --threshold 100              # 历史阈值调整；不代表当前产品方向
 $PYBIN wbq.py search 垃圾桶                       # 关键词检索（空格分词，AND 关系）
 ```
 
@@ -188,17 +192,21 @@ scripts/run-daily-ops.sh
 详见 `docs/review/daily-ops-v2.md` 和
 `docs/review/semantic-proposals-v1.md`。
 
-## 跑站点
+## 启动后端与运维网页
 
 ```bash
 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 # 浏览器打开 http://127.0.0.1:8000
 ```
 
-页面：`/` 热门、`/memes` N宗罪、`/meme/{slug}` 单个罪名专题、`/memes/all` 全部罪证、`/interactions` 互动（源微博图片与视频）、`/photos` 高清图、`/search?q=` 搜索、`/post/{id}` 详情。所有列表卡片中的视频均可直接播放。
+微信小程序是唯一正式产品入口；以下网页路由只用于生产发布后的运维验收和数据
+核验，不作为用户产品页面：`/`、`/memes`、`/fan-memes`、`/meme/{slug}`、
+`/search?q=` 和 `/post/{id}`。`/interactions` 与 `/photos` 是历史兼容路由，
+不属于当前小程序信息架构。媒体点击播放规则以小程序需求为准。
 
 ## 改筛选口径
 
-只改一处真相源：`filters.py`（Web 与 CLI 共用）。关键词与阈值在 `config.py`（或 `.env` 覆盖）。
+检索词与模糊匹配口径在 `filters.py`，供网页、CLI 和小程序只读仓储共用；关键词与
+阈值在 `config.py`（或 `.env` 覆盖）。分类规则不在该文件中。
 
 > 反爬红线：不要调低 `RATE_MIN_SEC/RATE_MAX_SEC`，不要绕过 `DAILY_MAX_REQUESTS=1000`，遇到 `[Cookie]`/`[停止]` 就停，不要短间隔重试。
