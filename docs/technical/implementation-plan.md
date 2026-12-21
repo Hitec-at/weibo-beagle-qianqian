@@ -48,7 +48,7 @@ code/weibo-beagle-qianqian/
 ### 3.3 风控策略（防封号）
 
 - 请求头：真实 UA + `Referer: https://m.weibo.cn/` + `X-Requested-With: XMLHttpRequest` + `MWeibo-Pwa: 1` + Cookie。
-- 频率：单请求间隔 4–8 秒（随机抖动）；每 30 页休眠 2–5 分钟；单日请求上限默认 500 次。
+- 频率：单请求间隔 4–8 秒（随机抖动）；每 30 页休眠 2–5 分钟；共享单日请求上限默认 1000 次。
 - 异常退避：命中 403 / 418 / 429 / 432 / 302 / 验证码 / 返回非 JSON 时立即停止，不短间隔重试；Cookie 失效（ok=0/-100）单独报错并停止。
 - 断点续抓：以微博 `id` 为幂等键，已抓跳过；检查点存 `meta` 表（last_id / last_page）。
 
@@ -96,6 +96,6 @@ code/weibo-beagle-qianqian/
 ## 9. 后续方向
 
 - [x] 筛选管线工具化：`wbq.py` CLI + `filters.py` 共享筛选逻辑，Web 与 CLI 复用同一套 WHERE 条件。
-- [ ] 全量历史：`fetch --mode snapshot --resume` 多轮跑到头（日限 500 次，断点续抓）。
+- [ ] 全量历史：每日 `fetch --mode auto` 先补最新内容，再用剩余预算继续历史断点（共享日限 1000 次）。
 - [ ] 评论图片：需接入评论接口（独立数据源、额外请求量），待全量微博入库后再评估。
 - [ ] 高清图阈值再定：实测「非 live + 非视频 + 转评>200」在近 325 条命中 0，需用户确认阈值口径。
