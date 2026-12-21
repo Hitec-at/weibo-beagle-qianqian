@@ -540,9 +540,35 @@ def _newer_id(left: str | None, right: str | None) -> str | None:
         return left
 
 
+INCREMENTAL_IN_PROGRESS_META = "incremental_in_progress"
+INCREMENTAL_ANCHOR_PREFIX = "anchor:"
+
+
 def _incremental_anchor() -> str | None:
-    """返回本轮增量需要追到的位置；缺少检查点时以库内最新 ID 为界。"""
-    return store.get_meta("last_id") or store.latest_post_id()
+    """返回本轮增量需要追到的位置，并保留中断阶段的原始边界。"""
+    marker = store.get_meta(INCREMENTAL_IN_PROGRESS_META)
+    if marker and marker.startswith(INCREMENTAL_ANCHOR_PREFIX):
+        return marker[len(INCREMENTAL_ANCHOR_PREFIX):] or None
+    return _newer_id(store.get_meta("last_id"), store.latest_post_id())
+
+
+def _start_incremental_anchor() -> str | None:
+    anchor_id = _incremental_anchor()
+    marker = store.get_meta(INCREMENTAL_IN_PROGRESS_META)
+    if not marker or not marker.startswith(INCREMENTAL_ANCHOR_PREFIX):
+        store.set_meta(
+            INCREMENTAL_IN_PROGRESS_META,
+            f"{INCREMENTAL_ANCHOR_PREFIX}{anchor_id or ''}",
+        )
+    return anchor_id
+
+
+def _finish_incremental(newest_id: str | None) -> None:
+    stored_last_id = store.get_meta("last_id")
+    updated_last_id = _newer_id(stored_last_id, newest_id)
+    if updated_last_id != stored_last_id:
+        store.set_meta("last_id", updated_last_id or "")
+    store.set_meta(INCREMENTAL_IN_PROGRESS_META, "complete")
 
 
 def _snapshot_resume_page() -> int:
@@ -701,7 +727,7 @@ def run(
             mark_snapshot=True,
         )
     elif mode == "incremental":
-        anchor_id = _incremental_anchor()
+        anchor_id = _start_incremental_anchor()
         print("目标：从第 1 页向旧日期补齐最新内容。", flush=True)
         result = _fetch_pages(
             session,
@@ -713,13 +739,10 @@ def run(
             mark_snapshot=False,
         )
         if result["completed"]:
-            stored_last_id = store.get_meta("last_id")
-            updated_last_id = _newer_id(stored_last_id, result["newest_id"])
-            if updated_last_id != stored_last_id:
-                store.set_meta("last_id", updated_last_id or "")
+            _finish_incremental(result["newest_id"])
     else:
         print("自动模式：先抓最新内容，再用剩余预算向旧日期续抓历史。", flush=True)
-        anchor_id = _incremental_anchor()
+        anchor_id = _start_incremental_anchor()
         print("阶段 1/2：从第 1 页抓取最新内容。", flush=True)
         incremental = _fetch_pages(
             session,
@@ -731,13 +754,7 @@ def run(
             mark_snapshot=False,
         )
         if incremental["completed"]:
-            stored_last_id = store.get_meta("last_id")
-            updated_last_id = _newer_id(
-                stored_last_id,
-                incremental["newest_id"],
-            )
-            if updated_last_id != stored_last_id:
-                store.set_meta("last_id", updated_last_id or "")
+            _finish_incremental(incremental["newest_id"])
 
         if not incremental["completed"]:
             print("最新内容尚未抓完，本轮不转向历史。", flush=True)
