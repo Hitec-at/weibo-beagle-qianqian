@@ -28,7 +28,10 @@ $PYBIN wbq.py fetch --mode snapshot --resume --max-requests 800
 预算且 `meta.snapshot_complete` 不为 `1`，再从 `meta.last_page` 继续向旧日期
 抓历史。历史遇到空页后写入完成状态并把 `last_page` 归零。增量阶段只有完整追到
 旧锚点或时间线末尾，才把 `meta.last_id` 推进到本轮最新值；中途被预算、限页或
-异常打断时保留旧锚点，避免漏抓。缺少 `last_id` 时以数据库最大帖子 ID 为锚点。
+异常打断时保留旧锚点，避免漏抓。每轮正常开始时取 `meta.last_id` 与数据库最大
+帖子 ID 中较新的值，可修复偏旧的检查点；开始抓取后把实际边界写入
+`meta.incremental_in_progress`，中断重跑继续使用该边界，避免已写入的部分新帖
+把尚未抓取的区间跳过。
 
 ## 查看与筛选（纯读库，不联网）
 

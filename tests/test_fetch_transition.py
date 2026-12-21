@@ -104,6 +104,30 @@ class FetchTransitionTest(unittest.TestCase):
         self.assertEqual(calls, [1, 5])
         self.assertEqual(store.get_meta("last_id"), "300")
         self.assertEqual(store.get_meta("snapshot_complete"), "1")
+        self.assertEqual(store.get_meta("incremental_in_progress"), "complete")
+
+    def test_auto_repairs_stale_anchor_from_latest_database_post(self) -> None:
+        store.set_meta("last_page", "5")
+        store.set_meta("last_id", "100")
+        self._insert_post("500")
+        calls: list[int] = []
+
+        def fetch_page(_session, _limiter, page: int):
+            calls.append(page)
+            if page == 1:
+                return [_post("500")], None
+            return [], None
+
+        with (
+            patch("fetch_weibo.make_session", return_value=object()),
+            patch("fetch_weibo.RateLimiter", _NoopLimiter),
+            patch("fetch_weibo.fetch_mymblog", side_effect=fetch_page),
+        ):
+            fetch_weibo.run("auto", False, None)
+
+        self.assertEqual(calls, [1, 5])
+        self.assertEqual(store.get_meta("last_id"), "500")
+        self.assertEqual(store.get_meta("snapshot_complete"), "1")
 
     def test_auto_fetches_all_new_pages_before_moving_to_history(self) -> None:
         store.set_meta("last_page", "5")
@@ -152,6 +176,54 @@ class FetchTransitionTest(unittest.TestCase):
         self.assertEqual(calls, [1])
         self.assertEqual(store.get_meta("last_id"), "200")
         self.assertIsNone(store.get_meta("snapshot_complete"))
+        self.assertEqual(
+            store.get_meta("incremental_in_progress"),
+            "anchor:200",
+        )
+
+    def test_auto_reuses_interrupted_anchor_after_partial_database_writes(
+        self,
+    ) -> None:
+        store.set_meta("last_page", "5")
+        store.set_meta("last_id", "200")
+        self._insert_post("200")
+
+        with (
+            patch("fetch_weibo.make_session", return_value=object()),
+            patch("fetch_weibo.RateLimiter", _NoopLimiter),
+            patch(
+                "fetch_weibo.fetch_mymblog",
+                return_value=([_post("500"), _post("400")], None),
+            ),
+        ):
+            fetch_weibo.run("auto", False, 1)
+
+        self.assertEqual(store.latest_post_id(), "500")
+        self.assertEqual(
+            store.get_meta("incremental_in_progress"),
+            "anchor:200",
+        )
+        calls: list[int] = []
+
+        def fetch_page(_session, _limiter, page: int):
+            calls.append(page)
+            if page == 1:
+                return [_post("500"), _post("400")], None
+            if page == 2:
+                return [_post("300"), _post("200")], None
+            return [], None
+
+        with (
+            patch("fetch_weibo.make_session", return_value=object()),
+            patch("fetch_weibo.RateLimiter", _NoopLimiter),
+            patch("fetch_weibo.fetch_mymblog", side_effect=fetch_page),
+        ):
+            fetch_weibo.run("auto", False, None)
+
+        self.assertEqual(calls, [1, 2, 5])
+        self.assertEqual(store.get_meta("last_id"), "500")
+        self.assertEqual(store.get_meta("incremental_in_progress"), "complete")
+        self.assertEqual(store.get_meta("snapshot_complete"), "1")
 
     def test_auto_does_not_enter_history_after_stage_budget_is_spent(self) -> None:
         store.set_meta("last_page", "5")
