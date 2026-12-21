@@ -69,6 +69,46 @@ class FetchTransitionTest(unittest.TestCase):
         self.assertEqual(store.get_meta("last_page"), "5")
         self.assertEqual(store.get_meta("last_id"), "200")
 
+    def test_media_budget_exhaustion_does_not_write_partial_post(self) -> None:
+        store.set_meta("last_page", "5")
+        post = _post("900")
+        post["pic_num"] = 1
+
+        with (
+            patch("fetch_weibo.make_session", return_value=object()),
+            patch("fetch_weibo.RateLimiter", _NoopLimiter),
+            patch("fetch_weibo.fetch_mymblog", return_value=([post], None)),
+            patch(
+                "fetch_weibo.fetch_show",
+                side_effect=fetch_weibo.StageBudgetExhausted("budget"),
+            ),
+        ):
+            with self.assertRaises(fetch_weibo.StageBudgetExhausted):
+                fetch_weibo.run("snapshot", True, None)
+
+        self.assertIsNone(store.get_post("900"))
+        self.assertEqual(store.get_meta("last_page"), "5")
+
+    def test_longtext_budget_exhaustion_does_not_write_partial_post(self) -> None:
+        store.set_meta("last_page", "5")
+        post = _post("901")
+        post["isLongText"] = True
+
+        with (
+            patch("fetch_weibo.make_session", return_value=object()),
+            patch("fetch_weibo.RateLimiter", _NoopLimiter),
+            patch("fetch_weibo.fetch_mymblog", return_value=([post], None)),
+            patch(
+                "fetch_weibo.fetch_long_text",
+                side_effect=fetch_weibo.StageBudgetExhausted("budget"),
+            ),
+        ):
+            with self.assertRaises(fetch_weibo.StageBudgetExhausted):
+                fetch_weibo.run("snapshot", True, None)
+
+        self.assertIsNone(store.get_post("901"))
+        self.assertEqual(store.get_meta("last_page"), "5")
+
     def test_empty_snapshot_marks_history_complete(self) -> None:
         store.set_meta("last_page", "5")
 
