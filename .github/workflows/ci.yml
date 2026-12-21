@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -24,7 +24,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Compile
-        run: python -m compileall -q app baseline.py comment_pilot.py config.py classify.py fetch_weibo.py filters.py interaction_rules.py memes.py mysql_import.py store.py weibo_cookie_refresh.py wbq.py
+        run: python -m compileall -q app *.py
 
       - name: Unit tests
         run: python -m unittest discover -s tests -v
