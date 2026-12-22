@@ -269,7 +269,7 @@ class GuestVideoPlaybackTest(unittest.TestCase):
                         "高清 720P": "//f.video.weibocdn.com/720.mp4?Expires=2000000000",
                         "高清 1080P": "http://f.video.weibocdn.com/1080.mp4?Expires=2000000000",
                     },
-                    "cover_image": "https://wx1.sinaimg.cn/demo.jpg",
+                    "cover_image": "//wx1.sinaimg.cn/demo.jpg",
                 }
             },
         }
@@ -289,6 +289,100 @@ class GuestVideoPlaybackTest(unittest.TestCase):
             'data={"Component_Play_Playinfo":{"oid":"1034:5361924561371184"}}',
         )
         self.assertNotIn("Cookie", kwargs["headers"])
+
+    def test_guest_preview_prefers_720p_and_never_uses_480p_as_a_speed_downgrade(self) -> None:
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {
+            "code": "100000",
+            "data": {
+                "Component_Play_Playinfo": {
+                    "urls": [
+                        {"url": "//f.video.weibocdn.com/480.mp4?label=mp4_480p&Expires=2000000000"},
+                        {"url": "//f.video.weibocdn.com/1080.mp4?label=mp4_1080p&Expires=2000000000"},
+                        {"url": "//f.video.weibocdn.com/720.mp4?label=mp4_720p&Expires=2000000000"},
+                    ],
+                    "stream_url": "//f.video.weibocdn.com/stream-480.mp4?label=mp4_480p&Expires=2000000000",
+                    "cover_image": "//wx1.sinaimg.cn/demo.jpg",
+                }
+            },
+        }
+        with patch.object(main_module.requests, "post", return_value=response):
+            result = main_module._fetch_guest_video(
+                self._ordinary_node(),
+                prefer_720p=True,
+            )
+
+        self.assertEqual(
+            result["url"],
+            "https://f.video.weibocdn.com/720.mp4?label=mp4_720p&Expires=2000000000",
+        )
+        self.assertEqual(result["poster"], "https://wx1.sinaimg.cn/demo.jpg")
+
+        response.json.return_value["data"]["Component_Play_Playinfo"]["urls"] = [
+            {"url": "//f.video.weibocdn.com/480.mp4?label=mp4_480p&Expires=2000000000"},
+            {"url": "//f.video.weibocdn.com/1080.mp4?label=mp4_1080p&Expires=2000000000"},
+        ]
+        with patch.object(main_module.requests, "post", return_value=response):
+            fallback = main_module._fetch_guest_video(
+                self._ordinary_node(),
+                prefer_720p=True,
+            )
+
+        self.assertIn("/1080.mp4?", fallback["url"])
+
+    def test_miniapp_preview_resolution_uses_its_own_720p_cache(self) -> None:
+        expires = int(time.time()) + 3600
+        node = {
+            "page_info": {
+                "object_type": "video",
+                "page_url": "https://h5.video.weibo.com/tv/show/1034:5361924561371184",
+                "media_info": {
+                    "media_id": "5361924561371184",
+                    "stream_url_hd": (
+                        "https://f.video.weibocdn.com/1080.mp4?label=mp4_1080p"
+                        f"&Expires={expires}"
+                    ),
+                },
+            }
+        }
+        post = {"id": "300", "is_video": 1, "raw_json": json.dumps(node)}
+        cache: dict[str, dict] = {}
+
+        def set_cache(key, url, poster, expires_at):
+            cache[key] = {
+                "key": key,
+                "url": url,
+                "poster": poster,
+                "expires_at": expires_at,
+            }
+
+        fresh = {
+            "url": (
+                "https://f.video.weibocdn.com/720.mp4?label=mp4_720p"
+                f"&Expires={expires}"
+            ),
+            "poster": "https://wx1.sinaimg.cn/cover.jpg",
+            "expires_at": expires,
+        }
+        with (
+            patch.object(main_module.store, "get_video_cache", side_effect=cache.get),
+            patch.object(main_module.store, "set_video_cache", side_effect=set_cache),
+            patch.object(
+                main_module,
+                "_fetch_guest_video",
+                return_value=fresh,
+            ) as fetch_guest,
+        ):
+            result = main_module.resolve_video(
+                post,
+                False,
+                prefer_720p=True,
+            )
+
+        self.assertIn("/720.mp4?", result["url"])
+        self.assertEqual(fetch_guest.call_args.kwargs["prefer_720p"], True)
+        self.assertEqual(set(cache), {"300:self:720p"})
 
     def test_guest_endpoint_rejects_wrong_code_or_non_weibo_url(self) -> None:
         response = Mock()

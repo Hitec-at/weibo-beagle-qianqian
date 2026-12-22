@@ -4,6 +4,13 @@ const {
   gridClass
 } = require("../../utils/media");
 
+function httpsUrl(value) {
+  const url = String(value || "").trim();
+  if (url.startsWith("//")) return "https:" + url;
+  if (url.startsWith("http://")) return "https://" + url.slice(7);
+  return url;
+}
+
 Component({
   options: {
     styleIsolation: "isolated"
@@ -105,7 +112,10 @@ Component({
       if (!url) throw new Error("视频地址为空");
       return {
         url,
-        poster: (data && data.poster) || item.poster || item.thumb || ""
+        poster:
+          httpsUrl(item.poster) ||
+          httpsUrl(data && data.poster) ||
+          httpsUrl(item.thumb)
       };
     },
 

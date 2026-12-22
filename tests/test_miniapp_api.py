@@ -964,7 +964,7 @@ class MiniAppApiTest(unittest.TestCase):
         with patch("app.main.resolve_video") as resolve:
             resolve.return_value = {
                 "url": "https://f.video.weibocdn.com/second.mp4?Expires=2000000000",
-                "poster": "https://wx1.sinaimg.cn/second.jpg",
+                "poster": "//wx1.sinaimg.cn/second.jpg",
                 "expires_at": 2_000_000_000,
             }
             result = miniapp_api.get_post_video(
@@ -976,6 +976,8 @@ class MiniAppApiTest(unittest.TestCase):
             "https://f.video.weibocdn.com/second.mp4?Expires=2000000000",
         )
         self.assertEqual(resolve.call_args.kwargs["video_index"], 1)
+        self.assertEqual(resolve.call_args.kwargs["prefer_720p"], True)
+        self.assertEqual(result["poster"], "https://wx1.sinaimg.cn/second.jpg")
 
         with self.assertRaises(HTTPException) as context:
             miniapp_api.get_post_video("107", source=0, video_index=2)
