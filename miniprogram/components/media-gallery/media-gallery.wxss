@@ -96,3 +96,18 @@
   font-size: 24rpx;
   font-weight: 600;
 }
+
+.media-opening {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(36, 28, 22, 0.68);
+  color: #fff;
+  font-size: 23rpx;
+}

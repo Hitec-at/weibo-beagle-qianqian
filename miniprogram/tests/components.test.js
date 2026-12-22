@@ -51,6 +51,18 @@ function instance(definition, properties) {
   return context;
 }
 
+function galleryInstance(media, properties) {
+  const definition = loadComponent("../components/media-gallery/media-gallery");
+  const context = instance(definition, {
+    media,
+    postId: "42",
+    originalUrl: "https://weibo.com/42/5001",
+    ...(properties || {})
+  });
+  definition.observers.media.call(context, context.properties.media);
+  return context;
+}
+
 test("post-card renders summary and exposes ordered mixed media", () => {
   const definition = loadComponent("../components/post-card/post-card");
   const context = instance(definition, {
@@ -105,204 +117,168 @@ test("post-card opens the matching detail page from the shared card action", () 
   assert.deepEqual(urls, ["/pages/detail/detail?id=42"]);
 });
 
-test("media-viewer closes directly from an image without a second preview layer", () => {
-  const definition = loadComponent("../components/media-viewer/media-viewer");
-  const context = instance(definition, {
-    media: [{ type: "image", thumb: "a", url: "a-large" }],
-    currentIndex: 0
-  });
-  context.data.items = [{ type: "image", thumb: "a", url: "a-large" }];
-
-  context.close();
-
-  assert.deepEqual(context.events, [{ name: "close", detail: undefined }]);
-});
-
-test("media-viewer pauses the previous video when the user swipes away", () => {
-  const definition = loadComponent("../components/media-viewer/media-viewer");
-  const context = instance(definition, {
-    postId: "42",
-    media: [
-      { type: "video", poster: "a", source: 0, video_index: 0 },
-      { type: "image", thumb: "b" }
-    ],
-    currentIndex: 0
-  });
-  context.data.items = [
-    {
-      type: "video",
-      resolvedUrl: "https://video.example/a.mp4",
-      poster: "a",
-      source: 0,
-      video_index: 0
-    },
-    { type: "image", thumb: "b" }
-  ];
-  context.data.activeIndex = 0;
-
+test("media gallery opens an image directly in native full-screen preview", () => {
+  const context = galleryInstance([
+    { type: "image", thumb: "https://img.example/1-thumb.jpg", url: "https://img.example/1-full.jpg" },
+    { type: "image", thumb: "https://img.example/2-thumb.jpg", url: "https://img.example/2-full.jpg" }
+  ]);
   const previousWx = global.wx;
   const calls = [];
   global.wx = {
-    createVideoContext(id) {
-      return {
-        pause() {
-          calls.push(["pause", id]);
-        },
-        play() {
-          calls.push(["play", id]);
-        }
-      };
+    previewImage(options) {
+      calls.push(options);
     }
   };
   try {
-    context.onSwiperChange({ detail: { current: 1 } });
+    context.openMedia({ currentTarget: { dataset: { index: 1 } } });
   } finally {
     global.wx = previousWx;
   }
 
-  assert.deepEqual(calls, [["pause", "viewer-video-0"]]);
-  assert.equal(context.data.activeIndex, 1);
+  assert.deepEqual(calls, [{
+    current: "https://img.example/2-full.jpg",
+    urls: [
+      "https://img.example/1-full.jpg",
+      "https://img.example/2-full.jpg"
+    ],
+    showmenu: true
+  }]);
 });
 
-test("media-viewer resolves only the clicked video index and then plays it", async () => {
-  const definition = loadComponent("../components/media-viewer/media-viewer");
-  const context = instance(definition, {
-    postId: "42",
-    media: [
-      { type: "image", thumb: "a" },
-      { type: "video", poster: "b", source: 1, video_index: 0 }
-    ],
-    currentIndex: 1
-  });
-  context.data.items = [
-    { type: "image", thumb: "a" },
+test("media gallery resolves mixed videos and opens one native preview", async () => {
+  const context = galleryInstance([
+    { type: "image", thumb: "https://img.example/1-full.jpg" },
     {
       type: "video",
-      resolvedUrl: "",
-      loading: false,
-      error: "",
-      poster: "b",
+      poster: "https://img.example/video.jpg",
       source: 1,
-      video_index: 0
-    }
-  ];
-  context.data.activeIndex = 1;
-
+      video_index: 2
+    },
+    { type: "image", thumb: "https://img.example/3-full.jpg" }
+  ]);
   const previousWx = global.wx;
   const previousGetApp = global.getApp;
   const calls = [];
-  let request;
+  const requests = [];
   global.wx = {
-    createVideoContext(id) {
-      return {
-        pause() {
-          calls.push(["pause", id]);
-        },
-        play() {
-          calls.push(["play", id]);
-        }
-      };
+    previewMedia(options) {
+      calls.push(options);
     }
   };
   global.getApp = () => ({
     getClient() {
       return {
         requestData(path, data) {
-          request = { path, data };
+          requests.push({ path, data });
           return Promise.resolve({
-            url: "https://f.video.weibocdn.com/second.mp4",
-            poster: "b"
+            url: "https://video.example/source.mp4",
+            poster: "https://img.example/video.jpg"
           });
         }
       };
     }
   });
-
   try {
-    context.playVideo(1);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await context.openMedia({ currentTarget: { dataset: { index: 1 } } });
   } finally {
     global.wx = previousWx;
     global.getApp = previousGetApp;
   }
 
-  assert.equal(request.path, "/posts/42/video");
-  assert.deepEqual(request.data, { source: 1, video_index: 0 });
-  assert.equal(
-    context.data.items[1].resolvedUrl,
-    "https://f.video.weibocdn.com/second.mp4"
-  );
-  assert.deepEqual(calls, [["play", "viewer-video-1"]]);
+  assert.deepEqual(requests, [{
+    path: "/posts/42/video",
+    data: { source: 1, video_index: 2 }
+  }]);
+  assert.deepEqual(calls, [{
+    sources: [
+      { url: "https://img.example/1-full.jpg", type: "image" },
+      {
+        url: "https://video.example/source.mp4",
+        type: "video",
+        poster: "https://img.example/video.jpg"
+      },
+      { url: "https://img.example/3-full.jpg", type: "image" }
+    ],
+    current: 1,
+    showmenu: true
+  }]);
+  assert.equal(context.data.previewItems[1].opening, false);
 });
 
-test("media-viewer does not start a video that finished loading after a swipe", async () => {
-  const definition = loadComponent("../components/media-viewer/media-viewer");
-  const context = instance(definition, {
-    postId: "42",
-    media: [
-      { type: "video", poster: "a", source: 0, video_index: 0 },
-      { type: "image", thumb: "b" }
-    ],
-    currentIndex: 0
-  });
-  context.data.items = [
-    {
-      type: "video",
-      resolvedUrl: "",
-      loading: false,
-      error: "",
-      poster: "a",
-      source: 0,
-      video_index: 0
-    },
-    { type: "image", thumb: "b" }
-  ];
-  context.data.activeIndex = 0;
-
+test("media gallery keeps image preview available when a sibling video fails", async () => {
+  const context = galleryInstance([
+    { type: "image", thumb: "https://img.example/1-full.jpg" },
+    { type: "video", poster: "https://img.example/video.jpg" }
+  ]);
   const previousWx = global.wx;
   const previousGetApp = global.getApp;
   const calls = [];
-  let finish;
   global.wx = {
-    createVideoContext(id) {
-      return {
-        pause() {
-          calls.push(["pause", id]);
-        },
-        play() {
-          calls.push(["play", id]);
-        }
-      };
+    previewMedia(options) {
+      calls.push(options);
     }
   };
   global.getApp = () => ({
     getClient() {
       return {
         requestData() {
-          return new Promise(resolve => {
-            finish = resolve;
-          });
+          return Promise.reject(new Error("视频解析失败"));
         }
       };
     }
   });
-
   try {
-    context.playVideo(0);
-    context.onSwiperChange({ detail: { current: 1 } });
-    finish({
-      url: "https://f.video.weibocdn.com/late.mp4",
-      poster: "a"
-    });
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await context.openMedia({ currentTarget: { dataset: { index: 0 } } });
   } finally {
     global.wx = previousWx;
     global.getApp = previousGetApp;
   }
 
-  assert.equal(
-    context.data.items[0].resolvedUrl,
-    "https://f.video.weibocdn.com/late.mp4"
-  );
-  assert.deepEqual(calls, []);
+  assert.deepEqual(calls, [{
+    sources: [{ url: "https://img.example/1-full.jpg", type: "image" }],
+    current: 0,
+    showmenu: true
+  }]);
+});
+
+test("media gallery leaves the page and offers the original link when the clicked video fails", async () => {
+  const context = galleryInstance([
+    { type: "video", poster: "https://img.example/video.jpg" }
+  ]);
+  const previousWx = global.wx;
+  const previousGetApp = global.getApp;
+  const modals = [];
+  const clipboard = [];
+  global.wx = {
+    previewMedia() {
+      throw new Error("should not open");
+    },
+    showModal(options) {
+      modals.push(options);
+    },
+    setClipboardData(options) {
+      clipboard.push(options);
+    }
+  };
+  global.getApp = () => ({
+    getClient() {
+      return {
+        requestData() {
+          return Promise.reject(new Error("视频解析失败"));
+        }
+      };
+    }
+  });
+  try {
+    await context.openMedia({ currentTarget: { dataset: { index: 0 } } });
+    modals[0].success({ confirm: true });
+  } finally {
+    global.wx = previousWx;
+    global.getApp = previousGetApp;
+  }
+
+  assert.equal(modals.length, 1);
+  assert.equal(modals[0].title, "媒体暂不可用");
+  assert.deepEqual(clipboard, [{ data: "https://weibo.com/42/5001" }]);
+  assert.equal(context.data.previewItems[0].opening, false);
 });
