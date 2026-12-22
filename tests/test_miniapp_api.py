@@ -12,6 +12,7 @@ from fastapi import HTTPException
 import mysql_import
 import store
 from app import miniapp_api
+from app.miniapp_catalog import PUBLIC_MEME_DESCRIPTIONS
 from app.miniapp_repository import MySQLRepository, SQLiteRepository, get_repository
 
 
@@ -297,6 +298,12 @@ class MiniAppApiTest(unittest.TestCase):
             ["memes", "fan-memes", "qiancun-huaming", "mengqian-interactions"],
         )
         self.assertTrue(all(item["description"] for item in result["categories"]))
+
+    def test_bijie_family_description_matches_the_expanded_family_story(self) -> None:
+        description = PUBLIC_MEME_DESCRIPTIONS["chongni"]
+
+        self.assertEqual(description, "粉丝想象钱钱和小杨一家共同生活的故事。")
+        self.assertNotIn("喂养和撒娇", description)
 
     def test_list_posts_defaults_to_hot_and_returns_safe_summary(self) -> None:
         result = miniapp_api.list_posts(
