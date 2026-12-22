@@ -383,8 +383,18 @@ def _video_node(p: dict, source: bool) -> dict:
 
 def _cache_video(key: str, url: str, poster: str) -> dict:
     expires_at = _expires_at(url) or int(time.time()) + 3600
+    poster = _normalise_https_url(poster)
     store.set_video_cache(key, url, poster, expires_at)
     return {"url": url, "poster": poster, "expires_at": expires_at}
+
+
+def _normalise_https_url(value: object) -> str:
+    url = str(value or "").strip()
+    if url.startswith("//"):
+        return "https:" + url
+    if url.startswith("http://"):
+        return "https://" + url.removeprefix("http://")
+    return url
 
 
 def _is_weibo_video_url(url: str) -> bool:
@@ -410,7 +420,43 @@ def _normalise_guest_video_url(value: object) -> str:
     return url if _is_weibo_video_url(url) else ""
 
 
-def _fetch_guest_video(node: dict, index: int = 0) -> dict | None:
+def _guest_video_candidates(
+    urls: object,
+    prefer_720p: bool,
+    extra: object = None,
+) -> list[object]:
+    if isinstance(urls, dict):
+        values = list(urls.items())
+    elif isinstance(urls, list):
+        values = [("", value) for value in urls]
+    else:
+        values = []
+    if extra:
+        values.append(("", extra))
+
+    def rank(item: tuple[str, object]) -> int:
+        label, value = item
+        raw = value.get("url") if isinstance(value, dict) else value
+        query_label = (parse_qs(urlsplit(str(raw or "")).query).get("label") or [""])[0]
+        quality = f"{label} {query_label}".lower()
+        if "720" in quality:
+            return 0 if prefer_720p else 1
+        if "1080" in quality:
+            return 1 if prefer_720p else 0
+        if "480" in quality or "标清" in quality:
+            return 3
+        return 2
+
+    values.sort(key=rank)
+    return [value for _, value in values]
+
+
+def _fetch_guest_video(
+    node: dict,
+    index: int = 0,
+    *,
+    prefer_720p: bool = False,
+) -> dict | None:
     """用无 Cookie 的公开游客组件取得短期播放地址。"""
     oid = _video_oid(node, index)
     if not oid:
@@ -447,19 +493,11 @@ def _fetch_guest_video(node: dict, index: int = 0) -> dict | None:
     data = body.get("data") or {}
     info = data.get("Component_Play_Playinfo") or {}
     urls = info.get("urls") or {}
-    values: list[object] = []
-    if isinstance(urls, dict):
-        for label in ("高清 1080P", "高清 720P", "标清 480P"):
-            if label in urls:
-                values.append(urls[label])
-        values.extend(
-            value
-            for label, value in urls.items()
-            if label not in {"高清 1080P", "高清 720P", "标清 480P"}
-        )
-    elif isinstance(urls, list):
-        values.extend(urls)
-    values.append(info.get("stream_url"))
+    values = _guest_video_candidates(
+        urls,
+        prefer_720p,
+        extra=info.get("stream_url"),
+    )
 
     url = ""
     for value in values:
@@ -471,7 +509,7 @@ def _fetch_guest_video(node: dict, index: int = 0) -> dict | None:
         return None
     return {
         "url": url,
-        "poster": str(info.get("cover_image") or ""),
+        "poster": _normalise_https_url(info.get("cover_image")),
         "expires_at": _expires_at(url) or int(time.time()) + 3600,
     }
 
@@ -482,6 +520,7 @@ def _refresh_guest_video(
     *,
     video_index: int = 0,
     ignore_cooldown: bool = False,
+    prefer_720p: bool = False,
 ) -> dict | None:
     if not config.ENABLE_GUEST_VIDEO_REFRESH:
         return None
@@ -493,11 +532,18 @@ def _refresh_guest_video(
         and now < failed_at + config.VIDEO_REFRESH_COOLDOWN_SECONDS
     ):
         return None
-    fresh = (
-        _fetch_guest_video(node)
-        if video_index == 0
-        else _fetch_guest_video(node, video_index)
-    )
+    if prefer_720p:
+        fresh = _fetch_guest_video(
+            node,
+            video_index,
+            prefer_720p=True,
+        )
+    else:
+        fresh = (
+            _fetch_guest_video(node)
+            if video_index == 0
+            else _fetch_guest_video(node, video_index)
+        )
     if not fresh:
         _VIDEO_FAILURES[key] = now
         return None
@@ -537,10 +583,13 @@ def resolve_video(
     *,
     video_index: int = 0,
     force_guest_refresh: bool = False,
+    prefer_720p: bool = False,
 ) -> dict | None:
     position = _video_index(video_index)
     base_key = f"{p['id']}:{'rt' if source else 'self'}"
     key = base_key if position == 0 else f"{base_key}:{position}"
+    if prefer_720p:
+        key += ":720p"
     now = int(time.time())
     refresh_before = max(60, config.VIDEO_CACHE_REFRESH_SECONDS)
     cached = store.get_video_cache(key)
@@ -548,7 +597,7 @@ def resolve_video(
         return cached
     node = _video_node(p, source)
     url = _video_url_of(node, position)
-    if url and _expires_at(url) > now + refresh_before:
+    if not prefer_720p and url and _expires_at(url) > now + refresh_before:
         meta = _video_meta(node, position) or {}
         return _cache_video(key, url, meta.get("poster") or "")
     stale = cached or (
@@ -570,6 +619,7 @@ def resolve_video(
             key,
             video_index=position,
             ignore_cooldown=force_guest_refresh,
+            prefer_720p=prefer_720p,
         )
         if fresh:
             return fresh

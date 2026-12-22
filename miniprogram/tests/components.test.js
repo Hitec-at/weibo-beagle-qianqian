@@ -172,7 +172,7 @@ test("media gallery resolves mixed videos and opens one native preview", async (
           requests.push({ path, data });
           return Promise.resolve({
             url: "https://video.example/source.mp4",
-            poster: "https://img.example/video.jpg"
+            poster: "//img.example/video-480.jpg"
           });
         }
       };

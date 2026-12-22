@@ -557,13 +557,14 @@ def get_post_video(
         post,
         bool(source),
         video_index=video_index,
+        prefer_720p=True,
     )
     if not info:
         raise HTTPException(status_code=502, detail="视频暂不可用")
     return _ok(
         {
             "url": info.get("url") or "",
-            "poster": info.get("poster") or "",
+            "poster": _https(str(info.get("poster") or "")),
             "expires_at": int(info.get("expires_at") or 0),
         }
     )
