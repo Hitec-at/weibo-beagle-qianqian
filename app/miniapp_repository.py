@@ -154,12 +154,32 @@ class Repository:
                 (),
             )
         if scope == "fan-memes":
-            return (
+            promoted = tuple(sorted(config.TOP_LEVEL_MEME_SLUGS))
+            fan_params: list[Any] = list(promoted)
+            excluded = ""
+            if promoted:
+                placeholders = ", ".join(
+                    self.placeholder for _ in promoted
+                )
+                excluded = f" AND m.slug NOT IN ({placeholders})"
+            fan_sql = (
                 "EXISTS (SELECT 1 FROM post_memes pm "
                 "JOIN memes m ON m.slug = pm.meme_slug "
                 "WHERE pm.post_id = posts.id "
-                "AND m.kind = 'fan_fiction' AND m.status = 'active')",
-                (),
+                "AND m.kind = 'fan_fiction' AND m.status = 'active'"
+                f"{excluded})"
+            )
+            alias_keys = tuple(
+                str(item["key"]) for item in config.PUBLIC_ENTITY_ALIAS_DEFINITIONS
+            )
+            if not alias_keys:
+                return fan_sql, tuple(fan_params)
+            placeholders = ", ".join(self.placeholder for _ in alias_keys)
+            return (
+                f"({fan_sql} OR posts.id IN ("
+                "SELECT pa.post_id FROM post_aliases pa "
+                f"WHERE pa.alias_key IN ({placeholders})))",
+                (*fan_params, *alias_keys),
             )
         if scope == "qiancun-huaming":
             alias_keys = tuple(

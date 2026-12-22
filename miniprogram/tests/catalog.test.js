@@ -29,10 +29,51 @@ const categories = [
     ]
   },
   {
+    id: "fan-memes",
+    name: "粉丝二创",
+    visible: true,
+    order: 20,
+    count: 2,
+    children: [
+      {
+        id: "meme:pangzhuazhua",
+        name: "胖爪爪",
+        visible: true,
+        order: 5,
+        count: 2
+      },
+      {
+        id: "qiancun-huaming",
+        kind: "group",
+        name: "钱村花名",
+        visible: true,
+        order: 7,
+        count: 1,
+        children: [
+          {
+            id: "alias:cunzhang",
+            name: "村长",
+            visible: true,
+            order: 1,
+            count: 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "meme:chongni",
+    name: "比格之家",
+    visible: true,
+    order: 30,
+    count: 3,
+    children: []
+  },
+  {
     id: "mengqian-interactions",
     name: "萌钱互动",
     visible: true,
-    order: 20,
+    order: 40,
     count: 2,
     children: []
   }
@@ -41,24 +82,35 @@ const categories = [
 test("visibleCategories keeps backend order and visible entries only", () => {
   const items = visibleCategories([
     { id: "hidden", name: "隐藏", visible: false, order: 0 },
+    categories[2],
     categories[1],
-    categories[0]
+    categories[0],
+    categories[3]
   ]);
 
   assert.deepEqual(
     items.map(item => item.id),
-    ["memes", "mengqian-interactions"]
+    ["memes", "fan-memes", "meme:chongni", "mengqian-interactions"]
   );
   assert.equal(Object.prototype.hasOwnProperty.call(items[0], "mark"), false);
   assert.equal(Object.prototype.hasOwnProperty.call(items[0].children[0], "mark"), false);
   assert.deepEqual(items[0].children.map(item => item.id), ["meme:chishi"]);
+  assert.deepEqual(
+    items[1].children.map(item => item.id),
+    ["meme:pangzhuazhua", "qiancun-huaming"]
+  );
+  assert.equal(items[1].children[1].children[0].id, "alias:cunzhang");
 });
 
-test("findCategory resolves both root and nested scopes", () => {
+test("findCategory resolves root, nested and third-level scopes", () => {
   assert.equal(findCategory(categories, "memes").node.name, "N宗罪");
+  assert.equal(findCategory(categories, "meme:chongni").node.name, "比格之家");
   const nested = findCategory(categories, "meme:chishi");
   assert.equal(nested.node.name, "吃屎");
   assert.equal(nested.parent.id, "memes");
+  const deep = findCategory(categories, "alias:cunzhang");
+  assert.equal(deep.node.name, "村长");
+  assert.equal(deep.parent.id, "qiancun-huaming");
   assert.equal(findCategory(categories, "missing"), null);
 });
 

@@ -35,8 +35,8 @@ GitHub main
 
 ## 只读接口
 
-- `GET /api/v1/bootstrap`：入口、四类分类目录、排序和收录时间范围。
-- `GET /api/v1/categories`：四类分类目录、层级、介绍、显隐和动态收录数。
+- `GET /api/v1/bootstrap`：入口、四类一级分类及嵌套目录、排序和收录时间范围。
+- `GET /api/v1/categories`：分类目录、层级、介绍、显隐和动态收录数。
 - `GET /api/v1/posts`：微博列表，支持 `category` 范围、旧 `feed`/`meme` 兼容、分页和排序；每条微博返回按原顺序排列的 `media`。
 - `GET /api/v1/search`：全局或 `category` 范围检索，支持相关度、热门、最新和最早排序。
 - `GET /api/v1/posts/{id}`：详情、完整正文、分类、来源微博和媒体元数据。
@@ -48,9 +48,10 @@ GitHub main
 接口响应是 `{"ok": true, "data": ...}`。错误由 FastAPI 返回 `detail`。
 
 分类范围使用后端返回的稳定 ID：一级分类为 `memes`、`fan-memes`、
-`qiancun-huaming`、`mengqian-interactions`；二级条目为 `meme:<slug>`，
-钱村花名为 `alias:<key>`。搜索第一版只匹配微博正文，不搜索评论。单独搜索“村”
-时按“钱村”检索，不改“村长”这个称呼。
+`meme:chongni`、`mengqian-interactions`；粉丝二创下的钱村花名分组使用
+`qiancun-huaming`，单个称呼为 `alias:<key>`，其他二级条目为 `meme:<slug>`。
+粉丝二创范围包含剩余粉丝虚构条目和钱村花名，排除已提级的比格之家。搜索第一版
+只匹配微博正文，不搜索评论。单独搜索“村”时按“钱村”检索，不改“村长”这个称呼。
 
 列表和详情中的 `media` 是统一媒体数组，按原微博顺序混合图片与视频。图片项包含
 `thumb`、`url`；视频项包含视频封面 `poster`、来源 `source`、来源内序号

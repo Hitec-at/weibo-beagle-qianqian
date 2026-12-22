@@ -24,10 +24,11 @@ ROOT_CATEGORIES = (
         "order": 20,
     },
     {
-        "id": "qiancun-huaming",
-        "name": "钱村花名",
-        "description": "大家给钱钱起的外号和称呼。",
-        "kind": "group",
+        "id": "meme:chongni",
+        "name": "比格之家",
+        "description": "粉丝想象钱钱和小杨一家共同生活的故事。",
+        "kind": "meme",
+        "slug": "chongni",
         "order": 30,
     },
     {
@@ -38,6 +39,14 @@ ROOT_CATEGORIES = (
         "order": 40,
     },
 )
+
+QIANCUN_GROUP = {
+    "id": "qiancun-huaming",
+    "name": "钱村花名",
+    "description": "大家给钱钱起的外号和称呼。",
+    "kind": "group",
+    "order": 7,
+}
 
 PUBLIC_MEME_DESCRIPTIONS = {
     "chishi": "吃过粪便，不包括“狗吃屎”这类骂人话。",
@@ -51,6 +60,8 @@ PUBLIC_MEME_DESCRIPTIONS = {
 }
 
 ROOT_IDS = {item["id"] for item in ROOT_CATEGORIES}
+EMBEDDED_SCOPE_IDS = {QIANCUN_GROUP["id"]}
+VALID_SCOPE_IDS = ROOT_IDS | EMBEDDED_SCOPE_IDS
 ALIAS_DEFINITIONS = config.PUBLIC_ENTITY_ALIAS_DEFINITIONS
 ALIAS_KEYS = {item["key"] for item in ALIAS_DEFINITIONS}
 
@@ -59,7 +70,7 @@ def validate_scope(scope: str) -> str:
     value = (scope or "").strip()
     if not value:
         return ""
-    if value in ROOT_IDS:
+    if value in VALID_SCOPE_IDS:
         return value
     if value.startswith("meme:"):
         slug = value.split(":", 1)[1].strip()
@@ -102,17 +113,33 @@ def _alias_child(entry: dict[str, Any], index: int, counts: dict[str, int]) -> d
 
 
 def build_category_tree(repo: Any) -> list[dict[str, Any]]:
-    behavior = [_meme_child(row) for row in repo.list_memes("behavior")]
-    fan_fiction = [_meme_child(row) for row in repo.list_memes("fan_fiction")]
+    behavior = sorted(
+        (_meme_child(row) for row in repo.list_memes("behavior")),
+        key=lambda item: (item["order"], item["name"]),
+    )
+    fan_fiction = [
+        _meme_child(row)
+        for row in repo.list_memes("fan_fiction")
+        if str(row.get("slug") or "") not in config.TOP_LEVEL_MEME_SLUGS
+    ]
     alias_counts = repo.alias_post_counts()
     aliases = [
         _alias_child(entry, index, alias_counts)
         for index, entry in enumerate(ALIAS_DEFINITIONS, start=1)
     ]
+    qiancun_group = {
+        **QIANCUN_GROUP,
+        "visible": True,
+        "count": repo.scope_count(QIANCUN_GROUP["id"]),
+        "children": aliases,
+    }
+    fan_children = sorted(
+        [*fan_fiction, qiancun_group],
+        key=lambda item: (item["order"], item["name"]),
+    )
     children = {
         "memes": behavior,
-        "fan-memes": fan_fiction,
-        "qiancun-huaming": aliases,
+        "fan-memes": fan_children,
         "mengqian-interactions": [],
     }
     return [
@@ -120,7 +147,7 @@ def build_category_tree(repo: Any) -> list[dict[str, Any]]:
             **definition,
             "visible": True,
             "count": repo.scope_count(definition["id"]),
-            "children": children[definition["id"]],
+            "children": children.get(definition["id"], []),
         }
         for definition in ROOT_CATEGORIES
     ]
