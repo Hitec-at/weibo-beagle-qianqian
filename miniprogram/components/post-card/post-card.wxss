@@ -9,7 +9,7 @@
 
 .post-card__head {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 16rpx;
   color: #8a8178;
   font-size: 23rpx;
@@ -50,15 +50,10 @@
 
 .post-card__footer {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
   gap: 16rpx;
   margin-top: 16rpx;
   color: #8a8178;
   font-size: 23rpx;
-}
-
-.post-card__detail {
-  flex: 0 0 auto;
-  color: #c2703d;
 }

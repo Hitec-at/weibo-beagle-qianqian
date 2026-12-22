@@ -12,32 +12,43 @@ ROOT_CATEGORIES = (
     {
         "id": "memes",
         "name": "N宗罪",
-        "description": "钱钱真实干过的“坏事”和行为主题，每条都能回到原微博核对。",
+        "description": "钱钱真实做过的事，不是粉丝编的故事。",
         "kind": "group",
         "order": 10,
     },
     {
         "id": "fan-memes",
         "name": "粉丝二创",
-        "description": "粉丝围绕钱钱编排的虚构角色和连续故事，不代表现实发生。",
+        "description": "粉丝想象出来的故事，不是真事。",
         "kind": "group",
         "order": 20,
     },
     {
         "id": "qiancun-huaming",
         "name": "钱村花名",
-        "description": "粉丝给钱钱起过的各种称呼，按称呼找到它们出现的微博。",
+        "description": "大家给钱钱起的外号和称呼。",
         "kind": "group",
         "order": 30,
     },
     {
         "id": "mengqian-interactions",
         "name": "萌钱互动",
-        "description": "钱钱与比格犬受害者联盟的互动、关系和 CP 讨论，合在一起查看。",
+        "description": "钱钱和比格犬受害者联盟的互动与网友讨论。",
         "kind": "group",
         "order": 40,
     },
 )
+
+PUBLIC_MEME_DESCRIPTIONS = {
+    "chishi": "吃过粪便，不包括“狗吃屎”这类骂人话。",
+    "fanlaji": "翻找或捡食垃圾桶、地面上的食物。",
+    "pangshou-erxiangxing": "钱钱胖瘦变化引发的讨论。",
+    "shouli": "网友寄给钱钱家的礼物。",
+    "touchi": "偷吃零食、饭菜等，和翻垃圾分开。",
+    "chongni": "粉丝围绕喂养和撒娇编出的溺爱故事。",
+    "cunzhang": "大家把钱钱想成钱田村的村长。",
+    "pangzhuazhua": "粉丝想象钱钱用胖爪爪做别的事。",
+}
 
 ROOT_IDS = {item["id"] for item in ROOT_CATEGORIES}
 ALIAS_DEFINITIONS = config.PUBLIC_ENTITY_ALIAS_DEFINITIONS
@@ -64,15 +75,12 @@ def validate_scope(scope: str) -> str:
 def _meme_child(row: dict[str, Any]) -> dict[str, Any]:
     slug = str(row.get("slug") or "")
     name = str(row.get("name") or "")
-    description = str(row.get("explanation") or "").strip()
-    if not description:
-        description = f"查看与“{name}”相关的微博。"
     return {
         "id": f"meme:{slug}",
         "kind": "meme",
         "slug": slug,
         "name": name,
-        "description": description,
+        "description": PUBLIC_MEME_DESCRIPTIONS.get(slug, ""),
         "order": int(row.get("sort_order") or 0),
         "visible": True,
         "count": int(row.get("post_count") or 0),

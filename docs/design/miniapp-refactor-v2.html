@@ -1,0 +1,1857 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>比格钱钱小程序 · 界面精简视觉草稿 v2</title>
+  <style>
+    :root {
+      --page: #ede8df;
+      --paper: #fffaf4;
+      --card: #ffffff;
+      --ink: #2d2926;
+      --muted: #8b8178;
+      --line: #e9dfd3;
+      --brand: #c96f3b;
+      --brand-soft: #f7e4d5;
+      --gold: #d59a45;
+      --green: #718779;
+      --green-soft: #e9f0eb;
+      --shadow: 0 20px 54px rgba(59, 43, 31, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--page);
+      color: var(--ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      padding: 38px 40px 64px;
+    }
+
+    .board-head {
+      max-width: 1222px;
+      margin: 0 auto 28px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    .board-head h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      letter-spacing: -0.02em;
+    }
+
+    .board-head p {
+      margin: 0;
+      color: #6f655d;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .board-note {
+      flex: 0 0 auto;
+      max-width: 360px;
+      padding: 12px 16px;
+      border: 1px solid #d9cdbf;
+      border-radius: 14px;
+      background: rgba(255, 250, 244, 0.72);
+      color: #6f655d;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .board {
+      max-width: 1222px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 390px);
+      gap: 28px 26px;
+      align-items: start;
+    }
+
+    .screen-card {
+      min-width: 0;
+    }
+
+    .screen-caption {
+      min-height: 38px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: #5f554d;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .screen-caption strong {
+      display: block;
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .screen-caption small {
+      color: #8c8178;
+      font-size: 12px;
+    }
+
+    .screen-no {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--ink);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .phone {
+      width: 390px;
+      height: 844px;
+      border: 10px solid #252321;
+      border-radius: 46px;
+      background: #f8f5ef;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .phone::before {
+      content: "";
+      position: absolute;
+      z-index: 20;
+      top: 8px;
+      left: 50%;
+      width: 105px;
+      height: 23px;
+      border-radius: 99px;
+      background: #252321;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #faf7f2;
+    }
+
+    .status-bar {
+      height: 35px;
+      flex: 0 0 auto;
+      padding: 11px 22px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      color: #2d2926;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .signal {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 10px;
+    }
+
+    .signal i {
+      width: 2px;
+      border-radius: 2px;
+      background: #2d2926;
+    }
+
+    .signal i:nth-child(1) { height: 4px; }
+    .signal i:nth-child(2) { height: 6px; }
+    .signal i:nth-child(3) { height: 8px; }
+    .signal i:nth-child(4) { height: 10px; }
+
+    .battery {
+      width: 19px;
+      height: 9px;
+      border: 1.5px solid #2d2926;
+      border-radius: 3px;
+      padding: 1px;
+      position: relative;
+    }
+
+    .battery::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: 2px;
+      width: 2px;
+      height: 4px;
+      border-radius: 0 2px 2px 0;
+      background: #2d2926;
+    }
+
+    .battery i {
+      display: block;
+      width: 85%;
+      height: 100%;
+      border-radius: 1px;
+      background: #2d2926;
+    }
+
+    .nav-bar {
+      height: 54px;
+      flex: 0 0 auto;
+      padding: 0 16px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .nav-title {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 190px;
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .brand-dot {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .back {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .capsule {
+      width: 76px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      border: 1px solid rgba(45, 41, 38, 0.18);
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.74);
+    }
+
+    .capsule i {
+      display: block;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #2d2926;
+      box-shadow: 7px 0 0 #2d2926, -7px 0 0 #2d2926;
+    }
+
+    .capsule .circle {
+      width: 12px;
+      height: 12px;
+      border: 1.5px solid #2d2926;
+      border-radius: 50%;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .screen-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .content {
+      padding: 10px 16px 22px;
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      display: inline-block;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .carousel {
+      height: 215px;
+      border-radius: 24px;
+      overflow: hidden;
+      position: relative;
+      background: #e9cfb7;
+      box-shadow: 0 10px 26px rgba(116, 75, 40, 0.16);
+    }
+
+    .carousel .media-art {
+      height: 100%;
+      border-radius: 0;
+    }
+
+    .carousel::after {
+      content: "";
+      position: absolute;
+      inset: 42% 0 0;
+      background: linear-gradient(to bottom, transparent, rgba(37, 27, 18, 0.62));
+      pointer-events: none;
+    }
+
+    .carousel-bottom {
+      position: absolute;
+      z-index: 2;
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      color: #fff;
+    }
+
+    .carousel-title {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .dots {
+      display: flex;
+      gap: 4px;
+      padding-bottom: 4px;
+    }
+
+    .dots i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .dots i.active {
+      width: 14px;
+      border-radius: 99px;
+      background: #fff;
+    }
+
+    .search-entry {
+      height: 50px;
+      margin-top: 14px;
+      padding: 0 12px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid #ead7c5;
+      border-radius: 18px;
+      background: #fff;
+      color: #8d8074;
+      font-size: 13px;
+      box-shadow: 0 6px 16px rgba(93, 63, 38, 0.06);
+    }
+
+    .search-entry .icon {
+      color: var(--brand);
+    }
+
+    .search-entry-text {
+      flex: 1;
+    }
+
+    .enter-arrow {
+      width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .section-head {
+      margin: 20px 2px 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+
+    .section-head span {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .category-card {
+      min-height: 104px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .category-card.c1 { background: #fff8f3; }
+    .category-card.c2 { background: #f7f6ef; }
+    .category-card.c3 { background: #fffaf0; }
+    .category-card.c4 { background: #f4f8f5; }
+
+    .category-title {
+      position: relative;
+      z-index: 1;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .category-desc {
+      position: relative;
+      z-index: 1;
+      min-height: 30px;
+      margin-top: 5px;
+      color: #756b63;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .keyboard {
+      height: 300px;
+      flex: 0 0 auto;
+      padding: 12px 5px 22px;
+      background: #d8d5d0;
+      border-top: 1px solid #c8c4bd;
+    }
+
+    .key-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .key {
+      width: 32px;
+      height: 39px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      background: #fff;
+      color: #292724;
+      font-size: 15px;
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.32);
+    }
+
+    .key.wide {
+      width: 70px;
+      font-size: 12px;
+    }
+
+    .key.space {
+      width: 178px;
+      font-size: 12px;
+    }
+
+    .key.action {
+      width: 64px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .focus-stage {
+      min-height: 452px;
+      padding: 16px;
+      background: linear-gradient(#fffaf4, #f5eee4);
+      position: relative;
+    }
+
+    .focus-home-ghost {
+      opacity: 0.32;
+      filter: blur(1px);
+      pointer-events: none;
+    }
+
+    .search-overlay {
+      position: absolute;
+      inset: 0;
+      padding: 16px;
+      background: linear-gradient(to bottom, rgba(250, 247, 242, 0.96) 0, rgba(250, 247, 242, 0.86) 52%, rgba(250, 247, 242, 0.08) 100%);
+    }
+
+    .search-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-input-focused {
+      height: 46px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border: 1.5px solid var(--brand);
+      border-radius: 15px;
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(201, 111, 59, 0.1);
+    }
+
+    .search-placeholder {
+      flex: 1;
+      color: #9a8d82;
+      font-size: 14px;
+    }
+
+    .caret {
+      width: 2px;
+      height: 20px;
+      border-radius: 2px;
+      background: var(--brand);
+    }
+
+    .cancel {
+      color: var(--brand);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .suggestion-label {
+      margin: 18px 2px 8px;
+      color: #7f746b;
+      font-size: 11px;
+    }
+
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .suggestion {
+      padding: 7px 11px;
+      border: 1px solid #eadfd3;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.9);
+      color: #655a52;
+      font-size: 12px;
+    }
+
+    .search-tip {
+      margin-top: 24px;
+      padding: 14px;
+      border: 1px dashed #dfcfbe;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.62);
+      color: #85786e;
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    .result-searchbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .result-query {
+      height: 38px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border: 1px solid #ead8c8;
+      border-radius: 13px;
+      background: #fff;
+      color: #51463e;
+      font-size: 13px;
+    }
+
+    .result-query strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .result-meta {
+      margin: 12px 2px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .list-toolbar {
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .list-toolbar .sort-row {
+      margin-bottom: 0;
+    }
+
+    .result-count {
+      flex: 0 0 auto;
+      color: #796f66;
+      font-size: 10px;
+    }
+
+    .sort-row {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .sort-chip {
+      padding: 6px 11px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: #fff;
+      color: #766c64;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .sort-chip.active {
+      border-color: #dc9a70;
+      background: var(--brand-soft);
+      color: #a34f22;
+      font-weight: 700;
+    }
+
+    .post-card {
+      margin-bottom: 11px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: #fff;
+    }
+
+    .post-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      color: #90857c;
+      font-size: 10px;
+    }
+
+    .post-text {
+      margin: 10px 0;
+      color: #3e3833;
+      font-size: 13px;
+      line-height: 1.62;
+      white-space: pre-wrap;
+    }
+
+    .post-text .expand-link {
+      color: var(--brand);
+      font-weight: 600;
+    }
+
+    .post-badges {
+      display: flex;
+      gap: 6px;
+      margin: 8px 0 0;
+    }
+
+    .tiny-badge {
+      padding: 3px 7px;
+      border-radius: 99px;
+      background: #f4e9db;
+      color: #855a37;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .tiny-badge.cp {
+      background: #fde8e4;
+      color: #b04f42;
+    }
+
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 9px;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    .media-grid.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .media-tile {
+      aspect-ratio: 1;
+      border-radius: 5px;
+      overflow: hidden;
+      position: relative;
+      background: #ead7c1;
+    }
+
+    .media-tile:first-child {
+      border-top-left-radius: 12px;
+    }
+
+    .media-tile:last-child {
+      border-bottom-right-radius: 12px;
+    }
+
+    .media-tile .media-art {
+      border-radius: 0;
+    }
+
+    .video-tile {
+      background: #504538;
+    }
+
+    .play-badge {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50%;
+      background: rgba(34, 27, 21, 0.46);
+      color: #fff;
+      transform: translate(-50%, -50%);
+      backdrop-filter: blur(5px);
+    }
+
+    .play-badge .icon {
+      width: 15px;
+      height: 15px;
+      margin-left: 2px;
+      fill: currentColor;
+      stroke: none;
+    }
+
+    .video-pill {
+      position: absolute;
+      right: 6px;
+      bottom: 5px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(22, 18, 15, 0.6);
+      color: #fff;
+      font-size: 8px;
+    }
+
+    .post-counts {
+      margin-top: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      color: #92867d;
+      font-size: 10px;
+    }
+
+    .media-art {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: linear-gradient(145deg, #eacdd0, #d6b294 56%, #bb8b69);
+    }
+
+    .media-art.art-2 { background: linear-gradient(150deg, #d9cfbd, #f1d6b6 54%, #cd9878); }
+    .media-art.art-3 { background: linear-gradient(145deg, #cbd5c3, #e9d7b9 55%, #c38e66); }
+    .media-art.art-4 { background: linear-gradient(145deg, #ead9c6, #c29b79 56%, #6f7665); }
+    .media-art.art-5 { background: linear-gradient(145deg, #d9dce3, #eacbb6 56%, #a47557); }
+    .media-art.art-6 { background: linear-gradient(145deg, #dfd2bf, #e8b98b 55%, #9b6851); }
+
+    .hero-card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 21px;
+      background: #fff;
+    }
+
+    .hero-card h2 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-card p {
+      margin: 0;
+      color: #786d64;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .scope-search {
+      height: 42px;
+      margin: 12px 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border: 1px solid #ead8c8;
+      border-radius: 14px;
+      background: #fff;
+      color: #877b72;
+      font-size: 12px;
+    }
+
+    .scope-search .icon {
+      color: var(--brand);
+    }
+
+    .subcategory-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .subcategory-card {
+      min-height: 96px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: #fff;
+      position: relative;
+    }
+
+    .subcategory-card::after {
+      content: "›";
+      position: absolute;
+      top: 12px;
+      right: 13px;
+      color: #b7a79a;
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .subcategory-card h3 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .subcategory-card p {
+      min-height: 32px;
+      margin: 6px 16px 0 0;
+      color: #7a7067;
+      font-size: 10px;
+      line-height: 1.55;
+    }
+
+    .viewer-phone {
+      background: #171615;
+    }
+
+    .viewer-screen {
+      color: #fff;
+      background: #171615;
+    }
+
+    .viewer-screen .status-bar {
+      color: #fff;
+    }
+
+    .viewer-screen .signal i,
+    .viewer-screen .battery i {
+      background: #fff;
+    }
+
+    .viewer-screen .battery {
+      border-color: #fff;
+    }
+
+    .viewer-screen .battery::after {
+      background: #fff;
+    }
+
+    .viewer-top {
+      height: 54px;
+      flex: 0 0 auto;
+      padding: 0 16px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #fff;
+      font-size: 13px;
+    }
+
+    .viewer-close {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .viewer-count {
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+    }
+
+    .viewer-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 0 8px;
+      position: relative;
+    }
+
+    .viewer-image-stage {
+      padding: 0;
+    }
+
+    .viewer-image-stage .viewer-media {
+      height: 100%;
+    }
+
+    .viewer-video-stage .viewer-media {
+      height: 560px;
+    }
+
+    .viewer-media {
+      height: 478px;
+      position: relative;
+      overflow: hidden;
+      background: #2a241f;
+    }
+
+    .viewer-media .media-art {
+      height: 100%;
+    }
+
+    .viewer-shade {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, rgba(20, 16, 13, 0.08), rgba(20, 16, 13, 0.18) 50%, rgba(20, 16, 13, 0.75));
+    }
+
+    .viewer-play {
+      position: absolute;
+      left: 50%;
+      top: 45%;
+      width: 66px;
+      height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(255, 255, 255, 0.72);
+      border-radius: 50%;
+      background: rgba(25, 20, 16, 0.45);
+      color: #fff;
+      transform: translate(-50%, -50%);
+      backdrop-filter: blur(8px);
+    }
+
+    .viewer-play .icon {
+      width: 28px;
+      height: 28px;
+      margin-left: 4px;
+      fill: currentColor;
+      stroke: none;
+    }
+
+    .viewer-story {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 18px;
+    }
+
+    .viewer-story-title {
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .viewer-story-sub {
+      margin-top: 5px;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 11px;
+    }
+
+    .viewer-controls {
+      margin-top: 18px;
+      padding: 0 18px 24px;
+    }
+
+    .viewer-progress {
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+
+    .viewer-progress i {
+      display: block;
+      width: 38%;
+      height: 100%;
+      border-radius: inherit;
+      background: #fff;
+    }
+
+    .viewer-meta-row {
+      margin-top: 9px;
+      display: flex;
+      justify-content: space-between;
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 10px;
+    }
+
+    .detail-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #8d8279;
+      font-size: 10px;
+    }
+
+    .detail-text {
+      margin-top: 12px;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: #fff;
+      color: #403a35;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .detail-text p {
+      margin: 0 0 10px;
+    }
+
+    .detail-text p:last-of-type {
+      margin-bottom: 0;
+    }
+
+    .collapse-link {
+      display: inline-block;
+      margin-top: 8px;
+      color: var(--brand);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .detail-media {
+      margin-top: 12px;
+    }
+
+    .relation-box {
+      margin-top: 12px;
+      padding: 13px 14px;
+      border: 1px dashed #ddcebf;
+      border-radius: 16px;
+      background: #f9f1e8;
+    }
+
+    .relation-title {
+      margin-bottom: 7px;
+      color: #776b62;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .relation-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .relation-chip {
+      padding: 5px 8px;
+      border-radius: 99px;
+      background: #fff;
+      color: #9e562d;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .primary-button {
+      height: 42px;
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      background: var(--brand);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .mini-disclaimer {
+      margin-top: 14px;
+      color: #948980;
+      font-size: 9px;
+      line-height: 1.65;
+      text-align: center;
+    }
+
+    body.single {
+      min-height: 100vh;
+      padding: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      background: #f4f0e9;
+    }
+
+    body.single .board-head,
+    body.single .screen-caption {
+      display: none;
+    }
+
+    body.single .board {
+      width: auto;
+      margin: 18px auto;
+      display: block;
+    }
+
+    body.single .screen-card {
+      display: none;
+    }
+
+    body.single .screen-card.is-active {
+      display: block;
+    }
+
+    body.single .phone {
+      margin: 0 auto;
+    }
+
+    @media print {
+      body { padding: 24px; }
+      .board-head { margin-bottom: 18px; }
+      .phone { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="10.7" cy="10.7" r="6.7"></circle>
+        <path d="M16 16l4.4 4.4"></path>
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="M8 5.5v13l11-6.5z"></path>
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </symbol>
+      <symbol id="beagle-art" viewBox="0 0 320 220">
+        <circle cx="268" cy="42" r="64" fill="#ffe0ae" opacity=".62"></circle>
+        <path d="M0 186c61-18 105-4 155-8 52-5 93-27 165-16v58H0z" fill="#6f805f" opacity=".35"></path>
+        <ellipse cx="168" cy="186" rx="94" ry="18" fill="#3d3128" opacity=".18"></ellipse>
+        <path d="M87 135c-17-1-31-18-35-43-2-15 6-27 17-24 16 3 30 27 38 53z" fill="#6e4330"></path>
+        <path d="M213 130c18-2 33-19 37-45 2-15-6-26-17-23-16 3-30 28-39 54z" fill="#6e4330"></path>
+        <ellipse cx="152" cy="160" rx="68" ry="54" fill="#f5eee3"></ellipse>
+        <path d="M98 150c17-26 46-35 77-32 23 2 41 14 48 33-21 18-46 25-74 24-22 0-39-8-51-25z" fill="#a86f4c" opacity=".76"></path>
+        <ellipse cx="151" cy="104" rx="61" ry="58" fill="#f6f0e6"></ellipse>
+        <path d="M101 79c9-23 27-35 50-35s43 12 51 35c-15-11-31-15-51-15-19 0-36 5-50 15z" fill="#a86f4c"></path>
+        <ellipse cx="124" cy="111" rx="19" ry="25" fill="#fff"></ellipse>
+        <ellipse cx="179" cy="111" rx="19" ry="25" fill="#fff"></ellipse>
+        <circle cx="123" cy="103" r="5.5" fill="#201813"></circle>
+        <circle cx="180" cy="103" r="5.5" fill="#201813"></circle>
+        <circle cx="124.5" cy="101.2" r="1.5" fill="#fff"></circle>
+        <circle cx="181.5" cy="101.2" r="1.5" fill="#fff"></circle>
+        <ellipse cx="151" cy="127" rx="13" ry="9" fill="#2b211c"></ellipse>
+        <path d="M138 139c8 8 19 8 27 0" fill="none" stroke="#493329" stroke-width="3" stroke-linecap="round"></path>
+        <path d="M145 151c4 2 8 2 12 0" fill="none" stroke="#c47c76" stroke-width="3" stroke-linecap="round"></path>
+        <path d="M103 162c28 10 64 11 96 0" fill="none" stroke="#c66c45" stroke-width="7" stroke-linecap="round"></path>
+        <circle cx="151" cy="174" r="7" fill="#e2a445"></circle>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="board-head">
+    <div>
+      <h1>比格钱钱小程序 · 界面精简视觉草稿</h1>
+      <p>主顺序保持不变，本轮只清理用户不需要理解的内部信息、重复提示和多余操作层级。页面内数据和媒体均为视觉示例。</p>
+    </div>
+    <div class="board-note">
+      本轮重点：文案只保留内容含义和必要提醒；媒体单击直接进入唯一查看层；转发内容中的重复媒体只展示一次。
+    </div>
+  </header>
+
+  <main class="board">
+    <article class="screen-card" data-screen="home">
+      <div class="screen-caption">
+        <span class="screen-no">01</span>
+        <div><strong>首页 · 精简版</strong><small>移除固定轮播标签、入口数量和底注中的实现说明</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"><i></i></span></span>
+          </div>
+          <div class="nav-bar">
+            <div class="nav-brand"><span class="brand-dot">钱</span><span>比格钱钱</span></div>
+            <div class="capsule"><i class="circle"></i><i></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="carousel">
+                <div class="media-art art-1"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div>
+                <div class="carousel-bottom">
+                  <div>
+                    <div class="carousel-title">奶凶守门员</div>
+                  </div>
+                  <div class="dots"><i class="active"></i><i></i><i></i><i></i><i></i></div>
+                </div>
+              </div>
+
+              <div class="search-entry">
+                <svg class="icon"><use href="#i-search"></use></svg>
+                <span class="search-entry-text">搜索微博、外号或名场面</span>
+                <span class="enter-arrow">→</span>
+              </div>
+
+              <div class="section-head">
+                <h2>逛逛分类</h2>
+              </div>
+
+              <div class="category-grid">
+                <div class="category-card c1">
+                  <div class="category-title">N宗罪</div>
+                  <div class="category-desc">钱钱真实做过的事，不是粉丝编的故事。</div>
+                </div>
+                <div class="category-card c2">
+                  <div class="category-title">粉丝二创</div>
+                  <div class="category-desc">粉丝想象出来的故事，不是真事。</div>
+                </div>
+                <div class="category-card c3">
+                  <div class="category-title">钱村花名</div>
+                  <div class="category-desc">大家给钱钱起的外号和称呼。</div>
+                </div>
+                <div class="category-card c4">
+                  <div class="category-title">萌钱互动</div>
+                  <div class="category-desc">钱钱和比格犬受害者联盟的互动与网友讨论。</div>
+                </div>
+              </div>
+
+              <div class="mini-disclaimer">内容来自公开微博，版权归原作者所有。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="categories">
+      <div class="screen-caption">
+        <span class="screen-no">02</span>
+        <div><strong>分类入口</strong><small>直接展示分类，不解释入口数量或浏览方式</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"><i></i></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">分类</span>
+            <div class="capsule"><i class="circle"></i><i></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content" style="padding-top:16px">
+              <div class="category-grid">
+                <div class="category-card c1">
+                  <div class="category-title">N宗罪</div>
+                  <div class="category-desc">钱钱真实做过的事，不是粉丝编的故事。</div>
+                </div>
+                <div class="category-card c2">
+                  <div class="category-title">粉丝二创</div>
+                  <div class="category-desc">粉丝想象出来的故事，不是真事。</div>
+                </div>
+                <div class="category-card c3">
+                  <div class="category-title">钱村花名</div>
+                  <div class="category-desc">大家给钱钱起的外号和称呼。</div>
+                </div>
+                <div class="category-card c4">
+                  <div class="category-title">萌钱互动</div>
+                  <div class="category-desc">钱钱和比格犬受害者联盟的互动与网友讨论。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="search-focus">
+      <div class="screen-caption">
+        <span class="screen-no">03</span>
+        <div><strong>搜索 · 点击后</strong><small>输入框直接聚焦，回车后进入独立结果页</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"><i></i></span></span>
+          </div>
+          <div class="nav-bar">
+            <div class="nav-brand"><span class="brand-dot">钱</span><span>比格钱钱</span></div>
+            <div class="capsule"><i class="circle"></i><i></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="focus-stage">
+              <div class="focus-home-ghost">
+                <div class="carousel" style="height:175px">
+                  <div class="media-art art-2"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div>
+                </div>
+                <div class="search-entry"><svg class="icon"><use href="#i-search"></use></svg><span class="search-entry-text">搜索微博、外号或名场面</span></div>
+                <div class="category-grid" style="margin-top:16px">
+                  <div class="category-card"><div class="category-title">N宗罪</div><div class="category-desc">钱钱犯过的那些事</div></div>
+                  <div class="category-card"><div class="category-title">钱村花名</div><div class="category-desc">大家怎么叫钱钱</div></div>
+                </div>
+              </div>
+              <div class="search-overlay">
+                <div class="search-input-row">
+                  <div class="search-input-focused">
+                    <svg class="icon" style="color:var(--brand)"><use href="#i-search"></use></svg>
+                    <span class="search-placeholder">搜索微博、外号或名场面</span>
+                    <span class="caret"></span>
+                  </div>
+                  <span class="cancel">取消</span>
+                </div>
+                <div class="suggestion-label">试试这些词</div>
+                <div class="suggestions">
+                  <span class="suggestion">纸尿裤</span>
+                  <span class="suggestion">翻垃圾</span>
+                  <span class="suggestion">胖爪爪</span>
+                  <span class="suggestion">村长</span>
+                </div>
+                <div class="search-tip">
+                  全站搜索会查找所有已收录微博。<br>
+                  进入某个分类后，搜索范围会自动缩小到当前分类。
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="keyboard">
+            <div class="key-row">
+              <span class="key">Q</span><span class="key">W</span><span class="key">E</span><span class="key">R</span><span class="key">T</span><span class="key">Y</span><span class="key">U</span><span class="key">I</span><span class="key">O</span><span class="key">P</span>
+            </div>
+            <div class="key-row">
+              <span class="key">A</span><span class="key">S</span><span class="key">D</span><span class="key">F</span><span class="key">G</span><span class="key">H</span><span class="key">J</span><span class="key">K</span><span class="key">L</span>
+            </div>
+            <div class="key-row">
+              <span class="key wide">123</span><span class="key">Z</span><span class="key">X</span><span class="key">C</span><span class="key">V</span><span class="key">B</span><span class="key">N</span><span class="key">M</span><span class="key wide">⌫</span>
+            </div>
+            <div class="key-row">
+              <span class="key wide">中/英</span><span class="key space">空格</span><span class="key action">搜索</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="search-results">
+      <div class="screen-caption">
+        <span class="screen-no">04</span>
+        <div><strong>搜索 · 结果列表</strong><small>默认相关度；全站范围，也能找到未分类微博</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"><i></i></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">搜索</span>
+            <div class="capsule"><i class="circle"></i><i></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="result-searchbar">
+                <div class="result-query">
+                  <svg class="icon" style="width:15px;height:15px;color:var(--brand)"><use href="#i-search"></use></svg>
+                  <span>搜索</span><strong>垃圾桶</strong>
+                </div>
+                <span class="cancel">取消</span>
+              </div>
+              <div class="result-meta">
+                <span>全站 · 找到 26 条</span>
+                <span>范围：全部已收录微博</span>
+              </div>
+              <div class="sort-row">
+                <span class="sort-chip active">相关度</span>
+                <span class="sort-chip">热门</span>
+                <span class="sort-chip">最新</span>
+                <span class="sort-chip">最早</span>
+              </div>
+
+              <div class="post-card">
+                <div class="post-meta"><span>2026-12-08</span></div>
+                <div class="post-text">今天在垃圾桶旁边守株待兔，结果被当场抓包。解释一下，我只是想帮家里做垃圾分类。</div>
+                <div class="media-grid">
+                  <div class="media-tile"><div class="media-art art-4"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                  <div class="media-tile video-tile">
+                    <div class="media-art art-3"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div>
+                    <span class="play-badge"><svg class="icon"><use href="#i-play"></use></svg></span>
+                    <span class="video-pill">00:18</span>
+                  </div>
+                  <div class="media-tile"><div class="media-art art-2"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                </div>
+                <div class="post-counts"><span>赞 1,208 · 转 56 · 评 94</span></div>
+              </div>
+
+              <div class="post-card">
+                <div class="post-meta"><span>2026-11-29</span></div>
+                <div class="post-text">没有进垃圾桶，只是站在旁边监督检查它有没有被装得太满。</div>
+                <div class="media-grid two">
+                  <div class="media-tile"><div class="media-art art-1"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                  <div class="media-tile"><div class="media-art art-5"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                </div>
+                <div class="post-counts"><span>赞 532 · 转 18 · 评 41</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="category-n">
+      <div class="screen-caption">
+        <span class="screen-no">05</span>
+        <div><strong>分类 · N宗罪</strong><small>只保留分类含义；不对用户解释层级、数量或下一步</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"><i></i></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">N宗罪</span>
+            <div class="capsule"><i class="circle"></i><i></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="hero-card">
+                <h2>N宗罪</h2>
+                <p>钱钱真实做过的事，不是粉丝编的故事。</p>
+              </div>
+              <div class="scope-search">
+                <svg class="icon" style="width:16px;height:16px"><use href="#i-search"></use></svg>
+                <span>在 N宗罪 内搜索</span>
+              </div>
+              <div class="subcategory-grid">
+                <div class="subcategory-card">
+                  <h3>吃屎</h3>
+                  <p>吃过粪便，不包括“狗吃屎”这类骂人话。</p>
+                </div>
+                <div class="subcategory-card">
+                  <h3>偷吃</h3>
+                  <p>偷吃零食、饭菜等，和翻垃圾分开。</p>
+                </div>
+                <div class="subcategory-card">
+                  <h3>胖瘦二象性</h3>
+                  <p>钱钱胖瘦变化引发的讨论。</p>
+                </div>
+                <div class="subcategory-card">
+                  <h3>收礼</h3>
+                  <p>网友寄给钱钱家的礼物。</p>
+                </div>
+                <div class="subcategory-card">
+                  <h3>翻垃圾</h3>
+                  <p>翻找或捡食垃圾桶、地面上的食物。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="category-name">
+      <div class="screen-caption">
+        <span class="screen-no">06</span>
+        <div><strong>分类 · 钱村花名</strong><small>用日常说法解释每个称呼，不展示分类数量或交叉归属</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"><i></i></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">钱村花名</span>
+            <div class="capsule"><i class="circle"></i><i></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="hero-card">
+                <h2>钱村花名</h2>
+                <p>大家给钱钱起的外号和称呼。</p>
+              </div>
+              <div class="scope-search">
+                <svg class="icon" style="width:16px;height:16px"><use href="#i-search"></use></svg>
+                <span>在 钱村花名 内搜索</span>
+              </div>
+              <div class="subcategory-grid">
+                <div class="subcategory-card">
+                  <h3>村长</h3>
+                  <p>大家把钱钱想成钱田村的村长。</p>
+                </div>
+                <div class="subcategory-card">
+                  <h3>老猪</h3>
+                  <p>粉丝对钱钱的亲昵称呼。</p>
+                </div>
+                <div class="subcategory-card">
+                  <h3>胖媳妇</h3>
+                  <p>调侃钱钱圆润的称呼。</p>
+                </div>
+                <div class="subcategory-card">
+                  <h3>花猪</h3>
+                  <p>带观众视角的爱称。</p>
+                </div>
+                <div class="subcategory-card">
+                  <h3>钱妃</h3>
+                  <p>宫斗故事里的称呼。</p>
+                </div>
+                <div class="subcategory-card">
+                  <h3>公公</h3>
+                  <p>互动评论里的戏称。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="interaction">
+      <div class="screen-caption">
+        <span class="screen-no">07</span>
+        <div><strong>分类 · 萌钱互动</strong><small>列表直接展示微博；关系标签只作内容提示</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"><i></i></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">萌钱互动</span>
+            <div class="capsule"><i class="circle"></i><i></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="hero-card">
+                <h2>萌钱互动</h2>
+                <p>钱钱和比格犬受害者联盟的互动与网友讨论。</p>
+              </div>
+              <div class="scope-search">
+                <svg class="icon" style="width:16px;height:16px"><use href="#i-search"></use></svg>
+                <span>在 萌钱互动 内搜索</span>
+              </div>
+              <div class="sort-row">
+                <span class="sort-chip active">热门</span>
+                <span class="sort-chip">最新</span>
+                <span class="sort-chip">最早</span>
+              </div>
+
+              <div class="post-card">
+                <div class="post-meta"><span>2026-12-02</span></div>
+                <div class="post-badges"><span class="tiny-badge cp">萌钱CP</span><span class="tiny-badge">互动</span></div>
+                <div class="post-text">比害盟又在评论区官宣，钱钱只负责坐在旁边监督气氛。</div>
+                <div class="media-grid">
+                  <div class="media-tile"><div class="media-art art-2"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                  <div class="media-tile"><div class="media-art art-6"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                  <div class="media-tile video-tile">
+                    <div class="media-art art-3"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div>
+                    <span class="play-badge"><svg class="icon"><use href="#i-play"></use></svg></span>
+                    <span class="video-pill">00:12</span>
+                  </div>
+                </div>
+                <div class="post-counts"><span>赞 876 · 转 44 · 评 122</span></div>
+              </div>
+
+              <div class="post-card">
+                <div class="post-meta"><span>2026-11-21</span></div>
+                <div class="post-badges"><span class="tiny-badge">普通互动</span></div>
+                <div class="post-text">今天双方没有官宣，只有一段隔空互cue。</div>
+                <div class="post-counts"><span>赞 391 · 转 15 · 评 37</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="media-list">
+      <div class="screen-caption">
+        <span class="screen-no">08</span>
+        <div><strong>分类列表 · 翻垃圾</strong><small>数量只在结果区出现一次；卡片不重复作者和“查看详情”</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"><i></i></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">翻垃圾</span>
+            <div class="capsule"><i class="circle"></i><i></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="hero-card">
+                <h2>翻垃圾</h2>
+                <p>翻找或捡食垃圾桶、地面上的食物；只拍到垃圾桶不算。</p>
+              </div>
+              <div class="scope-search">
+                <svg class="icon" style="width:16px;height:16px"><use href="#i-search"></use></svg>
+                <span>在 翻垃圾 内搜索</span>
+              </div>
+              <div class="list-toolbar">
+                <span class="result-count">共 10 条</span>
+                <div class="sort-row">
+                  <span class="sort-chip active">热门</span>
+                  <span class="sort-chip">最新</span>
+                  <span class="sort-chip">最早</span>
+                </div>
+              </div>
+
+              <div class="post-card">
+                <div class="post-meta"><span>2026-12-09</span></div>
+                <div class="post-text">今天这袋垃圾并不是我的玩具，我只是正在进行例行检查。</div>
+                <div class="media-grid">
+                  <div class="media-tile"><div class="media-art art-3"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                  <div class="media-tile"><div class="media-art art-1"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                  <div class="media-tile video-tile">
+                    <div class="media-art art-5"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div>
+                    <span class="play-badge"><svg class="icon"><use href="#i-play"></use></svg></span>
+                    <span class="video-pill">00:18</span>
+                  </div>
+                </div>
+                <div class="post-counts"><span>赞 1,208 · 转 56 · 评 94</span></div>
+              </div>
+
+              <div class="post-card">
+                <div class="post-meta"><span>2026-11-27</span></div>
+                <div class="post-text">从客厅一路巡逻到厨房，发现一个可疑的纸袋，刚把头探进去就被喊停。<span class="expand-link"> 展开全文</span></div>
+                <div class="media-grid two">
+                  <div class="media-tile"><div class="media-art art-4"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                  <div class="media-tile"><div class="media-art art-2"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                </div>
+                <div class="post-counts"><span>赞 442 · 转 17 · 评 33</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="viewer">
+      <div class="screen-caption">
+        <span class="screen-no">09</span>
+        <div><strong>媒体查看 · 图片态</strong><small>点击图片直接进入；再点图片返回，左右滑动切换</small></div>
+      </div>
+      <div class="phone viewer-phone">
+        <div class="phone-screen viewer-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"><i></i></span></span>
+          </div>
+          <div class="viewer-top">
+            <span class="viewer-close"><svg class="icon"><use href="#i-close"></use></svg></span>
+            <span class="viewer-count">2 / 4 · 图片</span>
+            <span style="width:34px"></span>
+          </div>
+          <div class="viewer-stage viewer-image-stage">
+            <div class="viewer-media">
+              <div class="media-art art-2"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div>
+              <div class="viewer-shade"></div>
+              <div class="viewer-story">
+                <div class="viewer-story-title">例行检查厨房纸袋</div>
+                <div class="viewer-story-sub">2026-12-09</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="viewer-video">
+      <div class="screen-caption">
+        <span class="screen-no">10</span>
+        <div><strong>媒体查看 · 视频态</strong><small>视频保留播放控制；转发内容中的同一个视频只出现一次</small></div>
+      </div>
+      <div class="phone viewer-phone">
+        <div class="phone-screen viewer-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"><i></i></span></span>
+          </div>
+          <div class="viewer-top">
+            <span class="viewer-close"><svg class="icon"><use href="#i-close"></use></svg></span>
+            <span class="viewer-count">1 / 1 · 视频</span>
+            <span style="width:34px"></span>
+          </div>
+          <div class="viewer-stage viewer-video-stage">
+            <div class="viewer-media">
+              <div class="media-art art-5"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div>
+              <div class="viewer-shade"></div>
+              <span class="viewer-play"><svg class="icon"><use href="#i-play"></use></svg></span>
+              <div class="viewer-story">
+                <div class="viewer-story-title">《出湘西记》</div>
+                <div class="viewer-story-sub">转发自比格犬受害者联盟</div>
+              </div>
+            </div>
+          </div>
+          <div class="viewer-controls">
+            <div class="viewer-progress"><i></i></div>
+            <div class="viewer-meta-row"><span>00:07 / 00:18</span></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="detail">
+      <div class="screen-caption">
+        <span class="screen-no">11</span>
+        <div><strong>微博详情 · 全文展开</strong><small>列表只放摘要；完整正文和全部媒体在详情中展开</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"><i></i></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">微博详情</span>
+            <div class="capsule"><i class="circle"></i><i></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="detail-meta">
+                <span>2026-12-09 18:24</span>
+                <span>赞 1,208 · 转 56 · 评 94</span>
+              </div>
+              <div class="detail-text">
+                <p>今天这袋垃圾并不是我的玩具，我只是正在进行例行检查。</p>
+                <p>先从客厅一路巡逻到厨房，确认垃圾桶的摆放位置没有变化。然后发现一个可疑的纸袋，刚把头探进去就被喊停。</p>
+                <p>最后声明：我没有翻垃圾，我只是对家里的垃圾分类工作比较关心。至于袋子里的东西，那是另外一回事。</p>
+                <span class="collapse-link">收起全文 ↑</span>
+              </div>
+              <div class="detail-media">
+                <div class="media-grid">
+                  <div class="media-tile"><div class="media-art art-3"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                  <div class="media-tile"><div class="media-art art-1"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div></div>
+                  <div class="media-tile video-tile">
+                    <div class="media-art art-5"><svg viewBox="0 0 320 220"><use href="#beagle-art"></use></svg></div>
+                    <span class="play-badge"><svg class="icon"><use href="#i-play"></use></svg></span>
+                    <span class="video-pill">00:18</span>
+                  </div>
+                </div>
+              </div>
+              <div class="relation-box">
+                <div class="relation-title">这条微博同时属于</div>
+                <div class="relation-chips">
+                  <span class="relation-chip">N宗罪 · 翻垃圾</span>
+                  <span class="relation-chip">钱村花名 · 村长</span>
+                  <span class="relation-chip">粉丝二创 · 村长</span>
+                </div>
+              </div>
+              <div class="primary-button">复制微博原文链接</div>
+              <div class="mini-disclaimer">内容来自公开微博，版权归原作者所有。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      const target = new URLSearchParams(window.location.search).get("screen");
+      if (!target) return;
+      document.body.classList.add("single");
+      const card = document.querySelector('[data-screen="' + target + '"]');
+      if (card) card.classList.add("is-active");
+    })();
+  </script>
+</body>
+</html>

@@ -13,15 +13,12 @@ Page({
   data: {
     categoryId: "",
     title: "分类",
-    parentName: "",
     description: "",
     isGroup: false,
     children: [],
     query: "",
     activeQuery: "",
     searchPlaceholder: "在本分类内搜索",
-    summaryText: "",
-    allCount: 0,
     loading: true,
     loadingMore: false,
     error: "",
@@ -63,13 +60,11 @@ Page({
       const title = String(node.name || "分类");
       this.setData({
         title,
-        parentName: found.parent ? found.parent.name : "",
         description: node.description || "",
         isGroup,
         children,
         query: "",
         activeQuery: "",
-        allCount: Number(node.count || 0),
         searchPlaceholder: "在" + title + "内搜索",
         sort: "hot",
         sorts: LIST_SORTS,
@@ -77,9 +72,6 @@ Page({
         total: 0,
         page: 1,
         hasMore: false,
-        summaryText: isGroup
-          ? children.length + " 个下级条目 · 共 " + Number(node.count || 0) + " 条"
-          : "收录 " + Number(node.count || 0) + " 条"
       });
       wx.setNavigationBarTitle({ title });
       if (!isGroup) await this.loadPosts(1, false);
@@ -136,11 +128,6 @@ Page({
         total: 0,
         page: 1,
         hasMore: false,
-        summaryText:
-          this.data.children.length +
-          " 个下级条目 · 共 " +
-          this.data.allCount +
-          " 条",
         loading: false,
         loadingMore: false
       });
@@ -193,8 +180,7 @@ Page({
         total: Number(data.total || 0),
         page: Number(data.page || page),
         hasMore: Boolean(data.has_more),
-        sorts: nextSorts,
-        summaryText: "共 " + Number(data.total || 0) + " 条"
+        sorts: nextSorts
       });
     } catch (error) {
       if (seq !== this._requestSeq) return;

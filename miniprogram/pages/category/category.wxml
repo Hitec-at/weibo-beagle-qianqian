@@ -2,10 +2,8 @@
   <view wx:if="{{error}}" class="error">{{error}}</view>
 
   <view class="category-hero">
-    <view class="eyebrow">{{parentName ? parentName + ' / 二级条目' : '一级分类'}}</view>
     <view class="category-title">{{title}}</view>
     <view class="category-description">{{description}}</view>
-    <view class="category-summary">{{summaryText}}</view>
   </view>
 
   <view class="scope-search">
@@ -25,10 +23,6 @@
   </view>
 
   <view wx:if="{{isGroup && !activeQuery}}" class="children-section">
-    <view class="section-head">
-      <text class="section-title">下级条目</text>
-      <text class="section-meta">点进去继续查找</text>
-    </view>
     <view class="children-grid">
       <view
         wx:for="{{children}}"
@@ -37,10 +31,8 @@
         data-id="{{item.id}}"
         bindtap="openChild"
       >
-        <text class="child-mark">{{item.mark}}</text>
         <view class="child-name">{{item.name}}</view>
-        <view class="child-description">{{item.description}}</view>
-        <view class="child-count">收录 {{item.count}} 条</view>
+        <view wx:if="{{item.description}}" class="child-description">{{item.description}}</view>
       </view>
     </view>
   </view>

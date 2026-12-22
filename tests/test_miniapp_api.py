@@ -222,6 +222,7 @@ class MiniAppApiTest(unittest.TestCase):
 
         self.assertEqual(result["api_version"], "v1")
         self.assertEqual(result["default_sort"], "hot")
+        self.assertEqual(result["notice"], "内容来自公开微博，版权归原作者所有。")
         self.assertEqual(result["time_range"]["min_text"], "2026-11-15 08:00")
         self.assertEqual(result["time_range"]["max_text"], "2026-11-18 10:00")
         counts = {item["key"]: item["count"] for item in result["feeds"]}
@@ -233,6 +234,15 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertEqual(
             category_names,
             ["N宗罪", "粉丝二创", "钱村花名", "萌钱互动"],
+        )
+        self.assertEqual(
+            [item["description"] for item in result["categories"]],
+            [
+                "钱钱真实做过的事，不是粉丝编的故事。",
+                "粉丝想象出来的故事，不是真事。",
+                "大家给钱钱起的外号和称呼。",
+                "钱钱和比格犬受害者联盟的互动与网友讨论。",
+            ],
         )
         category_counts = {
             item["id"]: item["count"] for item in result["categories"]
@@ -249,6 +259,16 @@ class MiniAppApiTest(unittest.TestCase):
             [item["name"] for item in qiancun["children"]],
             ["村长", "杨钱钱", "老猪", "花猪", "公公"],
         )
+        self.assertEqual(
+            [item["description"] for item in qiancun["children"]],
+            [
+                "大家把钱钱想成钱田村的村长。",
+                "把钱钱和小杨的名字合在一起叫。",
+                "粉丝对钱钱的亲昵称呼。",
+                "带观众视角的爱称。",
+                "互动评论里的戏称。",
+            ],
+        )
         alias_counts = {
             item["alias_key"]: item["count"] for item in qiancun["children"]
         }
@@ -257,6 +277,17 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertEqual(alias_counts["yang-qianqian"], 0)
         self.assertNotIn("pang-xifu", alias_counts)
         self.assertNotIn("qian-fei", alias_counts)
+        behavior = next(
+            item for item in result["categories"] if item["id"] == "memes"
+        )
+        self.assertEqual(
+            behavior["children"][0]["description"],
+            "吃过粪便，不包括“狗吃屎”这类骂人话。",
+        )
+        self.assertNotEqual(
+            behavior["children"][0]["description"],
+            "钱钱食用粪便的行为条目",
+        )
 
     def test_categories_endpoint_returns_the_same_four_groups(self) -> None:
         result = miniapp_api.categories()["data"]
@@ -689,6 +720,106 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertEqual([item["origin"] for item in media], ["source", "source"])
         self.assertEqual([item["source"] for item in media], [1, 1])
         self.assertEqual(media[0]["video_index"], 0)
+
+    def test_ordered_media_keeps_one_copy_of_a_forwarded_video(self) -> None:
+        page_info = {
+            "type": "11",
+            "media_info": {
+                "media_id": "4731681987559471",
+                "h5_url": "https://h5.video.weibo.com/tv/show/1034:4731681987559471",
+                "stream_url": "https://f.video.weibocdn.com/forward.mp4?Expires=1",
+            },
+        }
+        raw = {
+            "page_info": page_info,
+            "retweeted_status": {"page_info": page_info},
+        }
+
+        media = miniapp_api._ordered_media(
+            {
+                "id": "5355727770092328",
+                "raw_json": json.dumps(raw, ensure_ascii=False),
+                "pics_json": "[]",
+            }
+        )
+
+        self.assertEqual(len(media), 1)
+        self.assertEqual(media[0]["type"], "video")
+        self.assertEqual(media[0]["origin"], "source")
+        self.assertEqual(media[0]["source"], 1)
+        self.assertEqual(media[0]["video_index"], 0)
+        self.assertEqual(media[0]["key"], "source-video-0")
+        self.assertNotIn("_identity", media[0])
+
+    def test_ordered_media_keeps_distinct_self_and_source_videos(self) -> None:
+        def page_info(media_id: str, filename: str) -> dict:
+            return {
+                "type": "11",
+                "media_info": {
+                    "media_id": media_id,
+                    "h5_url": f"https://h5.video.weibo.com/tv/show/1034:{media_id}",
+                    "stream_url": f"https://f.video.weibocdn.com/{filename}.mp4?Expires=1",
+                },
+            }
+
+        raw = {
+            "page_info": page_info("1111111111111111", "self"),
+            "retweeted_status": {
+                "page_info": page_info("2222222222222222", "source")
+            },
+        }
+
+        media = miniapp_api._ordered_media(
+            {
+                "id": "106",
+                "raw_json": json.dumps(raw, ensure_ascii=False),
+                "pics_json": "[]",
+            }
+        )
+
+        self.assertEqual(
+            [(item["origin"], item["source"], item["video_index"]) for item in media],
+            [("self", 0, 0), ("source", 1, 0)],
+        )
+        self.assertEqual(
+            [item["key"] for item in media],
+            ["self-video-0", "source-video-0"],
+        )
+
+    def test_ordered_media_deduplicates_a_forwarded_image_by_cdn_file(self) -> None:
+        def pic_item(prefix: str) -> dict:
+            return {
+                "type": "pic",
+                "data": {
+                    "bmiddle": {
+                        "url": f"https://wx1.sinaimg.cn/{prefix}/same-image.jpg"
+                    },
+                    "large": {
+                        "url": f"https://wx1.sinaimg.cn/{prefix}/same-image.jpg"
+                    },
+                },
+            }
+
+        raw = {
+            "mix_media_info": {"items": [pic_item("orj960")]},
+            "retweeted_status": {
+                "mix_media_info": {"items": [pic_item("large")]}
+            },
+        }
+
+        media = miniapp_api._ordered_media(
+            {
+                "id": "107",
+                "raw_json": json.dumps(raw, ensure_ascii=False),
+                "pics_json": "[]",
+            }
+        )
+
+        self.assertEqual(len(media), 1)
+        self.assertEqual(media[0]["type"], "image")
+        self.assertEqual(media[0]["origin"], "source")
+        self.assertEqual(media[0]["source"], 1)
+        self.assertEqual(media[0]["key"], "source-image-0")
 
     def test_video_endpoint_selects_the_requested_mix_video(self) -> None:
         raw = {

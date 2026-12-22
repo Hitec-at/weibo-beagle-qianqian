@@ -14,7 +14,6 @@
         indicator-dots="{{carousel.length > 1}}"
         indicator-color="rgba(255,255,255,0.55)"
         indicator-active-color="#ffffff"
-        bindchange="onCarouselChange"
       >
         <swiper-item wx:for="{{carousel}}" wx:key="id">
           <view
@@ -22,12 +21,14 @@
             data-id="{{item.id}}"
             bindtap="openDetail"
           >
+            <image
+              wx:if="{{item.placeholder && item.placeholder !== item.image}}"
+              class="featured-placeholder"
+              mode="aspectFill"
+              src="{{item.placeholder}}"
+            />
             <image class="featured-image" mode="aspectFill" src="{{item.image}}" />
             <view class="featured-shade"></view>
-            <view class="featured-top">
-              <text class="featured-tag">经典图 · 原微博</text>
-              <text class="featured-count">{{currentCarousel + 1}} / {{carousel.length}}</text>
-            </view>
             <view class="featured-caption">{{item.caption}}</view>
           </view>
         </swiper-item>
@@ -64,7 +65,6 @@
 
     <view class="section-head">
       <text class="section-heading">逛逛分类</text>
-      <text class="section-meta">四个入口</text>
     </view>
 
     <view wx:if="{{categories.length}}" class="category-grid">
@@ -75,17 +75,12 @@
         data-id="{{item.id}}"
         bindtap="openCategory"
       >
-        <text class="category-mark">{{item.mark}}</text>
         <view class="category-name">{{item.name}}</view>
-        <view class="category-desc">{{item.description}}</view>
-        <view class="category-count">收录 {{item.count}} 条</view>
+        <view wx:if="{{item.description}}" class="category-desc">{{item.description}}</view>
       </view>
     </view>
     <view wx:else class="empty">暂无分类入口</view>
 
-    <view class="home-footer">
-      <view class="range-line">当前收录范围：{{rangeText}}</view>
-      <view class="footer-note">{{notice}}</view>
-    </view>
+    <view class="home-footer">{{notice}}</view>
   </block>
 </view>

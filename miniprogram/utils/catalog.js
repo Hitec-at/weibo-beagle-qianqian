@@ -31,7 +31,6 @@ function normaliseCategory(node) {
   const name = String((node && node.name) || "");
   return Object.assign({}, node, {
     name,
-    mark: name ? name.slice(0, 1) : "",
     children: visibleItems(node && node.children).map(normaliseChild)
   });
 }
@@ -39,8 +38,7 @@ function normaliseCategory(node) {
 function normaliseChild(node) {
   const name = String((node && node.name) || "");
   return Object.assign({}, node, {
-    name,
-    mark: name ? name.slice(0, 1) : ""
+    name
   });
 }
 
@@ -137,12 +135,13 @@ function selectFeaturedImages(posts, limit) {
     const pics = Array.isArray(post.pics) ? post.pics : [];
     if (!pics.length) return;
     const first = pics[0] || {};
-    const image = first.thumb || first.url || "";
+    const image = first.url || first.thumb || "";
     if (!image) return;
     seen[post.id] = true;
     result.push({
       id: String(post.id),
       image,
+      placeholder: first.thumb || image,
       caption: featuredCaption(post.text),
       timeText: String(post.time_text || ""),
       likes: Number((post.counts && post.counts.likes) || 0)

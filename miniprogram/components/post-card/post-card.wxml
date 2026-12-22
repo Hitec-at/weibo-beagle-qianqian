@@ -1,7 +1,6 @@
 <view class="post-card" bindtap="openDetail">
   <view class="post-card__head">
     <text>{{post.time_text}}</text>
-    <text>{{post.author}}</text>
   </view>
 
   <view class="post-card__text">{{displayText}}</view>
@@ -12,7 +11,6 @@
       media="{{media}}"
       post-id="{{post.id}}"
       original-url="{{post.original_url}}"
-      bind:detail="openDetailFromMedia"
     />
   </view>
 
@@ -25,9 +23,6 @@
   </view>
 
   <view class="post-card__footer">
-    <text>
-      赞 {{post.counts.likes}} · 转 {{post.counts.reposts}} · 评 {{post.counts.comments}}
-    </text>
-    <text class="post-card__detail">查看详情</text>
+    <text>赞 {{post.counts.likes}} · 转 {{post.counts.reposts}} · 评 {{post.counts.comments}}</text>
   </view>
 </view>

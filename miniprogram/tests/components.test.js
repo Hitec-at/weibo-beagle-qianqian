@@ -105,6 +105,19 @@ test("post-card opens the matching detail page from the shared card action", () 
   assert.deepEqual(urls, ["/pages/detail/detail?id=42"]);
 });
 
+test("media-viewer closes directly from an image without a second preview layer", () => {
+  const definition = loadComponent("../components/media-viewer/media-viewer");
+  const context = instance(definition, {
+    media: [{ type: "image", thumb: "a", url: "a-large" }],
+    currentIndex: 0
+  });
+  context.data.items = [{ type: "image", thumb: "a", url: "a-large" }];
+
+  context.close();
+
+  assert.deepEqual(context.events, [{ name: "close", detail: undefined }]);
+});
+
 test("media-viewer pauses the previous video when the user swipes away", () => {
   const definition = loadComponent("../components/media-viewer/media-viewer");
   const context = instance(definition, {

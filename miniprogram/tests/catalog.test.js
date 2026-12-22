@@ -49,7 +49,8 @@ test("visibleCategories keeps backend order and visible entries only", () => {
     items.map(item => item.id),
     ["memes", "mengqian-interactions"]
   );
-  assert.equal(items[0].mark, "N");
+  assert.equal(Object.prototype.hasOwnProperty.call(items[0], "mark"), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(items[0].children[0], "mark"), false);
   assert.deepEqual(items[0].children.map(item => item.id), ["meme:chishi"]);
 });
 
@@ -113,7 +114,13 @@ test("featured images ignore videos, empty images and duplicate posts", () => {
   const result = selectFeaturedImages(
     [
       { id: "1", is_video: true, pics: [{ thumb: "video.jpg" }] },
-      { id: "2", is_video: false, pics: [{ thumb: "a.jpg" }], text: "第一张", counts: { likes: 9 } },
+      {
+        id: "2",
+        is_video: false,
+        pics: [{ thumb: "a-thumb.jpg", url: "a.jpg" }],
+        text: "第一张",
+        counts: { likes: 9 }
+      },
       { id: "2", is_video: false, pics: [{ thumb: "duplicate.jpg" }] },
       { id: "3", is_video: false, pics: [], text: "没有图" },
       { id: "4", is_video: false, pics: [{ url: "b.jpg" }], text: "第二张" }
@@ -123,6 +130,8 @@ test("featured images ignore videos, empty images and duplicate posts", () => {
 
   assert.deepEqual(result.map(item => item.id), ["2", "4"]);
   assert.equal(result[0].image, "a.jpg");
+  assert.equal(result[0].placeholder, "a-thumb.jpg");
   assert.equal(result[0].likes, 9);
   assert.equal(result[1].image, "b.jpg");
+  assert.equal(result[1].placeholder, "b.jpg");
 });

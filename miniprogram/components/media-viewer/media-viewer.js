@@ -24,10 +24,6 @@ Component({
     originalUrl: {
       type: String,
       value: ""
-    },
-    showDetail: {
-      type: Boolean,
-      value: true
     }
   },
 
@@ -170,20 +166,6 @@ Component({
       this.setItemError(index, "视频加载失败，可复制原微博链接查看");
     },
 
-    previewImage(event) {
-      const index = Number(event.currentTarget.dataset.index);
-      const current = this.data.items[index] || {};
-      const urls = this.data.items
-        .filter(item => item.type === "image")
-        .map(item => item.url || item.thumb)
-        .filter(Boolean);
-      if (!urls.length) return;
-      wx.previewImage({
-        current: current.url || current.thumb,
-        urls
-      });
-    },
-
     copyOriginal() {
       if (!this.properties.originalUrl) return;
       wx.setClipboardData({ data: this.properties.originalUrl });
@@ -192,11 +174,6 @@ Component({
     close() {
       this.pauseVideo(this.data.activeIndex);
       this.triggerEvent("close");
-    },
-
-    visitDetail() {
-      this.pauseVideo(this.data.activeIndex);
-      this.triggerEvent("detail");
     }
   }
 });
