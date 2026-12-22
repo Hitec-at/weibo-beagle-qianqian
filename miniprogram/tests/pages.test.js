@@ -27,15 +27,45 @@ const categories = [
     visible: true,
     order: 20,
     count: 2,
-    children: []
+    children: [
+      {
+        id: "meme:pangzhuazhua",
+        name: "胖爪爪",
+        description: "粉丝想象钱钱用胖爪爪做别的事",
+        visible: true,
+        order: 5,
+        count: 1
+      },
+      {
+        id: "qiancun-huaming",
+        kind: "group",
+        name: "钱村花名",
+        description: "粉丝给钱钱的称呼",
+        visible: true,
+        order: 7,
+        count: 1,
+        children: [
+          {
+            id: "alias:cunzhang",
+            kind: "alias",
+            alias_key: "cunzhang",
+            name: "村长",
+            description: "大家把钱钱想成钱田村的村长。",
+            visible: true,
+            order: 1,
+            count: 1
+          }
+        ]
+      }
+    ]
   },
   {
-    id: "qiancun-huaming",
-    name: "钱村花名",
-    description: "粉丝给钱钱的称呼",
+    id: "meme:chongni",
+    name: "比格之家",
+    description: "小杨的溺爱、子女的调皮和钱钱的滑稽互动",
     visible: true,
     order: 30,
-    count: 2,
+    count: 1,
     children: []
   },
   {
@@ -120,7 +150,7 @@ test("homepage loads only the four categories and image-only featured candidates
     assert.deepEqual(loaded.page.data.categories.map(item => item.name), [
       "N宗罪",
       "粉丝二创",
-      "钱村花名",
+      "比格之家",
       "萌钱互动"
     ]);
     assert.deepEqual(loaded.page.data.carousel.map(item => item.id), ["image"]);
@@ -254,6 +284,34 @@ test("category group stays on children until a scoped search is submitted", asyn
     assert.equal(loaded.page.data.activeQuery, "");
     assert.equal(loaded.page.data.posts.length, 0);
     assert.equal(loaded.page.data.summaryText, undefined);
+  } finally {
+    loaded.restore();
+  }
+});
+
+test("nested category group displays its aliases before loading a leaf list", async () => {
+  const requests = [];
+  const app = {
+    getClient() {
+      return {
+        async requestData(path, data) {
+          requests.push({ path, data });
+          if (path === "/categories") return { categories };
+          return { items: [], total: 0, page: 1, has_more: false };
+        }
+      };
+    }
+  };
+  const loaded = loadPage("../pages/category/category", { app });
+  try {
+    await loaded.page.onLoad({ category: "qiancun-huaming" });
+    assert.equal(loaded.page.data.isGroup, true);
+    assert.equal(loaded.page.data.title, "钱村花名");
+    assert.deepEqual(
+      loaded.page.data.children.map(item => item.name),
+      ["村长"]
+    );
+    assert.equal(requests.filter(item => item.path === "/posts").length, 0);
   } finally {
     loaded.restore();
   }

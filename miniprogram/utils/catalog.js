@@ -27,43 +27,36 @@ function visibleItems(items) {
     .sort((left, right) => Number(left.order || 0) - Number(right.order || 0));
 }
 
-function normaliseCategory(node) {
+function normaliseNode(node) {
   const name = String((node && node.name) || "");
-  return Object.assign({}, node, {
+  const normalised = Object.assign({}, node, {
     name,
-    children: visibleItems(node && node.children).map(normaliseChild)
+    children: visibleItems(node && node.children).map(normaliseNode)
   });
-}
-
-function normaliseChild(node) {
-  const name = String((node && node.name) || "");
-  return Object.assign({}, node, {
-    name
-  });
+  return normalised;
 }
 
 function visibleCategories(categories) {
-  return visibleItems(categories).map(normaliseCategory);
+  return visibleItems(categories).map(normaliseNode);
 }
 
 function findCategory(categories, categoryId) {
   const target = String(categoryId || "");
   if (!target) return null;
-  const roots = visibleCategories(categories);
-  for (let rootIndex = 0; rootIndex < roots.length; rootIndex += 1) {
-    const root = roots[rootIndex];
-    if (root.id === target) {
-      return { node: root, parent: null };
-    }
-    const children = root.children || [];
-    for (let childIndex = 0; childIndex < children.length; childIndex += 1) {
-      const child = children[childIndex];
-      if (child.id === target) {
-        return { node: child, parent: root };
+  function visit(nodes, parent) {
+    for (let index = 0; index < nodes.length; index += 1) {
+      const node = nodes[index];
+      if (node.id === target) {
+        return { node, parent };
+      }
+      const nested = visit(node.children || [], node);
+      if (nested) {
+        return nested;
       }
     }
+    return null;
   }
-  return null;
+  return visit(visibleCategories(categories), null);
 }
 
 function hasSort(sorts, value) {

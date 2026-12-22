@@ -157,6 +157,11 @@ class MiniAppApiTest(unittest.TestCase):
             conn.execute(
                 "INSERT INTO post_categories (post_id, category, matched_by) "
                 "VALUES (?, ?, ?)",
+                ("102", "fan_memes", "curated"),
+            )
+            conn.execute(
+                "INSERT INTO post_categories (post_id, category, matched_by) "
+                "VALUES (?, ?, ?)",
                 ("103", "memes", "rule"),
             )
             conn.executemany(
@@ -193,6 +198,20 @@ class MiniAppApiTest(unittest.TestCase):
             conn.execute(
                 "INSERT INTO memes (slug, name, kind, aliases_json, origin, "
                 "explanation, behavior_tags_json, exclude_json, "
+                "search_queries_json, boundary, representative_url) "
+                "VALUES (?, ?, ?, '[]', ?, ?, '[]', '[]', '[]', ?, '')",
+                (
+                    "chongni",
+                    "比格之家",
+                    "fan_fiction",
+                    "粉丝二创",
+                    "小杨、子女与钱钱的家庭互动",
+                    "只表示二创叙事",
+                ),
+            )
+            conn.execute(
+                "INSERT INTO memes (slug, name, kind, aliases_json, origin, "
+                "explanation, behavior_tags_json, exclude_json, "
                 "search_queries_json, boundary, representative_url, sort_order) "
                 "VALUES (?, ?, ?, '[]', ?, ?, '[]', '[]', '[]', ?, '', 2)",
                 (
@@ -208,6 +227,11 @@ class MiniAppApiTest(unittest.TestCase):
                 "INSERT INTO post_memes (post_id, meme_slug, matched_by) "
                 "VALUES (?, ?, ?)",
                 ("101", "pangzhuazhua", "curated"),
+            )
+            conn.execute(
+                "INSERT INTO post_memes (post_id, meme_slug, matched_by) "
+                "VALUES (?, ?, ?)",
+                ("102", "chongni", "curated"),
             )
             conn.execute(
                 "INSERT INTO post_memes (post_id, meme_slug, matched_by) "
@@ -228,20 +252,20 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertEqual(result["time_range"]["max_text"], "2026-11-18 10:00")
         counts = {item["key"]: item["count"] for item in result["feeds"]}
         self.assertEqual(counts["home"], 4)
-        self.assertEqual(counts["fan-memes"], 1)
+        self.assertEqual(counts["fan-memes"], 2)
         self.assertEqual(counts["memes"], 1)
         self.assertEqual(counts["entity-aliases"], 1)
         category_names = [item["name"] for item in result["categories"]]
         self.assertEqual(
             category_names,
-            ["N宗罪", "粉丝二创", "钱村花名", "萌钱互动"],
+            ["N宗罪", "粉丝二创", "比格之家", "萌钱互动"],
         )
         self.assertEqual(
             [item["description"] for item in result["categories"]],
             [
                 "钱钱真实做过的事，不是粉丝编的故事。",
                 "粉丝想象出来的故事，不是真事。",
-                "大家给钱钱起的外号和称呼。",
+                "粉丝想象钱钱和小杨一家共同生活的故事。",
                 "钱钱和比格犬受害者联盟的互动与网友讨论。",
             ],
         )
@@ -249,13 +273,21 @@ class MiniAppApiTest(unittest.TestCase):
             item["id"]: item["count"] for item in result["categories"]
         }
         self.assertEqual(category_counts["memes"], 1)
-        self.assertEqual(category_counts["fan-memes"], 1)
-        self.assertEqual(category_counts["qiancun-huaming"], 1)
+        self.assertEqual(category_counts["fan-memes"], 2)
+        self.assertEqual(category_counts["meme:chongni"], 1)
         self.assertEqual(category_counts["mengqian-interactions"], 1)
 
-        qiancun = next(
-            item for item in result["categories"] if item["id"] == "qiancun-huaming"
+        fan_memes = next(
+            item for item in result["categories"] if item["id"] == "fan-memes"
         )
+        self.assertEqual(
+            [item["name"] for item in fan_memes["children"]],
+            ["胖爪爪", "钱村花名"],
+        )
+        qiancun = next(
+            item for item in fan_memes["children"] if item["id"] == "qiancun-huaming"
+        )
+        self.assertEqual(qiancun["count"], 1)
         self.assertEqual(
             [item["name"] for item in qiancun["children"]],
             ["村长", "杨钱钱", "老猪", "花猪", "公公"],
@@ -278,6 +310,12 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertEqual(alias_counts["yang-qianqian"], 0)
         self.assertNotIn("pang-xifu", alias_counts)
         self.assertNotIn("qian-fei", alias_counts)
+        bijie = next(
+            item for item in result["categories"] if item["id"] == "meme:chongni"
+        )
+        self.assertEqual(bijie["name"], "比格之家")
+        self.assertEqual(bijie["slug"], "chongni")
+        self.assertEqual(bijie["children"], [])
         behavior = next(
             item for item in result["categories"] if item["id"] == "memes"
         )
@@ -295,7 +333,7 @@ class MiniAppApiTest(unittest.TestCase):
 
         self.assertEqual(
             [item["id"] for item in result["categories"]],
-            ["memes", "fan-memes", "qiancun-huaming", "mengqian-interactions"],
+            ["memes", "fan-memes", "meme:chongni", "mengqian-interactions"],
         )
         self.assertTrue(all(item["description"] for item in result["categories"]))
 
@@ -332,7 +370,7 @@ class MiniAppApiTest(unittest.TestCase):
             feed="home", meme="pangzhuazhua", page=1, page_size=20, sort="latest"
         )["data"]
 
-        self.assertEqual([item["id"] for item in category["items"]], ["101"])
+        self.assertEqual([item["id"] for item in category["items"]], ["101", "102"])
         self.assertEqual([item["id"] for item in meme["items"]], ["101"])
 
         aliases = miniapp_api.list_posts(
@@ -346,6 +384,22 @@ class MiniAppApiTest(unittest.TestCase):
             feed="home",
             meme="",
             category="memes",
+            page=1,
+            page_size=20,
+            sort="latest",
+        )["data"]
+        fan_memes = miniapp_api.list_posts(
+            feed="home",
+            meme="",
+            category="fan-memes",
+            page=1,
+            page_size=20,
+            sort="latest",
+        )["data"]
+        bijie = miniapp_api.list_posts(
+            feed="home",
+            meme="",
+            category="meme:chongni",
             page=1,
             page_size=20,
             sort="latest",
@@ -368,6 +422,8 @@ class MiniAppApiTest(unittest.TestCase):
         )["data"]
 
         self.assertEqual([item["id"] for item in nzongzui["items"]], ["103"])
+        self.assertEqual([item["id"] for item in fan_memes["items"]], ["101", "104"])
+        self.assertEqual([item["id"] for item in bijie["items"]], ["102"])
         self.assertEqual([item["id"] for item in alias["items"]], ["104"])
         self.assertEqual([item["id"] for item in interaction["items"]], ["104"])
         self.assertEqual(interaction["items"][0]["badges"][0]["key"], "mengqian_cp")
@@ -946,7 +1002,7 @@ class MiniAppApiTest(unittest.TestCase):
 
         self.assertEqual(result["mode"], "dry-run")
         self.assertEqual(result["counts"]["posts"], 4)
-        self.assertEqual(result["counts"]["post_categories"], 5)
+        self.assertEqual(result["counts"]["post_categories"], 6)
         self.assertEqual(result["counts"]["post_aliases"], 2)
 
     def test_mysql_repository_uses_mysql_placeholders_without_connecting(self) -> None:
