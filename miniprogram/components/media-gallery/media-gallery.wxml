@@ -5,7 +5,7 @@
       wx:key="key"
       class="media-tile"
       data-index="{{index}}"
-      bindtap="openViewer"
+      bindtap="openMedia"
     >
       <image
         wx:if="{{item.thumb || item.poster}}"
@@ -19,15 +19,7 @@
       <view wx:if="{{item.type === 'video'}}" class="media-play">▶</view>
       <view wx:if="{{item.origin === 'source'}}" class="media-origin">原微博</view>
       <view wx:if="{{item.showMore}}" class="media-more">+{{item.hiddenCount}}</view>
+      <view wx:if="{{item.opening}}" class="media-opening">正在打开…</view>
     </view>
   </view>
-
-  <media-viewer
-    wx:if="{{viewerVisible}}"
-    media="{{items}}"
-    current-index="{{viewerIndex}}"
-    post-id="{{postId}}"
-    original-url="{{originalUrl}}"
-    bind:close="closeViewer"
-  />
 </view>

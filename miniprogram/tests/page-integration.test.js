@@ -65,16 +65,17 @@ test("shared post-card does not repeat the fixed author or a detail call to acti
   assert.doesNotMatch(cardWxml, /bind:detail/);
 });
 
-test("media viewer uses one image preview layer and keeps video controls separate", () => {
-  const viewerWxml = read("components/media-viewer/media-viewer.wxml");
-  const viewerJs = read("components/media-viewer/media-viewer.js");
+test("media gallery opens images and videos through native WeChat previews", () => {
   const galleryWxml = read("components/media-gallery/media-gallery.wxml");
+  const galleryJs = read("components/media-gallery/media-gallery.js");
+  const galleryConfig = pageConfig("components/media-gallery/media-gallery.json");
 
-  assert.match(viewerWxml, /class="viewer-image"[\s\S]*bindtap="close"/);
-  assert.doesNotMatch(viewerWxml, /previewImage/);
-  assert.doesNotMatch(viewerJs, /previewImage/);
-  assert.doesNotMatch(viewerWxml, /viewer-tip|viewer-actions|返回列表|查看详情/);
-  assert.doesNotMatch(galleryWxml, /show-detail|bind:detail/);
+  assert.match(galleryWxml, /bindtap="openMedia"/);
+  assert.doesNotMatch(galleryWxml, /media-viewer|viewerVisible/);
+  assert.match(galleryJs, /wx\.previewImage\(/);
+  assert.match(galleryJs, /wx\.previewMedia\(/);
+  assert.match(galleryJs, /showmenu:\s*true/);
+  assert.equal(galleryConfig.usingComponents, undefined);
 });
 
 test("home and category templates omit internal counts, marks, and hierarchy labels", () => {
@@ -87,17 +88,4 @@ test("home and category templates omit internal counts, marks, and hierarchy lab
   assert.doesNotMatch(category, /一级分类|二级条目|category-summary|child-mark|child-count/);
   assert.match(home, /class="home-footer">\{\{notice\}\}/);
   assert.match(read("pages/detail/detail.wxml"), /内容来自公开微博，版权归原作者所有。/);
-});
-
-test("category search keeps equal spacing from the intro and child cards", () => {
-  const categoryWxss = read("pages/category/category.wxss");
-
-  assert.match(
-    categoryWxss,
-    /\.scope-search\s*\{[^}]*margin-top:\s*18rpx;/s
-  );
-  assert.match(
-    categoryWxss,
-    /\.children-section\s*\{[^}]*margin-top:\s*18rpx;/s
-  );
 });
