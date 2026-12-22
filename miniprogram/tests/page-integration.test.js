@@ -88,3 +88,16 @@ test("home and category templates omit internal counts, marks, and hierarchy lab
   assert.match(home, /class="home-footer">\{\{notice\}\}/);
   assert.match(read("pages/detail/detail.wxml"), /内容来自公开微博，版权归原作者所有。/);
 });
+
+test("category search keeps equal spacing from the intro and child cards", () => {
+  const categoryWxss = read("pages/category/category.wxss");
+
+  assert.match(
+    categoryWxss,
+    /\.scope-search\s*\{[^}]*margin-top:\s*18rpx;/s
+  );
+  assert.match(
+    categoryWxss,
+    /\.children-section\s*\{[^}]*margin-top:\s*18rpx;/s
+  );
+});
