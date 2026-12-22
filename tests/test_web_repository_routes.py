@@ -117,6 +117,13 @@ class FakeRepository:
                 "kind": "fan_fiction",
                 "status": "active",
             }
+        if slug == "chongni":
+            return {
+                "slug": "chongni",
+                "name": "比格之家",
+                "kind": "family_interaction",
+                "status": "active",
+            }
         return None
 
     def get_post(self, post_id: str) -> dict | None:
@@ -242,6 +249,16 @@ class WebRepositoryRoutesTest(unittest.TestCase):
             main.post_time_range(),
             {"min_ts": 1_795_000_000, "max_ts": 1_795_000_000},
         )
+
+    def test_bijie_detail_uses_independent_family_section(self) -> None:
+        response = main.meme_detail(
+            request_for("/meme/chongni"), "chongni", page=1
+        )
+
+        self.assertEqual(response.status_code, 200)
+        body = response.body.decode("utf-8")
+        self.assertIn("比格之家", body)
+        self.assertIn('<a href="/">← 比格之家</a>', body)
 
     def test_video_route_loads_post_from_repository(self) -> None:
         class Upstream:

@@ -849,16 +849,20 @@ def meme_index(request: Request):
 
 @app.get("/fan-memes")
 def fan_meme_index(request: Request):
-    rows = get_repository().list_memes(kind="fan_fiction")
+    rows = [
+        row
+        for row in get_repository().list_memes(kind="fan_fiction")
+        if str(row.get("slug") or "") not in config.TOP_LEVEL_MEME_SLUGS
+    ]
     return templates.TemplateResponse(
         request,
         "meme_index.html",
         {
-            "title": "粉丝二创",
+            "title": "钱钱花名册",
             "memes": rows,
-            "section_label": "粉丝二创",
+            "section_label": "钱钱花名册",
             "all_path": "/fan-memes/all",
-            "all_label": "全部二创",
+            "all_label": "全部内容",
         },
     )
 
@@ -909,7 +913,7 @@ def fan_memes_all(request: Request, page: int = 1):
         request,
         "list.html",
         {
-            "title": "全部二创",
+            "title": "钱钱花名册",
             "posts": rows,
             "grid": False,
             "pagination": pagination,
@@ -939,18 +943,21 @@ def meme_detail(request: Request, slug: str, page: int = 1):
         page_size=PAGE_SIZE,
         sort=sort_key,
     )["items"]
+    kind = meme.get("kind")
+    if kind == "fan_fiction":
+        section_label, back_path = "钱钱花名册", "/fan-memes"
+    elif kind == "family_interaction":
+        section_label, back_path = "比格之家", "/"
+    else:
+        section_label, back_path = "N宗罪", "/memes"
     return templates.TemplateResponse(
         request,
         "meme_detail.html",
         {
             "title": meme["name"],
             "meme": meme,
-            "section_label": (
-                "粉丝二创" if meme.get("kind") == "fan_fiction" else "N宗罪"
-            ),
-            "back_path": (
-                "/fan-memes" if meme.get("kind") == "fan_fiction" else "/memes"
-            ),
+            "section_label": section_label,
+            "back_path": back_path,
             "posts": posts,
             "pagination": pagination,
             "sort_control": sort_control_data,

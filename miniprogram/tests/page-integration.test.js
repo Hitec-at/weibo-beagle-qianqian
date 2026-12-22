@@ -83,9 +83,9 @@ test("home and category templates omit internal counts, marks, and hierarchy lab
   const categories = read("pages/categories/categories.wxml");
   const category = read("pages/category/category.wxml");
 
-  assert.doesNotMatch(home, /经典图 · 原微博|featured-count|四个入口|category-mark|category-count|当前收录范围/);
+  assert.doesNotMatch(home, /经典图 · 原微博|featured-count|四个入口|category-mark|category-count/);
   assert.doesNotMatch(categories, /四个入口|categories-intro|category-mark|category-count/);
   assert.doesNotMatch(category, /一级分类|二级条目|category-summary|child-mark|child-count/);
-  assert.match(home, /class="home-footer">\{\{notice\}\}/);
+  assert.match(home, /class="home-footer"[\s\S]*\{\{timeRangeText\}\}[\s\S]*\{\{notice\}\}/);
   assert.match(read("pages/detail/detail.wxml"), /内容来自公开微博，版权归原作者所有。/);
 });

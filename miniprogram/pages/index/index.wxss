@@ -257,3 +257,12 @@
   text-align: center;
   border-top: 1rpx solid #ebe3da;
 }
+
+.home-range {
+  color: #82776d;
+  font-weight: 600;
+}
+
+.home-notice {
+  margin-top: 4rpx;
+}

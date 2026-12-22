@@ -30,7 +30,7 @@ const categories = [
   },
   {
     id: "fan-memes",
-    name: "粉丝二创",
+    name: "钱钱花名册",
     visible: true,
     order: 20,
     count: 2,

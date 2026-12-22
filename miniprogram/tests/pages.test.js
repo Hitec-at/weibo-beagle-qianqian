@@ -5,7 +5,7 @@ const categories = [
   {
     id: "memes",
     name: "N宗罪",
-    description: "钱钱干过的坏事",
+    description: "钱钱犯下的坏事，包括但不限于吃屎、翻垃圾。",
     visible: true,
     order: 10,
     count: 8,
@@ -13,7 +13,7 @@ const categories = [
       {
         id: "meme:chishi",
         name: "吃屎",
-        description: "食用粪便或偷有屎的纸尿裤",
+        description: "偷吃屎，连有屎的纸尿裤和鸡屎都不放过。",
         visible: true,
         order: 1,
         count: 3
@@ -22,8 +22,8 @@ const categories = [
   },
   {
     id: "fan-memes",
-    name: "粉丝二创",
-    description: "粉丝虚构故事",
+    name: "钱钱花名册",
+    description: "大家给钱钱起的爱称、外号，还有围绕这些称呼整的活。",
     visible: true,
     order: 20,
     count: 2,
@@ -31,7 +31,7 @@ const categories = [
       {
         id: "meme:pangzhuazhua",
         name: "胖爪爪",
-        description: "粉丝想象钱钱用胖爪爪做别的事",
+        description: "钱钱胖乎乎的爪子，被粉丝写成各种离谱小剧场。",
         visible: true,
         order: 5,
         count: 1
@@ -40,7 +40,7 @@ const categories = [
         id: "qiancun-huaming",
         kind: "group",
         name: "钱村花名",
-        description: "粉丝给钱钱的称呼",
+        description: "大家给钱钱起的各种外号。",
         visible: true,
         order: 7,
         count: 1,
@@ -50,7 +50,7 @@ const categories = [
             kind: "alias",
             alias_key: "cunzhang",
             name: "村长",
-            description: "大家把钱钱想成钱田村的村长。",
+            description: "大家叫钱钱“村长”，钱田村梗的头号称呼。",
             visible: true,
             order: 1,
             count: 1
@@ -62,7 +62,7 @@ const categories = [
   {
     id: "meme:chongni",
     name: "比格之家",
-    description: "小杨的溺爱、子女的调皮和钱钱的滑稽互动",
+    description: "小杨一家的比格式互动",
     visible: true,
     order: 30,
     count: 1,
@@ -71,7 +71,7 @@ const categories = [
   {
     id: "mengqian-interactions",
     name: "萌钱互动",
-    description: "钱钱与互动账号的关系",
+    description: "钱钱和比格犬受害者联盟的互动、关系线和 CP 讨论。",
     visible: true,
     order: 40,
     count: 1,
@@ -130,7 +130,12 @@ test("homepage loads only the four categories and image-only featured candidates
           if (path === "/bootstrap") {
             return {
               categories,
-              time_range: { min_text: "2024-01-01 10:00", max_text: "2026-12-15 10:00" },
+              time_range: {
+                min_text: "2024-01-01 10:00",
+                max_text: "2026-12-15 10:00",
+                min_date: "2024-01-01",
+                max_date: "2026-12-15"
+              },
               notice: "内容来自公开微博，版权归原作者所有。"
             };
           }
@@ -149,14 +154,17 @@ test("homepage loads only the four categories and image-only featured candidates
     await loaded.page.onLoad();
     assert.deepEqual(loaded.page.data.categories.map(item => item.name), [
       "N宗罪",
-      "粉丝二创",
+      "钱钱花名册",
       "比格之家",
       "萌钱互动"
     ]);
     assert.deepEqual(loaded.page.data.carousel.map(item => item.id), ["image"]);
     assert.equal(loaded.page.data.posts, undefined);
     assert.equal(loaded.page.data.notice, "内容来自公开微博，版权归原作者所有。");
-    assert.equal(loaded.page.data.rangeText, undefined);
+    assert.equal(
+      loaded.page.data.timeRangeText,
+      "内容收录：2024年1月1日 至 2026年12月15日"
+    );
     assert.equal(loaded.page.data.currentCarousel, undefined);
     assert.deepEqual(requests[1], {
       path: "/posts",

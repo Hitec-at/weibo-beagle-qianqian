@@ -157,11 +157,6 @@ class MiniAppApiTest(unittest.TestCase):
             conn.execute(
                 "INSERT INTO post_categories (post_id, category, matched_by) "
                 "VALUES (?, ?, ?)",
-                ("102", "fan_memes", "curated"),
-            )
-            conn.execute(
-                "INSERT INTO post_categories (post_id, category, matched_by) "
-                "VALUES (?, ?, ?)",
                 ("103", "memes", "rule"),
             )
             conn.executemany(
@@ -190,7 +185,7 @@ class MiniAppApiTest(unittest.TestCase):
                     "pangzhuazhua",
                     "胖爪爪",
                     "fan_fiction",
-                    "粉丝二创",
+                    "钱钱花名册",
                     "粉丝创作的胖爪爪形象",
                     "只表示二创叙事",
                 ),
@@ -203,10 +198,10 @@ class MiniAppApiTest(unittest.TestCase):
                 (
                     "chongni",
                     "比格之家",
-                    "fan_fiction",
-                    "粉丝二创",
-                    "小杨、子女与钱钱的家庭互动",
-                    "只表示二创叙事",
+                    "family_interaction",
+                    "钱钱花名册",
+                    "小杨一家的日常",
+                    "小杨、儿子、女儿和钱钱的比格式互动",
                 ),
             )
             conn.execute(
@@ -250,23 +245,25 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertEqual(result["notice"], "内容来自公开微博，版权归原作者所有。")
         self.assertEqual(result["time_range"]["min_text"], "2026-11-15 08:00")
         self.assertEqual(result["time_range"]["max_text"], "2026-11-18 10:00")
+        self.assertEqual(result["time_range"]["min_date"], "2026-11-15")
+        self.assertEqual(result["time_range"]["max_date"], "2026-11-18")
         counts = {item["key"]: item["count"] for item in result["feeds"]}
         self.assertEqual(counts["home"], 4)
-        self.assertEqual(counts["fan-memes"], 2)
+        self.assertEqual(counts["fan-memes"], 1)
         self.assertEqual(counts["memes"], 1)
         self.assertEqual(counts["entity-aliases"], 1)
         category_names = [item["name"] for item in result["categories"]]
         self.assertEqual(
             category_names,
-            ["N宗罪", "粉丝二创", "比格之家", "萌钱互动"],
+            ["N宗罪", "钱钱花名册", "比格之家", "萌钱互动"],
         )
         self.assertEqual(
             [item["description"] for item in result["categories"]],
             [
-                "钱钱真实做过的事，不是粉丝编的故事。",
-                "粉丝想象出来的故事，不是真事。",
-                "粉丝想象钱钱和小杨一家共同生活的故事。",
-                "钱钱和比格犬受害者联盟的互动与网友讨论。",
+                "钱钱犯下的坏事，包括但不限于吃屎、翻垃圾。",
+                "大家给钱钱起的爱称、外号，还有围绕这些称呼整的活。",
+                "小杨一家的比格式互动",
+                "钱钱和比格犬受害者联盟的互动、关系线和 CP 讨论。",
             ],
         )
         category_counts = {
@@ -295,11 +292,11 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertEqual(
             [item["description"] for item in qiancun["children"]],
             [
-                "大家把钱钱想成钱田村的村长。",
-                "把钱钱和小杨的名字合在一起叫。",
-                "粉丝对钱钱的亲昵称呼。",
-                "带观众视角的爱称。",
-                "互动评论里的戏称。",
+                "大家叫钱钱“村长”，钱田村梗的头号称呼。",
+                "小杨和钱钱的合体称呼，自带家属感。",
+                "听着像嫌弃，其实是粉丝对钱钱的亲昵称呼。",
+                "形容钱钱三色毛和乡土气质的爱称。",
+                "粉丝在互动评论里给钱钱起的戏称。",
             ],
         )
         alias_counts = {
@@ -321,7 +318,7 @@ class MiniAppApiTest(unittest.TestCase):
         )
         self.assertEqual(
             behavior["children"][0]["description"],
-            "吃过粪便，不包括“狗吃屎”这类骂人话。",
+            "偷吃屎，连有屎的纸尿裤和鸡屎都不放过。",
         )
         self.assertNotEqual(
             behavior["children"][0]["description"],
@@ -337,11 +334,30 @@ class MiniAppApiTest(unittest.TestCase):
         )
         self.assertTrue(all(item["description"] for item in result["categories"]))
 
-    def test_bijie_family_description_matches_the_expanded_family_story(self) -> None:
+    def test_bijie_family_description_matches_real_family_interaction(self) -> None:
         description = PUBLIC_MEME_DESCRIPTIONS["chongni"]
 
-        self.assertEqual(description, "粉丝想象钱钱和小杨一家共同生活的故事。")
-        self.assertNotIn("喂养和撒娇", description)
+        self.assertEqual(description, "小杨一家的比格式互动")
+        self.assertNotIn("粉丝想象", description)
+
+    def test_public_descriptions_do_not_expose_audit_boundaries(self) -> None:
+        def walk(items):
+            for item in items:
+                yield str(item.get("description") or "")
+                yield from walk(item.get("children") or [])
+
+        descriptions = [
+            description
+            for description in walk(
+                miniapp_api.categories()["data"]["categories"]
+            )
+            if description
+        ]
+        descriptions.extend(PUBLIC_MEME_DESCRIPTIONS.values())
+
+        for text in descriptions:
+            for phrase in ("不是", "不包括", "不算", "分开", "虚构", "粉丝想象"):
+                self.assertNotIn(phrase, text)
 
     def test_list_posts_defaults_to_hot_and_returns_safe_summary(self) -> None:
         result = miniapp_api.list_posts(
@@ -370,7 +386,7 @@ class MiniAppApiTest(unittest.TestCase):
             feed="home", meme="pangzhuazhua", page=1, page_size=20, sort="latest"
         )["data"]
 
-        self.assertEqual([item["id"] for item in category["items"]], ["101", "102"])
+        self.assertEqual([item["id"] for item in category["items"]], ["101"])
         self.assertEqual([item["id"] for item in meme["items"]], ["101"])
 
         aliases = miniapp_api.list_posts(
@@ -1002,7 +1018,7 @@ class MiniAppApiTest(unittest.TestCase):
 
         self.assertEqual(result["mode"], "dry-run")
         self.assertEqual(result["counts"]["posts"], 4)
-        self.assertEqual(result["counts"]["post_categories"], 6)
+        self.assertEqual(result["counts"]["post_categories"], 5)
         self.assertEqual(result["counts"]["post_aliases"], 2)
 
     def test_mysql_repository_uses_mysql_placeholders_without_connecting(self) -> None:

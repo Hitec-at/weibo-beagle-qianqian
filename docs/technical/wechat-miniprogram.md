@@ -48,9 +48,10 @@ GitHub main
 接口响应是 `{"ok": true, "data": ...}`。错误由 FastAPI 返回 `detail`。
 
 分类范围使用后端返回的稳定 ID：一级分类为 `memes`、`fan-memes`、
-`meme:chongni`、`mengqian-interactions`；粉丝二创下的钱村花名分组使用
+`meme:chongni`、`mengqian-interactions`；钱钱花名册下的钱村花名分组使用
 `qiancun-huaming`，单个称呼为 `alias:<key>`，其他二级条目为 `meme:<slug>`。
-粉丝二创范围包含剩余粉丝虚构条目和钱村花名，排除已提级的比格之家。搜索第一版
+钱钱花名册范围包含剩余粉丝虚构条目和钱村花名，排除已提级为现实家庭主题的
+比格之家。`chongni` 的内部类型为 `family_interaction`。搜索第一版
 只匹配微博正文，不搜索评论。单独搜索“村”时按“钱村”检索，不改“村长”这个称呼。
 
 列表和详情中的 `media` 是统一媒体数组，按原微博顺序混合图片与视频。图片项包含
