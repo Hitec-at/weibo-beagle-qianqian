@@ -78,11 +78,11 @@ INTERACT_KEYWORDS = [
     "比害盟",
 ]
 
-# ---- 钱村花名（只用于正文索引，不单独触发 N宗罪）----
-# 已从小程序“钱钱花名册”子目录提为独立一级入口的条目。
+# ---- 花名册（历史称“钱村花名”，只用于正文索引，不单独触发 N宗罪）----
+# 已从小程序“i钱创作”子目录提为独立一级入口的条目。
 TOP_LEVEL_MEME_SLUGS = frozenset({"chongni"})
 
-# key 是对外稳定的称呼标识；name/description 是“钱村花名”页面文案。
+# key 是对外稳定的称呼标识；name/description 是“花名册”页面文案。
 ENTITY_ALIAS_DEFINITIONS = [
     {
         "key": "cunzhang",

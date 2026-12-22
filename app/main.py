@@ -18,6 +18,7 @@ from fastapi.templating import Jinja2Templates
 import config
 import memes
 import store
+from app.miniapp_catalog import public_meme_name
 from app.miniapp_repository import get_repository
 from weibo_links import original_url
 
@@ -900,7 +901,12 @@ def meme_index(request: Request):
 @app.get("/fan-memes")
 def fan_meme_index(request: Request):
     rows = [
-        row
+        {
+            **row,
+            "name": public_meme_name(
+                str(row.get("slug") or ""), str(row.get("name") or "")
+            ),
+        }
         for row in get_repository().list_memes(kind="fan_fiction")
         if str(row.get("slug") or "") not in config.TOP_LEVEL_MEME_SLUGS
     ]
@@ -908,9 +914,9 @@ def fan_meme_index(request: Request):
         request,
         "meme_index.html",
         {
-            "title": "钱钱花名册",
+            "title": "i钱创作",
             "memes": rows,
-            "section_label": "钱钱花名册",
+            "section_label": "i钱创作",
             "all_path": "/fan-memes/all",
             "all_label": "全部内容",
         },
@@ -963,7 +969,7 @@ def fan_memes_all(request: Request, page: int = 1):
         request,
         "list.html",
         {
-            "title": "钱钱花名册",
+            "title": "i钱创作",
             "posts": rows,
             "grid": False,
             "pagination": pagination,
@@ -995,17 +1001,23 @@ def meme_detail(request: Request, slug: str, page: int = 1):
     )["items"]
     kind = meme.get("kind")
     if kind == "fan_fiction":
-        section_label, back_path = "钱钱花名册", "/fan-memes"
+        section_label, back_path = "i钱创作", "/fan-memes"
     elif kind == "family_interaction":
         section_label, back_path = "比格之家", "/"
     else:
         section_label, back_path = "N宗罪", "/memes"
+    meme_name = public_meme_name(
+        str(meme.get("slug") or ""), str(meme.get("name") or "")
+    )
     return templates.TemplateResponse(
         request,
         "meme_detail.html",
         {
-            "title": meme["name"],
-            "meme": meme,
+            "title": meme_name,
+            "meme": {
+                **meme,
+                "name": meme_name,
+            },
             "section_label": section_label,
             "back_path": back_path,
             "posts": posts,
