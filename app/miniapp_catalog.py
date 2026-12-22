@@ -45,7 +45,7 @@ PUBLIC_MEME_DESCRIPTIONS = {
     "pangshou-erxiangxing": "钱钱胖瘦变化引发的讨论。",
     "shouli": "网友寄给钱钱家的礼物。",
     "touchi": "偷吃零食、饭菜等，和翻垃圾分开。",
-    "chongni": "粉丝围绕喂养和撒娇编出的溺爱故事。",
+    "chongni": "粉丝想象钱钱和小杨一家共同生活的故事。",
     "cunzhang": "大家把钱钱想成钱田村的村长。",
     "pangzhuazhua": "粉丝想象钱钱用胖爪爪做别的事。",
 }
