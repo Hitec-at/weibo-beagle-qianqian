@@ -19,7 +19,6 @@
       media="{{media}}"
       post-id="{{post.id}}"
       original-url="{{post.original_url}}"
-      show-detail="{{false}}"
     />
 
     <view wx:if="{{post.source}}" class="source-box">
@@ -40,8 +39,6 @@
       复制微博原文链接
     </view>
 
-    <view class="footer">
-      本页仅引用公开微博的短文本与缩略图，版权归原作者所有。内容问题请通过原微博联系作者或项目维护者。
-    </view>
+    <view class="footer">内容来自公开微博，版权归原作者所有。</view>
   </block>
 </view>

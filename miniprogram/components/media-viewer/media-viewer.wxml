@@ -24,7 +24,7 @@
           src="{{item.url || item.thumb}}"
           mode="aspectFit"
           data-index="{{index}}"
-          bindtap="previewImage"
+          bindtap="close"
         />
 
         <view wx:else class="viewer-video-shell">
@@ -69,15 +69,4 @@
     </swiper-item>
   </swiper>
 
-  <view class="viewer-tip" wx:if="{{items.length > 1}}">
-    左右滑动切换图片和视频；视频点击后才开始播放。
-  </view>
-  <view class="viewer-actions">
-    <button class="viewer-button viewer-button--ghost" bindtap="close">
-      返回列表
-    </button>
-    <button wx:if="{{showDetail}}" class="viewer-button" bindtap="visitDetail">
-      查看详情
-    </button>
-  </view>
 </view>

@@ -1,11 +1,4 @@
 <view class="page categories-page">
-  <view class="categories-intro">
-    <view class="categories-title">四个入口，继续往下找</view>
-    <view class="categories-text">
-      每个入口都有一句话说明；进入后还能在当前分类里继续搜索。
-    </view>
-  </view>
-
   <view wx:if="{{error}}" class="error">{{error}}</view>
   <view wx:if="{{loading}}" class="empty">加载中…</view>
 
@@ -17,10 +10,8 @@
       data-id="{{item.id}}"
       bindtap="openCategory"
     >
-      <text class="category-mark">{{item.mark}}</text>
       <view class="category-name">{{item.name}}</view>
-      <view class="category-desc">{{item.description}}</view>
-      <view class="category-count">收录 {{item.count}} 条</view>
+      <view wx:if="{{item.description}}" class="category-desc">{{item.description}}</view>
     </view>
   </view>
   <view wx:if="{{!loading && !error && !categories.length}}" class="empty">暂无分类</view>

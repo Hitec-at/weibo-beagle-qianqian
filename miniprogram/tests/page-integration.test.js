@@ -56,3 +56,35 @@ test("shared post-card owns media taps and navigates to detail", () => {
   );
   assert.doesNotMatch(cardWxml, /wx:for="\{\{item\.pics\}\}"/);
 });
+
+test("shared post-card does not repeat the fixed author or a detail call to action", () => {
+  const cardWxml = read("components/post-card/post-card.wxml");
+
+  assert.doesNotMatch(cardWxml, /post\.author/);
+  assert.doesNotMatch(cardWxml, /查看详情/);
+  assert.doesNotMatch(cardWxml, /bind:detail/);
+});
+
+test("media viewer uses one image preview layer and keeps video controls separate", () => {
+  const viewerWxml = read("components/media-viewer/media-viewer.wxml");
+  const viewerJs = read("components/media-viewer/media-viewer.js");
+  const galleryWxml = read("components/media-gallery/media-gallery.wxml");
+
+  assert.match(viewerWxml, /class="viewer-image"[\s\S]*bindtap="close"/);
+  assert.doesNotMatch(viewerWxml, /previewImage/);
+  assert.doesNotMatch(viewerJs, /previewImage/);
+  assert.doesNotMatch(viewerWxml, /viewer-tip|viewer-actions|返回列表|查看详情/);
+  assert.doesNotMatch(galleryWxml, /show-detail|bind:detail/);
+});
+
+test("home and category templates omit internal counts, marks, and hierarchy labels", () => {
+  const home = read("pages/index/index.wxml");
+  const categories = read("pages/categories/categories.wxml");
+  const category = read("pages/category/category.wxml");
+
+  assert.doesNotMatch(home, /经典图 · 原微博|featured-count|四个入口|category-mark|category-count|当前收录范围/);
+  assert.doesNotMatch(categories, /四个入口|categories-intro|category-mark|category-count/);
+  assert.doesNotMatch(category, /一级分类|二级条目|category-summary|child-mark|child-count/);
+  assert.match(home, /class="home-footer">\{\{notice\}\}/);
+  assert.match(read("pages/detail/detail.wxml"), /内容来自公开微博，版权归原作者所有。/);
+});

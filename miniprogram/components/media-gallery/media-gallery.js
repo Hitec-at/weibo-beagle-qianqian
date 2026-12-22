@@ -21,10 +21,6 @@ Component({
     originalUrl: {
       type: String,
       value: ""
-    },
-    showDetail: {
-      type: Boolean,
-      value: true
     }
   },
 
@@ -58,11 +54,6 @@ Component({
 
     closeViewer() {
       this.setData({ viewerVisible: false });
-    },
-
-    openDetail() {
-      this.setData({ viewerVisible: false });
-      this.triggerEvent("detail");
     }
   }
 });

@@ -1,6 +1,6 @@
 # 小程序界面精简设计评审 v2
 
-本轮只修改设计稿。小程序页面、组件、接口和运营数据均未改动。
+本文件记录已确认的设计评审版本。v2 设计稿只包含设计变更；小程序实现与验证按 #184 执行。
 
 设计稿：[miniapp-refactor-v2.html](miniapp-refactor-v2.html)  
 整版预览：[overview-v2.png](previews/overview-v2.png)  

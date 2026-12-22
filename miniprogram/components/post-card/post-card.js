@@ -41,10 +41,6 @@ Component({
       wx.navigateTo({
         url: "/pages/detail/detail?id=" + encodeURIComponent(id)
       });
-    },
-
-    openDetailFromMedia() {
-      this.openDetail();
     }
   }
 });

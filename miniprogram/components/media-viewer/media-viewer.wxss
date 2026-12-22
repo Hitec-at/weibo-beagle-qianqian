@@ -133,31 +133,3 @@
   margin-top: 10rpx;
   color: #f0b58a;
 }
-
-.viewer-tip {
-  padding: 12rpx 28rpx;
-  color: rgba(255, 255, 255, 0.64);
-  font-size: 21rpx;
-  text-align: center;
-}
-
-.viewer-actions {
-  display: flex;
-  gap: 18rpx;
-  padding: 16rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
-}
-
-.viewer-button {
-  flex: 1;
-  height: 78rpx;
-  line-height: 78rpx;
-  border: 0;
-  border-radius: 18rpx;
-  background: #c2703d;
-  color: #fff;
-  font-size: 26rpx;
-}
-
-.viewer-button--ghost {
-  background: rgba(255, 255, 255, 0.14);
-}

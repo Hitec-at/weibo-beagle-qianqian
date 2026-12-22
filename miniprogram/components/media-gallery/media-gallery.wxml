@@ -28,8 +28,6 @@
     current-index="{{viewerIndex}}"
     post-id="{{postId}}"
     original-url="{{originalUrl}}"
-    show-detail="{{showDetail}}"
     bind:close="closeViewer"
-    bind:detail="openDetail"
   />
 </view>

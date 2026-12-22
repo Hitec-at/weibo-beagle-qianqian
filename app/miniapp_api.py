@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Query, Response
 
@@ -73,17 +74,35 @@ def _json_object(value: Any) -> dict:
     return parsed if isinstance(parsed, dict) else {}
 
 
+def _media_url_identity(value: str) -> str:
+    url = _https(value)
+    if not url:
+        return ""
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return url.split("?", 1)[0].lower()
+    host = (parsed.hostname or "").lower()
+    path = parsed.path or ""
+    if host == "sinaimg.cn" or host.endswith(".sinaimg.cn"):
+        filename = path.rsplit("/", 1)[-1].lower()
+        return f"sinaimg:{filename}" if filename else ""
+    return f"{host}{path}".lower()
+
+
 def _image_media(thumb: Any, full: Any, *, origin: str, source: int) -> dict | None:
     thumb_url = _https(str(thumb or ""))
     full_url = _https(str(full or thumb or ""))
     if not thumb_url and not full_url:
         return None
+    identity = _media_url_identity(full_url or thumb_url)
     return {
         "type": "image",
         "origin": origin,
         "source": source,
         "thumb": thumb_url or full_url,
         "url": full_url or thumb_url,
+        "_identity": f"image:{identity}" if identity else "",
     }
 
 
@@ -122,6 +141,10 @@ def _video_media(
 ) -> dict:
     info = meta or {}
     poster = _https(str(info.get("poster") or ""))
+    page_url = _https(str(info.get("page_url") or ""))
+    identity = str(info.get("oid") or "").strip() or _media_url_identity(
+        page_url or poster
+    )
     return {
         "type": "video",
         "origin": origin,
@@ -129,7 +152,8 @@ def _video_media(
         "video_index": video_index,
         "thumb": poster,
         "poster": poster,
-        "page_url": _https(str(info.get("page_url") or "")),
+        "page_url": page_url,
+        "_identity": f"video:{identity}" if identity else "",
     }
 
 
@@ -238,14 +262,31 @@ def _ordered_media(post: dict) -> list[dict]:
             )
         )
 
+    deduplicated: list[dict] = []
+    positions: dict[str, int] = {}
+    for item in result:
+        identity = str(item.get("_identity") or "")
+        if not identity:
+            deduplicated.append(item)
+            continue
+        existing_index = positions.get(identity)
+        if existing_index is None:
+            positions[identity] = len(deduplicated)
+            deduplicated.append(item)
+            continue
+        existing = deduplicated[existing_index]
+        if existing.get("origin") != "source" and item.get("origin") == "source":
+            deduplicated[existing_index] = item
+
     media: list[dict] = []
-    for index, item in enumerate(result[:MAX_MEDIA_ITEMS]):
+    for index, item in enumerate(deduplicated[:MAX_MEDIA_ITEMS]):
+        visible = {key: value for key, value in item.items() if key != "_identity"}
         key = (
             f"{item['origin']}-video-{item['video_index']}"
             if item["type"] == "video"
             else f"{item['origin']}-image-{index}"
         )
-        media.append({"key": key, "index": index, **item})
+        media.append({"key": key, "index": index, **visible})
     return media
 
 
@@ -398,7 +439,7 @@ def bootstrap() -> dict:
                 "min_text": _fmt_time(time_range["min_ts"]),
                 "max_text": _fmt_time(time_range["max_ts"]),
             },
-            "notice": "仅索引公开微博，短引文与缩略图预览，原文版权归原作者。",
+            "notice": "内容来自公开微博，版权归原作者所有。",
         }
     )
 

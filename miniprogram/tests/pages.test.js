@@ -101,7 +101,7 @@ test("homepage loads only the four categories and image-only featured candidates
             return {
               categories,
               time_range: { min_text: "2024-01-01 10:00", max_text: "2026-12-15 10:00" },
-              notice: "只读索引"
+              notice: "内容来自公开微博，版权归原作者所有。"
             };
           }
           return {
@@ -125,6 +125,9 @@ test("homepage loads only the four categories and image-only featured candidates
     ]);
     assert.deepEqual(loaded.page.data.carousel.map(item => item.id), ["image"]);
     assert.equal(loaded.page.data.posts, undefined);
+    assert.equal(loaded.page.data.notice, "内容来自公开微博，版权归原作者所有。");
+    assert.equal(loaded.page.data.rangeText, undefined);
+    assert.equal(loaded.page.data.currentCarousel, undefined);
     assert.deepEqual(requests[1], {
       path: "/posts",
       data: { feed: "photos", page: 1, page_size: 10, sort: "hot" }
@@ -250,7 +253,7 @@ test("category group stays on children until a scoped search is submitted", asyn
     loaded.page.clearSearch();
     assert.equal(loaded.page.data.activeQuery, "");
     assert.equal(loaded.page.data.posts.length, 0);
-    assert.match(loaded.page.data.summaryText, /1 个下级条目/);
+    assert.equal(loaded.page.data.summaryText, undefined);
   } finally {
     loaded.restore();
   }
