@@ -149,10 +149,14 @@ class MemeSeedTest(unittest.TestCase):
         self.assertEqual(seed["pangzhuazhua"]["kind"], "fan_fiction")
         self.assertEqual(seed["cunzhang"]["kind"], "fan_fiction")
         self.assertEqual(seed["chongni"]["kind"], "fan_fiction")
+        self.assertNotIn("溺爱式喂养", {item["name"] for item in seed.values()})
         self.assertIn("胖爪爪文学", seed["pangzhuazhua"]["auto_publish_terms"])
         self.assertIn("钱田村", seed["cunzhang"]["auto_publish_terms"])
         self.assertIn("不表示钱钱真实担任村长", seed["cunzhang"]["boundary"])
-        self.assertEqual(seed["chongni"]["name"], "溺爱式喂养")
+        self.assertEqual(seed["chongni"]["name"], "比格之家")
+        self.assertIn("溺爱式喂养", seed["chongni"]["aliases"])
+        self.assertIn("子女的调皮", seed["chongni"]["boundary"])
+        self.assertIn("家庭互动", seed["chongni"]["boundary"])
         self.assertIn("普通喂食", seed["chongni"]["boundary"])
         self.assertEqual(
             set(seed["chongni"]["curated_post_ids"]),
@@ -161,6 +165,8 @@ class MemeSeedTest(unittest.TestCase):
                 "4938541493388799",
                 "4934575672787700",
                 "4941113683345592",
+                "4803987008653744",
+                "4817309384311808",
             },
         )
         self.assertEqual(seed["chishi"].get("kind", "behavior"), "behavior")
