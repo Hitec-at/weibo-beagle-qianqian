@@ -89,11 +89,13 @@ def classify_post(post: dict) -> list[str]:
         meme = store.get_meme(link.get("meme_slug") or "") or {}
         if meme.get("status", "active") != "active":
             continue
-        target = (
-            fan_meme_terms
-            if meme.get("kind") == "fan_fiction"
-            else behavior_meme_terms
-        )
+        kind = str(meme.get("kind") or "behavior")
+        if kind == "fan_fiction":
+            target = fan_meme_terms
+        elif kind == "behavior":
+            target = behavior_meme_terms
+        else:
+            continue
         if term and term not in target:
             target.append(term)
     if behavior_meme_terms:

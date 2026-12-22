@@ -143,20 +143,21 @@ class MemeSeedTest(unittest.TestCase):
         self.assertIn("不证明其他称重内容真实发生", weight)
         self.assertIn("5038352384133889", weight)
 
-    def test_fan_fiction_categories_are_registered(self) -> None:
+    def test_meme_kinds_are_registered(self) -> None:
         seed = {item["slug"]: item for item in memes.load_seed()}
 
         self.assertEqual(seed["pangzhuazhua"]["kind"], "fan_fiction")
         self.assertEqual(seed["cunzhang"]["kind"], "fan_fiction")
-        self.assertEqual(seed["chongni"]["kind"], "fan_fiction")
+        self.assertEqual(seed["chongni"]["kind"], "family_interaction")
         self.assertNotIn("溺爱式喂养", {item["name"] for item in seed.values()})
         self.assertIn("胖爪爪文学", seed["pangzhuazhua"]["auto_publish_terms"])
         self.assertIn("钱田村", seed["cunzhang"]["auto_publish_terms"])
         self.assertIn("不表示钱钱真实担任村长", seed["cunzhang"]["boundary"])
         self.assertEqual(seed["chongni"]["name"], "比格之家")
         self.assertIn("溺爱式喂养", seed["chongni"]["aliases"])
-        self.assertIn("子女的调皮", seed["chongni"]["boundary"])
+        self.assertIn("小杨、儿子、女儿和钱钱", seed["chongni"]["boundary"])
         self.assertIn("家庭互动", seed["chongni"]["boundary"])
+        self.assertNotIn("粉丝虚构", seed["chongni"]["boundary"])
         self.assertIn("普通喂食", seed["chongni"]["boundary"])
         self.assertEqual(
             set(seed["chongni"]["curated_post_ids"]),

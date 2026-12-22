@@ -16,7 +16,7 @@ from filters import like_pattern, search_terms
 FEED_LABELS = {
     "home": "全部微博",
     "memes": "全部罪证",
-    "fan-memes": "全部二创",
+    "fan-memes": "钱钱花名册",
     "interactions": "互动",
     "mengqian-cp": "萌钱CP",
     "photos": "高清图",
@@ -368,7 +368,7 @@ class Repository:
         }
 
     def list_memes(self, kind: str) -> list[dict]:
-        if kind not in {"behavior", "fan_fiction"}:
+        if kind not in {"behavior", "fan_fiction", "family_interaction"}:
             return []
         return self._query_all(
             """

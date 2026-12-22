@@ -16,7 +16,7 @@ import store
 BASE_DIR = Path(__file__).resolve().parent
 SEED_PATH = BASE_DIR / "memes.seed.toml"
 LEGACY_SLUGS = {"fanguoji": "fanlaji"}
-ENTRY_KINDS = {"behavior", "fan_fiction"}
+ENTRY_KINDS = {"behavior", "fan_fiction", "family_interaction"}
 ENTRY_STATUSES = {"active", "paused", "deprecated"}
 
 
@@ -262,7 +262,7 @@ def sync_with_report(seed_path: Path | str = SEED_PATH) -> dict:
         kind = str(item.get("kind") or "behavior").strip()
         if kind not in ENTRY_KINDS:
             raise ValueError(
-                f"「{name}」的 kind 必须是 behavior 或 fan_fiction"
+                f"「{name}」的 kind 必须是 behavior、fan_fiction 或 family_interaction"
             )
         status = _entry_status(item)
         if status not in ENTRY_STATUSES:

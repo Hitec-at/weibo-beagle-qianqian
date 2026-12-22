@@ -1,5 +1,6 @@
 # 内容分类种子清单（人工维护）
-# kind = "behavior" 表示真实行为或现实主题；kind = "fan_fiction" 表示粉丝二创虚拟梗。
+# kind = "behavior" 表示真实行为或现实主题；kind = "fan_fiction" 表示粉丝虚构梗；
+# kind = "family_interaction" 表示小杨一家的现实家庭互动。
 # 新增条目：复制一段 [[memes]]，填 name / aliases / behavior_tags /
 # exclude / search_queries 等字段后执行
 #   .venv/bin/python wbq.py memes-import
@@ -176,7 +177,7 @@ representative_url = "https://weibo.com/3866429224/5133652641975440"
 [[memes]]
 slug = "chongni"
 name = "比格之家"
-kind = "fan_fiction"
+kind = "family_interaction"
 match_mode = "mixed"
 aliases = ["比格之家", "小杨的溺爱", "溺爱式喂养"]
 auto_publish_terms = ["比格之家", "小杨你的溺爱", "溺爱式喂养"]
@@ -194,8 +195,8 @@ curated_post_ids = [
     "4803987008653744", "4817309384311808",
 ]
 exclude = ["普通喂食", "单纯饥饿", "单纯长胖"]
-origin = "粉丝把小杨、家中子女和钱钱的共同生活编排成家庭叙事，围绕小杨的溺爱、子女的调皮和钱钱的滑稽互动形成连续故事"
-explanation = "粉丝用家庭成员之间的溺爱、调皮和日常互动解释钱钱的行为，把喂养让步、进屋睡觉、捣蛋和家庭地位等情节连成“比格之家”的二创故事"
-behavior_tags = ["粉丝二创", "比格之家", "溺爱", "子女调皮", "家庭互动"]
-boundary = "必须体现小杨、家中子女与钱钱共同生活中的家庭角色关系或具体互动，包括小杨对钱钱的溺爱、子女的调皮或钱钱的滑稽反应；普通喂食、单纯饥饿、单纯长胖，以及只有“心太软”但没有家庭互动语境的内容不算；这是粉丝虚构叙事，不表示钱钱真实具有人类亲属关系，也不单独证明现实行为"
+origin = "小杨一家的日常，通常是小杨、儿子、女儿和钱钱的家庭合照与互动"
+explanation = "小杨一家像比格犬一样调皮、滑稽又可爱的日常互动，包括小杨对钱钱的溺爱、子女的调皮和钱钱的反应"
+behavior_tags = ["比格之家", "比格式互动", "家庭互动", "小杨一家"]
+boundary = "正文或媒体直接展示小杨、儿子、女儿和钱钱的家庭互动，或把一家人比作比格犬的滑稽可爱表现；普通喂食、单纯饥饿、单纯长胖，以及只有“心太软”但没有家庭互动语境的内容不算"
 representative_url = ""

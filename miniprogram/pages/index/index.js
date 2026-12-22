@@ -6,6 +6,20 @@ const {
   visibleCategories
 } = require("../../utils/catalog");
 
+function formatChineseDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ""));
+  if (!match) return "";
+  return match[1] + "年" + Number(match[2]) + "月" + Number(match[3]) + "日";
+}
+
+function buildTimeRangeText(timeRange) {
+  const range = timeRange || {};
+  const min = formatChineseDate(range.min_date || range.min_text);
+  const max = formatChineseDate(range.max_date || range.max_text);
+  if (!min || !max) return "暂无收录内容";
+  return "内容收录：" + min + " 至 " + max;
+}
+
 Page({
   data: {
     loading: true,
@@ -16,7 +30,8 @@ Page({
     searching: false,
     searchFocus: false,
     searchQuery: "",
-    notice: ""
+    notice: "",
+    timeRangeText: "暂无收录内容"
   },
 
   onLoad() {
@@ -48,13 +63,15 @@ Page({
           (featured && featured.items) || [],
           5
         ),
-        notice: bootstrap.notice || ""
+        notice: bootstrap.notice || "",
+        timeRangeText: buildTimeRangeText(bootstrap.time_range)
       });
     } catch (error) {
       this.setData({
         error: error.message || "加载失败",
         categories: [],
-        carousel: []
+        carousel: [],
+        timeRangeText: "暂无收录内容"
       });
     } finally {
       this.setData({ loading: false });

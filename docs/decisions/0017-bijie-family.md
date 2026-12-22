@@ -4,7 +4,8 @@
 - 日期：2026-12-22
 - 关联：Issue #185、`memes.seed.toml`、`docs/glossary.md`
 
-2026-12-22：分类层级已由 [0018](0018-miniapp-category-swap.md) 调整为独立一级分类。
+2026-12-22：分类层级已由 [0018](0018-miniapp-category-swap.md) 调整为独立一级分类；
+内部类型与“粉丝虚构”口径由 [0019](0019-category-copy-and-family-kind.md) 调整。
 
 ## 背景
 

@@ -358,6 +358,37 @@ aliases = ["偷吃"]
         self.assertIn("memes", behavior_categories)
         self.assertNotIn("fan_memes", behavior_categories)
 
+    def test_family_interaction_is_not_aggregated_as_fan_fiction(self) -> None:
+        conn = store.connect()
+        try:
+            conn.execute(
+                "INSERT INTO posts (id, text_plain) VALUES (?, ?)",
+                ("32", "小杨一家和钱钱的比格式合照"),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+        seed = Path(self.temp_dir.name) / "family.toml"
+        seed.write_text(
+            """
+[[memes]]
+slug = "chongni"
+name = "比格之家"
+kind = "family_interaction"
+match_mode = "mixed"
+auto_publish_terms = ["比格式合照"]
+""",
+            encoding="utf-8",
+        )
+        memes.sync(seed)
+
+        categories = classify.classify_post(
+            self._post("32", "小杨一家和钱钱的比格式合照")
+        )
+
+        self.assertNotIn("fan_memes", categories)
+        self.assertNotIn("memes", categories)
+
 
 if __name__ == "__main__":
     unittest.main()

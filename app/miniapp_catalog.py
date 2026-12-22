@@ -12,21 +12,21 @@ ROOT_CATEGORIES = (
     {
         "id": "memes",
         "name": "N宗罪",
-        "description": "钱钱真实做过的事，不是粉丝编的故事。",
+        "description": "钱钱犯下的坏事，包括但不限于吃屎、翻垃圾。",
         "kind": "group",
         "order": 10,
     },
     {
         "id": "fan-memes",
-        "name": "粉丝二创",
-        "description": "粉丝想象出来的故事，不是真事。",
+        "name": "钱钱花名册",
+        "description": "大家给钱钱起的爱称、外号，还有围绕这些称呼整的活。",
         "kind": "group",
         "order": 20,
     },
     {
         "id": "meme:chongni",
         "name": "比格之家",
-        "description": "粉丝想象钱钱和小杨一家共同生活的故事。",
+        "description": "小杨一家的比格式互动",
         "kind": "meme",
         "slug": "chongni",
         "order": 30,
@@ -34,7 +34,7 @@ ROOT_CATEGORIES = (
     {
         "id": "mengqian-interactions",
         "name": "萌钱互动",
-        "description": "钱钱和比格犬受害者联盟的互动与网友讨论。",
+        "description": "钱钱和比格犬受害者联盟的互动、关系线和 CP 讨论。",
         "kind": "group",
         "order": 40,
     },
@@ -43,20 +43,20 @@ ROOT_CATEGORIES = (
 QIANCUN_GROUP = {
     "id": "qiancun-huaming",
     "name": "钱村花名",
-    "description": "大家给钱钱起的外号和称呼。",
+    "description": "大家给钱钱起的各种外号。",
     "kind": "group",
     "order": 7,
 }
 
 PUBLIC_MEME_DESCRIPTIONS = {
-    "chishi": "吃过粪便，不包括“狗吃屎”这类骂人话。",
-    "fanlaji": "翻找或捡食垃圾桶、地面上的食物。",
-    "pangshou-erxiangxing": "钱钱胖瘦变化引发的讨论。",
-    "shouli": "网友寄给钱钱家的礼物。",
-    "touchi": "偷吃零食、饭菜等，和翻垃圾分开。",
-    "chongni": "粉丝想象钱钱和小杨一家共同生活的故事。",
-    "cunzhang": "大家把钱钱想成钱田村的村长。",
-    "pangzhuazhua": "粉丝想象钱钱用胖爪爪做别的事。",
+    "chishi": "偷吃屎，连有屎的纸尿裤和鸡屎都不放过。",
+    "fanlaji": "专翻垃圾桶、捡地上的吃的，垃圾桶就是它的零食柜。",
+    "pangshou-erxiangxing": "钱钱在胖和瘦之间反复横跳，体重全看网友目测。",
+    "shouli": "网友寄给钱钱家的礼物和快递，生日前后最热闹。",
+    "touchi": "趁人不注意偷吃零食和饭菜，连猫饭都要抢。",
+    "chongni": "小杨一家的比格式互动",
+    "cunzhang": "钱田村系列整活：垃圾分类、上贡、审案都归钱村长管。",
+    "pangzhuazhua": "钱钱胖乎乎的爪子，被粉丝写成各种离谱小剧场。",
 }
 
 ROOT_IDS = {item["id"] for item in ROOT_CATEGORIES}

@@ -41,6 +41,13 @@ def _fmt_time(ts: Any) -> str:
         return ""
 
 
+def _fmt_date(ts: Any) -> str:
+    try:
+        return datetime.fromtimestamp(int(ts), tz=CST).strftime("%Y-%m-%d")
+    except (TypeError, ValueError, OSError):
+        return ""
+
+
 def _pics(value: Any, limit: int) -> list[dict]:
     try:
         items = json.loads(value or "[]")
@@ -438,6 +445,8 @@ def bootstrap() -> dict:
                 **time_range,
                 "min_text": _fmt_time(time_range["min_ts"]),
                 "max_text": _fmt_time(time_range["max_ts"]),
+                "min_date": _fmt_date(time_range["min_ts"]),
+                "max_date": _fmt_date(time_range["max_ts"]),
             },
             "notice": "内容来自公开微博，版权归原作者所有。",
         }
@@ -577,7 +586,7 @@ def get_proxied_image(u: str = Query("", max_length=2048)):
 
 @router.get("/memes")
 def list_memes(kind: str = Query("behavior")) -> dict:
-    if kind not in {"behavior", "fan_fiction"}:
+    if kind not in {"behavior", "fan_fiction", "family_interaction"}:
         raise HTTPException(status_code=400, detail="未知条目类型")
     return _ok(
         {

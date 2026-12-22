@@ -79,7 +79,7 @@ INTERACT_KEYWORDS = [
 ]
 
 # ---- 钱村花名（只用于正文索引，不单独触发 N宗罪）----
-# 已从小程序“粉丝二创”子目录提为独立一级入口的条目。
+# 已从小程序“钱钱花名册”子目录提为独立一级入口的条目。
 TOP_LEVEL_MEME_SLUGS = frozenset({"chongni"})
 
 # key 是对外稳定的称呼标识；name/description 是“钱村花名”页面文案。
@@ -87,14 +87,14 @@ ENTITY_ALIAS_DEFINITIONS = [
     {
         "key": "cunzhang",
         "name": "村长",
-        "description": "大家把钱钱想成钱田村的村长。",
+        "description": "大家叫钱钱“村长”，钱田村梗的头号称呼。",
         "terms": ["村长"],
         "visible": True,
     },
     {
         "key": "yang-qianqian",
         "name": "杨钱钱",
-        "description": "把钱钱和小杨的名字合在一起叫。",
+        "description": "小杨和钱钱的合体称呼，自带家属感。",
         "terms": ["杨钱钱"],
         "visible": True,
     },
@@ -108,14 +108,14 @@ ENTITY_ALIAS_DEFINITIONS = [
     {
         "key": "lao-zhu",
         "name": "老猪",
-        "description": "粉丝对钱钱的亲昵称呼。",
+        "description": "听着像嫌弃，其实是粉丝对钱钱的亲昵称呼。",
         "terms": ["老猪"],
         "visible": True,
     },
     {
         "key": "hua-zhu",
         "name": "花猪",
-        "description": "带观众视角的爱称。",
+        "description": "形容钱钱三色毛和乡土气质的爱称。",
         "terms": ["花猪"],
         "visible": True,
     },
@@ -129,7 +129,7 @@ ENTITY_ALIAS_DEFINITIONS = [
     {
         "key": "gonggong",
         "name": "公公",
-        "description": "互动评论里的戏称。",
+        "description": "粉丝在互动评论里给钱钱起的戏称。",
         "terms": ["公公"],
         "visible": True,
     },
