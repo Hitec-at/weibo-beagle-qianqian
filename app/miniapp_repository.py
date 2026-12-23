@@ -16,7 +16,7 @@ from filters import like_pattern, search_terms
 FEED_LABELS = {
     "home": "全部微博",
     "memes": "全部罪证",
-    "fan-memes": "钱钱花名册",
+    "fan-memes": "i钱创作",
     "interactions": "互动",
     "mengqian-cp": "萌钱CP",
     "photos": "高清图",

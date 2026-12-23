@@ -22,7 +22,7 @@ const categories = [
   },
   {
     id: "fan-memes",
-    name: "钱钱花名册",
+    name: "i钱创作",
     description: "大家给钱钱起的爱称、外号，还有围绕这些称呼整的活。",
     visible: true,
     order: 20,
@@ -39,7 +39,7 @@ const categories = [
       {
         id: "qiancun-huaming",
         kind: "group",
-        name: "钱村花名",
+        name: "花名册",
         description: "大家给钱钱起的各种外号。",
         visible: true,
         order: 7,
@@ -154,7 +154,7 @@ test("homepage loads only the four categories and image-only featured candidates
     await loaded.page.onLoad();
     assert.deepEqual(loaded.page.data.categories.map(item => item.name), [
       "N宗罪",
-      "钱钱花名册",
+      "i钱创作",
       "比格之家",
       "萌钱互动"
     ]);
@@ -314,7 +314,7 @@ test("nested category group displays its aliases before loading a leaf list", as
   try {
     await loaded.page.onLoad({ category: "qiancun-huaming" });
     assert.equal(loaded.page.data.isGroup, true);
-    assert.equal(loaded.page.data.title, "钱村花名");
+    assert.equal(loaded.page.data.title, "花名册");
     assert.deepEqual(
       loaded.page.data.children.map(item => item.name),
       ["村长"]

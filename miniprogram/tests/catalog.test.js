@@ -30,7 +30,7 @@ const categories = [
   },
   {
     id: "fan-memes",
-    name: "钱钱花名册",
+    name: "i钱创作",
     visible: true,
     order: 20,
     count: 2,
@@ -45,7 +45,7 @@ const categories = [
       {
         id: "qiancun-huaming",
         kind: "group",
-        name: "钱村花名",
+        name: "花名册",
         visible: true,
         order: 7,
         count: 1,

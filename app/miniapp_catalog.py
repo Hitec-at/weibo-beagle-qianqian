@@ -18,7 +18,7 @@ ROOT_CATEGORIES = (
     },
     {
         "id": "fan-memes",
-        "name": "钱钱花名册",
+        "name": "i钱创作",
         "description": "大家给钱钱起的爱称、外号，还有围绕这些称呼整的活。",
         "kind": "group",
         "order": 20,
@@ -42,10 +42,14 @@ ROOT_CATEGORIES = (
 
 QIANCUN_GROUP = {
     "id": "qiancun-huaming",
-    "name": "钱村花名",
+    "name": "花名册",
     "description": "大家给钱钱起的各种外号。",
     "kind": "group",
     "order": 7,
+}
+
+PUBLIC_MEME_NAMES = {
+    "cunzhang": "钱田村故事",
 }
 
 PUBLIC_MEME_DESCRIPTIONS = {
@@ -85,7 +89,7 @@ def validate_scope(scope: str) -> str:
 
 def _meme_child(row: dict[str, Any]) -> dict[str, Any]:
     slug = str(row.get("slug") or "")
-    name = str(row.get("name") or "")
+    name = public_meme_name(slug, str(row.get("name") or ""))
     return {
         "id": f"meme:{slug}",
         "kind": "meme",
@@ -96,6 +100,10 @@ def _meme_child(row: dict[str, Any]) -> dict[str, Any]:
         "visible": True,
         "count": int(row.get("post_count") or 0),
     }
+
+
+def public_meme_name(slug: str, fallback: str = "") -> str:
+    return PUBLIC_MEME_NAMES.get(str(slug or ""), str(fallback or ""))
 
 
 def _alias_child(entry: dict[str, Any], index: int, counts: dict[str, int]) -> dict[str, Any]:
