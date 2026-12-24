@@ -2,7 +2,8 @@
 
 - 状态：采用
 - 日期：2026-12-24
-- 关联：Issue #206、`docs/review/daily-ops-v2.md`、`docs/review/semantic-proposals-v1.md`、`daily_ops.py`
+- 关联：Issue #206、`docs/review/daily-ops-v2.md`、`docs/review/semantic-proposals-v1.md`、
+  `docs/technical/daily-ops-swimlane.html`、`daily_ops.py`
 
 ## 背景
 

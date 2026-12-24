@@ -18,6 +18,7 @@
 - [候选审核 few-shot v1](../review/candidate-few-shots-v1.json)
 - [规则变更独立审计 v1](../review/rule-change-audit-v1.md)
 - [每日数据运营指标口径 v1](../metrics/daily-ops-metrics-v1.md)
+- [每日数据运营泳道图](daily-ops-swimlane.html)
 - [每日数据运营流程](../review/daily-ops-v2.md)
 - [N宗罪 baseline v1 审核](baseline-reviews/2026-11-11-v1.md)
 - [N宗罪 baseline v2 审核](baseline-reviews/2026-11-11-v2.md)
