@@ -20,24 +20,28 @@
             src="{{item.url || item.thumb || item.poster}}"
             mode="aspectFill"
           />
-          <view wx:if="{{item.active}}" class="media-swiper__counter">
-            {{currentLabel}}
-          </view>
-          <view
-            wx:if="{{item.active && swiperDots.length <= 5}}"
-            class="media-swiper__dots"
-          >
-            <view
-              wx:for="{{swiperDots}}"
-              wx:for-item="dot"
-              wx:key="key"
-              class="media-swiper__dot {{dot.active ? 'is-active' : ''}}"
-            ></view>
-          </view>
         </view>
       </view>
     </swiper-item>
   </swiper>
+  <view class="media-swiper__indicators">
+    <view class="media-swiper__counter">{{currentLabel}}</view>
+    <view
+      wx:if="{{swiperDots.length <= 5}}"
+      class="media-swiper__dots"
+    >
+      <view
+        wx:for="{{swiperDots}}"
+        wx:for-item="dot"
+        wx:key="key"
+        class="media-swiper__dot-slot"
+      >
+        <view
+          class="media-swiper__dot {{dot.active ? 'is-active' : ''}}"
+        ></view>
+      </view>
+    </view>
+  </view>
 </view>
 
 <view wx:elif="{{previewItems.length}}" class="media-gallery">

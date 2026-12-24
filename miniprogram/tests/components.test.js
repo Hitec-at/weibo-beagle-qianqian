@@ -170,6 +170,10 @@ test("detail galleries swipe pure images in place and open native preview from t
     assert.equal(context.data.currentIndex, 1);
     assert.equal(context.data.currentLabel, "2 / 3");
     assert.equal(context.data.inlineItems[1].active, true);
+    assert.deepEqual(
+      context.data.swiperDots.map(item => item.active),
+      [false, true, false]
+    );
 
     context.tapInlineMedia({ currentTarget: { dataset: { index: 2 } } });
     assert.equal(context.data.currentIndex, 2);
@@ -186,6 +190,31 @@ test("detail galleries swipe pure images in place and open native preview from t
   } finally {
     global.wx = previousWx;
   }
+});
+
+test("detail media updates only the active indicator state while swiping", () => {
+  const context = galleryInstance(
+    Array.from({ length: 6 }, (_, index) => ({
+      type: "image",
+      thumb: "https://img.example/" + (index + 1) + ".jpg"
+    })),
+    { inlineSwipe: true }
+  );
+
+  assert.equal(context.data.currentLabel, "1 / 6");
+  assert.deepEqual(
+    context.data.swiperDots.map(item => item.active),
+    [true, false, false, false, false, false]
+  );
+
+  context.onSwiperChange({ detail: { current: 4 } });
+  assert.equal(context.data.currentIndex, 4);
+  assert.equal(context.data.currentLabel, "5 / 6");
+  assert.equal(context.data.swiperDots.length, 6);
+  assert.deepEqual(
+    context.data.swiperDots.map(item => item.active),
+    [false, false, false, false, true, false]
+  );
 });
 
 test("single media updates its frame after the image dimensions load", () => {

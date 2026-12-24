@@ -109,6 +109,19 @@ test("home uses a portrait peeking carousel without a photo backdrop", () => {
   assert.match(styles, /height:\s*656rpx/);
 });
 
+test("home carousel dots sit outside the swiper with fixed slots", () => {
+  const home = read("pages/index/index.wxml");
+  const styles = read("pages/index/index.wxss");
+  const dots = home.indexOf('class="featured-dots"');
+
+  assert.ok(dots > home.lastIndexOf("</swiper>"));
+  assert.match(home, /class="featured-dot-slot"[\s\S]*class="featured-dot /);
+  assert.match(styles, /\.featured-shell\s*\{[\s\S]*position:\s*relative/);
+  assert.match(styles, /\.featured-dots\s*\{[\s\S]*position:\s*absolute/);
+  assert.match(styles, /\.featured-dots\s*\{[\s\S]*pointer-events:\s*none/);
+  assert.match(styles, /\.featured-dot-slot\s*\{[\s\S]*width:\s*28rpx/);
+});
+
 test("detail enables inline image swiping while feeds keep compact grids", () => {
   const detail = read("pages/detail/detail.wxml");
   const gallery = read("components/media-gallery/media-gallery.wxml");
@@ -118,6 +131,42 @@ test("detail enables inline image swiping while feeds keep compact grids", () =>
   assert.match(gallery, /bindtap="tapInlineMedia"/);
   assert.match(styles, /width:\s*604rpx/);
   assert.match(styles, /height:\s*806rpx/);
+});
+
+test("detail media counter and dots stay fixed outside the swiper", () => {
+  const gallery = read("components/media-gallery/media-gallery.wxml");
+  const styles = read("components/media-gallery/media-gallery.wxss");
+  const indicators = gallery.indexOf('class="media-swiper__indicators"');
+
+  assert.ok(indicators > gallery.lastIndexOf("</swiper>"));
+  assert.match(
+    gallery,
+    /class="media-swiper__counter">\{\{currentLabel\}\}/
+  );
+  assert.match(
+    gallery,
+    /class="media-swiper__dot-slot"[\s\S]*class="media-swiper__dot /
+  );
+  assert.match(
+    gallery,
+    /wx:if="\{\{swiperDots\.length <= 5\}\}"[\s\S]*class="media-swiper__dots"/
+  );
+  assert.match(
+    styles,
+    /\.media-swiper__indicators\s*\{[\s\S]*position:\s*absolute/
+  );
+  assert.match(
+    styles,
+    /\.media-swiper__indicators\s*\{[\s\S]*pointer-events:\s*none/
+  );
+  assert.match(
+    styles,
+    /\.media-swiper__counter\s*\{[\s\S]*width:\s*128rpx/
+  );
+  assert.match(
+    styles,
+    /\.media-swiper__dot-slot\s*\{[\s\S]*width:\s*32rpx/
+  );
 });
 
 test("orphan category overview page is removed", () => {
