@@ -7,17 +7,18 @@
       <swiper
         wx:if="{{carousel.length}}"
         class="featured-swiper"
+        current="{{carouselIndex}}"
         circular="{{carousel.length > 1}}"
         autoplay="{{carousel.length > 1}}"
         interval="4500"
         duration="500"
-        indicator-dots="{{carousel.length > 1}}"
-        indicator-color="rgba(255,255,255,0.55)"
-        indicator-active-color="#ffffff"
+        previous-margin="112rpx"
+        next-margin="112rpx"
+        bindchange="onCarouselChange"
       >
         <swiper-item wx:for="{{carousel}}" wx:key="id">
           <view
-            class="featured-slide"
+            class="featured-card {{index === carouselIndex ? 'featured-card--active' : 'featured-card--neighbor'}}"
             data-id="{{item.id}}"
             bindtap="openDetail"
           >
@@ -27,15 +28,33 @@
               mode="aspectFill"
               src="{{item.placeholder}}"
             />
-            <image class="featured-image" mode="aspectFill" src="{{item.image}}" />
+            <image
+              class="featured-image"
+              mode="aspectFill"
+              src="{{item.image}}"
+            />
             <view class="featured-shade"></view>
-            <view class="featured-caption">{{item.caption}}</view>
+            <view class="featured-copy">
+              <view class="featured-caption">{{item.caption}}</view>
+              <view
+                wx:if="{{index === carouselIndex && carousel.length > 1}}"
+                class="featured-dots"
+              >
+                <view
+                  wx:for="{{carousel}}"
+                  wx:for-item="dot"
+                  wx:for-index="dotIndex"
+                  wx:key="id"
+                  class="featured-dot {{dotIndex === carouselIndex ? 'is-active' : ''}}"
+                ></view>
+              </view>
+            </view>
           </view>
         </swiper-item>
       </swiper>
       <view wx:else class="featured-empty">
-        <view class="featured-empty-mark">经</view>
-        <view class="featured-empty-title">经典图整理中</view>
+        <view class="featured-empty-mark">钱</view>
+        <view class="featured-empty-title">精选图整理中</view>
         <view class="muted">暂时没有可展示的已收录图片</view>
       </view>
     </view>
@@ -81,9 +100,6 @@
     </view>
     <view wx:else class="empty">暂无分类入口</view>
 
-    <view class="home-footer">
-      <view class="home-range">{{timeRangeText}}</view>
-      <view wx:if="{{notice}}" class="home-notice">{{notice}}</view>
-    </view>
+    <view wx:if="{{notice}}" class="home-footer">{{notice}}</view>
   </block>
 </view>

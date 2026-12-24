@@ -7,9 +7,10 @@
   align-items: center;
   box-sizing: border-box;
   padding: 8rpx 8rpx 8rpx 18rpx;
-  background: #fff;
-  border: 1rpx solid #e7ded4;
-  border-radius: 22rpx;
+  background: #fffefb;
+  border: 1rpx solid #d4e2ca;
+  border-radius: 29rpx;
+  box-shadow: 0 8rpx 22rpx rgba(64, 93, 57, 0.06);
 }
 
 .search-input-wrap {
@@ -27,17 +28,17 @@
   width: 44rpx;
   height: 44rpx;
   margin-right: 12rpx;
-  color: #c2703d;
+  color: #577b58;
   font-size: 20rpx;
   font-weight: 700;
   border-radius: 50%;
-  background: #fbf1e7;
+  background: #e8f2df;
 }
 
 .search-input {
   flex: 1;
   height: 72rpx;
-  color: #2b2b2b;
+  color: #263b2e;
   font-size: 27rpx;
   background: transparent;
 }
@@ -49,7 +50,7 @@
   font-size: 25rpx;
   font-weight: 600;
   border-radius: 16rpx;
-  background: #c2703d;
+  background: #6f9f5f;
 }
 
 .scope-row {
@@ -61,14 +62,14 @@
 
 .scope-pill {
   padding: 8rpx 16rpx;
-  color: #98613b;
+  color: #57705c;
   font-size: 22rpx;
   border-radius: 999rpx;
-  background: #f8eee4;
+  background: #e8f2df;
 }
 
 .scope-tip {
-  color: #9a9087;
+  color: #829184;
   font-size: 22rpx;
 }
 
@@ -80,7 +81,7 @@
 }
 
 .result-count {
-  color: #6f665e;
+  color: #637564;
   font-size: 23rpx;
 }
 
@@ -93,23 +94,23 @@
 
 .sort-chip {
   padding: 8rpx 14rpx;
-  color: #8a8178;
+  color: #718173;
   font-size: 22rpx;
-  border: 1rpx solid #ebe3da;
+  border: 1rpx solid #dce7d3;
   border-radius: 999rpx;
-  background: #fff;
+  background: #fffefb;
 }
 
 .sort-chip.active {
-  color: #c2703d;
-  border-color: #d9ad8c;
-  background: #fbf3ea;
+  color: #31513e;
+  border-color: #a7c496;
+  background: #e7f1de;
   font-weight: 600;
 }
 
 .search-guide {
   padding: 130rpx 30rpx 40rpx;
-  color: #8a8178;
+  color: #718173;
   text-align: center;
 }
 
@@ -123,13 +124,13 @@
   color: #fff;
   font-size: 40rpx;
   font-weight: 700;
-  border-radius: 50%;
-  background: #c2703d;
+  border-radius: 38rpx 38rpx 38rpx 12rpx;
+  background: #6f9f5f;
 }
 
 .guide-title {
   margin-bottom: 12rpx;
-  color: #514840;
+  color: #31513e;
   font-size: 29rpx;
   font-weight: 700;
 }

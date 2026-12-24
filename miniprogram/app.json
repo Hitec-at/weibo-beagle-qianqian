@@ -3,15 +3,14 @@
     "pages/index/index",
     "pages/feed/feed",
     "pages/detail/detail",
-    "pages/categories/categories",
     "pages/category/category",
     "pages/search/search"
   ],
   "window": {
     "navigationBarTitleText": "比格钱钱",
-    "navigationBarBackgroundColor": "#faf7f2",
+    "navigationBarBackgroundColor": "#f6faf0",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#faf7f2",
+    "backgroundColor": "#eef5e6",
     "backgroundTextStyle": "dark"
   },
   "style": "v2",

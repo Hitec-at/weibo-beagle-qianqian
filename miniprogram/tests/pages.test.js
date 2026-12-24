@@ -161,10 +161,10 @@ test("homepage loads only the four categories and image-only featured candidates
     assert.deepEqual(loaded.page.data.carousel.map(item => item.id), ["image"]);
     assert.equal(loaded.page.data.posts, undefined);
     assert.equal(loaded.page.data.notice, "内容来自公开微博，版权归原作者所有。");
-    assert.equal(
-      loaded.page.data.timeRangeText,
-      "内容收录：2024年1月1日 至 2026年12月15日"
-    );
+    assert.equal(loaded.page.data.timeRangeText, undefined);
+    assert.equal(loaded.page.data.carouselIndex, 0);
+    loaded.page.onCarouselChange({ detail: { current: 3 } });
+    assert.equal(loaded.page.data.carouselIndex, 0);
     assert.equal(loaded.page.data.currentCarousel, undefined);
     assert.deepEqual(requests[1], {
       path: "/posts",

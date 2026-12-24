@@ -4,7 +4,10 @@ const {
   normaliseMedia,
   buildPreview,
   gridClass,
-  positionLabel
+  gridTileHeight,
+  layoutStyle,
+  positionLabel,
+  singleFrame
 } = require("../utils/media");
 
 test("normaliseMedia preserves mixed image and video order", () => {
@@ -89,4 +92,30 @@ test("position label stays within the media range", () => {
   assert.equal(positionLabel(5, 3), "3 / 3");
   assert.equal(positionLabel(-1, 3), "1 / 3");
   assert.equal(positionLabel(0, 0), "");
+});
+
+test("single media keeps its natural ratio and caps tall images at 960rpx", () => {
+  assert.deepEqual(singleFrame(810, 1080, 650), {
+    width: 650,
+    height: 867
+  });
+  assert.deepEqual(singleFrame(1080, 1920, 702), {
+    width: 540,
+    height: 960
+  });
+  assert.deepEqual(singleFrame(1600, 1200, 702), {
+    width: 702,
+    height: 527
+  });
+  assert.equal(
+    layoutStyle({ width: 540, height: 960 }),
+    "width:540rpx;height:960rpx;"
+  );
+});
+
+test("multi-image tiles stay in 3:4 frames for two and three columns", () => {
+  assert.equal(gridTileHeight([{}, {}], 650), 428);
+  assert.equal(gridTileHeight([{}, {}, {}, {}], 650), 428);
+  assert.equal(gridTileHeight([{}, {}, {}], 650), 282);
+  assert.equal(gridTileHeight([{}, {}, {}, {}, {}], 702), 305);
 });

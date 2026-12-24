@@ -6,20 +6,6 @@ const {
   visibleCategories
 } = require("../../utils/catalog");
 
-function formatChineseDate(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ""));
-  if (!match) return "";
-  return match[1] + "年" + Number(match[2]) + "月" + Number(match[3]) + "日";
-}
-
-function buildTimeRangeText(timeRange) {
-  const range = timeRange || {};
-  const min = formatChineseDate(range.min_date || range.min_text);
-  const max = formatChineseDate(range.max_date || range.max_text);
-  if (!min || !max) return "暂无收录内容";
-  return "内容收录：" + min + " 至 " + max;
-}
-
 Page({
   data: {
     loading: true,
@@ -31,7 +17,7 @@ Page({
     searchFocus: false,
     searchQuery: "",
     notice: "",
-    timeRangeText: "暂无收录内容"
+    carouselIndex: 0
   },
 
   onLoad() {
@@ -63,15 +49,16 @@ Page({
           (featured && featured.items) || [],
           5
         ),
+        carouselIndex: 0,
         notice: bootstrap.notice || "",
-        timeRangeText: buildTimeRangeText(bootstrap.time_range)
+        searchError: ""
       });
     } catch (error) {
       this.setData({
         error: error.message || "加载失败",
         categories: [],
         carousel: [],
-        timeRangeText: "暂无收录内容"
+        carouselIndex: 0
       });
     } finally {
       this.setData({ loading: false });
@@ -83,6 +70,15 @@ Page({
     if (!id) return;
     wx.navigateTo({
       url: "/pages/detail/detail?id=" + encodeURIComponent(id)
+    });
+  },
+
+  onCarouselChange(event) {
+    const total = this.data.carousel.length;
+    if (!total) return;
+    const current = Number(event.detail.current) || 0;
+    this.setData({
+      carouselIndex: Math.min(Math.max(0, current), total - 1)
     });
   },
 
