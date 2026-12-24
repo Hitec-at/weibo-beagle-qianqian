@@ -1,7 +1,11 @@
 const {
   normaliseMedia,
   buildPreview,
-  gridClass
+  gridClass,
+  gridTileHeight,
+  layoutStyle,
+  positionLabel,
+  singleFrame
 } = require("../../utils/media");
 
 function httpsUrl(value) {
@@ -28,26 +32,40 @@ Component({
     originalUrl: {
       type: String,
       value: ""
+    },
+    inlineSwipe: {
+      type: Boolean,
+      value: false
+    },
+    maxWidthRpx: {
+      type: Number,
+      value: 702
     }
   },
 
   data: {
     items: [],
     previewItems: [],
-    previewGridClass: "single"
+    previewGridClass: "single",
+    inlineGallery: false,
+    inlineItems: [],
+    currentIndex: 0,
+    currentLabel: "",
+    swiperDots: [],
+    layoutStyle: "width:702rpx;height:936rpx;"
   },
 
   observers: {
     media(media) {
       this._generation = Number(this._generation || 0) + 1;
       this._opening = false;
-      const items = normaliseMedia({ media });
-      const preview = buildPreview(items);
-      this.setData({
-        items,
-        previewItems: preview.items,
-        previewGridClass: gridClass(items)
-      });
+      this.syncMedia();
+    },
+    inlineSwipe() {
+      this.syncMedia();
+    },
+    maxWidthRpx() {
+      this.syncMedia();
     }
   },
 
@@ -61,6 +79,102 @@ Component({
   },
 
   methods: {
+    inlineState(items, requestedIndex) {
+      const count = items.length;
+      const current = count
+        ? Math.min(Math.max(0, Number(requestedIndex) || 0), count - 1)
+        : 0;
+      return {
+        items: items.map((item, index) => ({
+          ...item,
+          active: index === current
+        })),
+        label: positionLabel(current, count),
+        dots: items.map((item, index) => ({
+          key: item.key,
+          active: index === current
+        }))
+      };
+    },
+
+    syncMedia() {
+      const items = normaliseMedia({
+        media: this.properties.media
+      });
+      const preview = buildPreview(items);
+      const previewGridClass = gridClass(items);
+      const maxWidth =
+        Number(this.properties.maxWidthRpx) || 702;
+      const first = items[0] || {};
+      const frame = singleFrame(
+        first.width,
+        first.height,
+        maxWidth
+      );
+      const inlineGallery = Boolean(
+        this.properties.inlineSwipe &&
+          items.length > 1 &&
+          items.every(item => item.type === "image")
+      );
+      const inline = this.inlineState(items, 0);
+
+      this.setData({
+        items,
+        previewItems: preview.items,
+        previewGridClass,
+        inlineGallery,
+        inlineItems: inline.items,
+        currentIndex: 0,
+        currentLabel: inline.label,
+        swiperDots: inline.dots,
+        layoutStyle:
+          previewGridClass === "single"
+            ? layoutStyle(frame)
+            : "height:" + gridTileHeight(items, maxWidth) + "rpx;"
+      });
+    },
+
+    setInlineIndex(requestedIndex) {
+      const inline = this.inlineState(this.data.items, requestedIndex);
+      const currentIndex = inline.dots.findIndex(item => item.active);
+      this.setData({
+        inlineItems: inline.items,
+        currentIndex: Math.max(0, currentIndex),
+        currentLabel: inline.label,
+        swiperDots: inline.dots
+      });
+    },
+
+    onSwiperChange(event) {
+      this.setInlineIndex(event && event.detail && event.detail.current);
+    },
+
+    tapInlineMedia(event) {
+      const index = Number(event.currentTarget.dataset.index) || 0;
+      if (index !== this.data.currentIndex) {
+        this.setInlineIndex(index);
+        return;
+      }
+      this.openMedia(event);
+    },
+
+    onImageLoad(event) {
+      if (
+        this.data.inlineGallery ||
+        this.data.previewGridClass !== "single"
+      ) {
+        return;
+      }
+      const detail = event.detail || {};
+      if (!Number(detail.width) || !Number(detail.height)) return;
+      const frame = singleFrame(
+        detail.width,
+        detail.height,
+        this.properties.maxWidthRpx
+      );
+      this.setData({ layoutStyle: layoutStyle(frame) });
+    },
+
     setOpening(index, opening) {
       const previewItems = this.data.previewItems.map((item, itemIndex) => ({
         ...item,

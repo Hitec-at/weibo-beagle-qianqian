@@ -16,9 +16,11 @@
     </view>
 
     <media-gallery
+      id="detail-media"
       media="{{media}}"
       post-id="{{post.id}}"
       original-url="{{post.original_url}}"
+      inline-swipe="{{true}}"
     />
 
     <view wx:if="{{post.source}}" class="source-box">

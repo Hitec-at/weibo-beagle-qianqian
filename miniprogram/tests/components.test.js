@@ -145,6 +145,61 @@ test("media gallery opens an image directly in native full-screen preview", () =
   }]);
 });
 
+test("detail galleries swipe pure images in place and open native preview from the active image", () => {
+  const context = galleryInstance(
+    [
+      { type: "image", thumb: "https://img.example/1.jpg" },
+      { type: "image", thumb: "https://img.example/2.jpg" },
+      { type: "image", thumb: "https://img.example/3.jpg" }
+    ],
+    { inlineSwipe: true, maxWidthRpx: 702 }
+  );
+  const previousWx = global.wx;
+  const calls = [];
+  global.wx = {
+    previewImage(options) {
+      calls.push(options);
+    }
+  };
+  try {
+    assert.equal(context.data.inlineGallery, true);
+    assert.equal(context.data.currentLabel, "1 / 3");
+    assert.equal(context.data.inlineItems[0].active, true);
+
+    context.onSwiperChange({ detail: { current: 1 } });
+    assert.equal(context.data.currentIndex, 1);
+    assert.equal(context.data.currentLabel, "2 / 3");
+    assert.equal(context.data.inlineItems[1].active, true);
+
+    context.tapInlineMedia({ currentTarget: { dataset: { index: 2 } } });
+    assert.equal(context.data.currentIndex, 2);
+    assert.equal(calls.length, 0);
+
+    context.tapInlineMedia({ currentTarget: { dataset: { index: 2 } } });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].current, "https://img.example/3.jpg");
+    assert.deepEqual(calls[0].urls, [
+      "https://img.example/1.jpg",
+      "https://img.example/2.jpg",
+      "https://img.example/3.jpg"
+    ]);
+  } finally {
+    global.wx = previousWx;
+  }
+});
+
+test("single media updates its frame after the image dimensions load", () => {
+  const context = galleryInstance(
+    [{ type: "image", thumb: "https://img.example/tall.jpg" }],
+    { maxWidthRpx: 702 }
+  );
+
+  assert.equal(context.data.inlineGallery, false);
+  assert.equal(context.data.layoutStyle, "width:702rpx;height:936rpx;");
+  context.onImageLoad({ detail: { width: 1080, height: 1920 } });
+  assert.equal(context.data.layoutStyle, "width:540rpx;height:960rpx;");
+});
+
 test("media gallery resolves mixed videos and opens one native preview", async () => {
   const context = galleryInstance([
     { type: "image", thumb: "https://img.example/1-full.jpg" },

@@ -1,9 +1,52 @@
-<view wx:if="{{previewItems.length}}" class="media-gallery">
+<view wx:if="{{inlineGallery}}" class="media-swiper">
+  <swiper
+    class="media-swiper__track"
+    current="{{currentIndex}}"
+    circular="{{inlineItems.length > 1}}"
+    previous-margin="41rpx"
+    next-margin="41rpx"
+    duration="260"
+    bindchange="onSwiperChange"
+  >
+    <swiper-item wx:for="{{inlineItems}}" wx:key="key">
+      <view class="media-swiper__stage">
+        <view
+          class="media-swiper__card {{item.active ? 'is-active' : 'is-neighbor'}}"
+          data-index="{{index}}"
+          bindtap="tapInlineMedia"
+        >
+          <image
+            class="media-swiper__image"
+            src="{{item.url || item.thumb || item.poster}}"
+            mode="aspectFill"
+          />
+          <view wx:if="{{item.active}}" class="media-swiper__counter">
+            {{currentLabel}}
+          </view>
+          <view
+            wx:if="{{item.active && swiperDots.length <= 5}}"
+            class="media-swiper__dots"
+          >
+            <view
+              wx:for="{{swiperDots}}"
+              wx:for-item="dot"
+              wx:key="key"
+              class="media-swiper__dot {{dot.active ? 'is-active' : ''}}"
+            ></view>
+          </view>
+        </view>
+      </view>
+    </swiper-item>
+  </swiper>
+</view>
+
+<view wx:elif="{{previewItems.length}}" class="media-gallery">
   <view class="media-grid media-grid--{{previewGridClass}}">
     <view
       wx:for="{{previewItems}}"
       wx:key="key"
       class="media-tile"
+      style="{{layoutStyle}}"
       data-index="{{index}}"
       bindtap="openMedia"
     >
@@ -12,6 +55,7 @@
         class="media-image"
         src="{{item.thumb || item.poster}}"
         mode="aspectFill"
+        bindload="onImageLoad"
       />
       <view wx:else class="media-empty">
         {{item.type === 'video' ? '视频' : '图片'}}

@@ -11,6 +11,7 @@
       media="{{media}}"
       post-id="{{post.id}}"
       original-url="{{post.original_url}}"
+      max-width-rpx="{{650}}"
     />
   </view>
 

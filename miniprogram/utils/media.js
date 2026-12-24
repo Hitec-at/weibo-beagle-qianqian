@@ -1,4 +1,7 @@
 const PREVIEW_LIMIT = 9;
+const DEFAULT_MAX_WIDTH_RPX = 702;
+const SINGLE_MAX_HEIGHT_RPX = 960;
+const GRID_GAP_RPX = 8;
 
 function numberOr(value, fallback) {
   const parsed = Number(value);
@@ -94,10 +97,55 @@ function positionLabel(index, total) {
   return current + 1 + " / " + count;
 }
 
+function positiveNumber(value) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+function singleFrame(width, height, maxWidth, maxHeight) {
+  const available = positiveNumber(maxWidth) || DEFAULT_MAX_WIDTH_RPX;
+  const ceiling = positiveNumber(maxHeight) || SINGLE_MAX_HEIGHT_RPX;
+  const naturalWidth = positiveNumber(width);
+  const naturalHeight = positiveNumber(height);
+  const ratio =
+    naturalWidth && naturalHeight ? naturalWidth / naturalHeight : 3 / 4;
+
+  let frameWidth = available;
+  let frameHeight = frameWidth / ratio;
+  if (frameHeight > ceiling) {
+    frameHeight = ceiling;
+    frameWidth = ceiling * ratio;
+  }
+  return {
+    width: Math.round(frameWidth),
+    height: Math.round(frameHeight)
+  };
+}
+
+function layoutStyle(frame) {
+  const value = frame || {};
+  const width = positiveNumber(value.width) || DEFAULT_MAX_WIDTH_RPX;
+  const height =
+    positiveNumber(value.height) ||
+    Math.round((width * 4) / 3);
+  return "width:" + width + "rpx;height:" + height + "rpx;";
+}
+
+function gridTileHeight(media, maxWidth) {
+  const available = positiveNumber(maxWidth) || DEFAULT_MAX_WIDTH_RPX;
+  const columns = gridClass(media) === "three" ? 3 : 2;
+  const tileWidth = (available - GRID_GAP_RPX * (columns - 1)) / columns;
+  return Math.round((tileWidth * 4) / 3);
+}
+
 module.exports = {
   PREVIEW_LIMIT,
+  SINGLE_MAX_HEIGHT_RPX,
   normaliseMedia,
   buildPreview,
   gridClass,
-  positionLabel
+  gridTileHeight,
+  layoutStyle,
+  positionLabel,
+  singleFrame
 };

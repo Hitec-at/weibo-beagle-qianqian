@@ -54,6 +54,8 @@ test("shared post-card owns media taps and navigates to detail", () => {
     cardWxml,
     /<media-gallery[\s\S]*post-id="\{\{post\.id\}\}"[\s\S]*original-url="\{\{post\.original_url\}\}"/
   );
+  assert.match(cardWxml, /max-width-rpx="\{\{650\}\}"/);
+  assert.doesNotMatch(cardWxml, /inline-swipe/);
   assert.doesNotMatch(cardWxml, /wx:for="\{\{item\.pics\}\}"/);
 });
 
@@ -71,6 +73,9 @@ test("media gallery opens images and videos through native WeChat previews", () 
   const galleryConfig = pageConfig("components/media-gallery/media-gallery.json");
 
   assert.match(galleryWxml, /bindtap="openMedia"/);
+  assert.match(galleryWxml, /class="media-swiper"/);
+  assert.match(galleryWxml, /bindchange="onSwiperChange"/);
+  assert.match(galleryWxml, /bindload="onImageLoad"/);
   assert.doesNotMatch(galleryWxml, /media-viewer|viewerVisible/);
   assert.match(galleryJs, /wx\.previewImage\(/);
   assert.match(galleryJs, /wx\.previewMedia\(/);
@@ -80,12 +85,62 @@ test("media gallery opens images and videos through native WeChat previews", () 
 
 test("home and category templates omit internal counts, marks, and hierarchy labels", () => {
   const home = read("pages/index/index.wxml");
-  const categories = read("pages/categories/categories.wxml");
   const category = read("pages/category/category.wxml");
 
   assert.doesNotMatch(home, /经典图 · 原微博|featured-count|四个入口|category-mark|category-count/);
-  assert.doesNotMatch(categories, /四个入口|categories-intro|category-mark|category-count/);
   assert.doesNotMatch(category, /一级分类|二级条目|category-summary|child-mark|child-count/);
-  assert.match(home, /class="home-footer"[\s\S]*\{\{timeRangeText\}\}[\s\S]*\{\{notice\}\}/);
+  assert.match(home, /class="home-footer">\{\{notice\}\}/);
   assert.match(read("pages/detail/detail.wxml"), /内容来自公开微博，版权归原作者所有。/);
+});
+
+test("home uses a portrait peeking carousel without a photo backdrop", () => {
+  const home = read("pages/index/index.wxml");
+  const styles = read("pages/index/index.wxss");
+
+  assert.match(home, /previous-margin="112rpx"/);
+  assert.match(home, /next-margin="112rpx"/);
+  assert.match(home, /bindchange="onCarouselChange"/);
+  assert.match(home, /class="featured-dot/);
+  assert.doesNotMatch(styles, /home-backdrop|featured-shell[\s\S]*url\(/);
+  assert.match(styles, /width:\s*492rpx/);
+  assert.match(styles, /height:\s*656rpx/);
+});
+
+test("detail enables inline image swiping while feeds keep compact grids", () => {
+  const detail = read("pages/detail/detail.wxml");
+  const gallery = read("components/media-gallery/media-gallery.wxml");
+  const styles = read("components/media-gallery/media-gallery.wxss");
+
+  assert.match(detail, /inline-swipe="\{\{true\}\}"/);
+  assert.match(gallery, /bindtap="tapInlineMedia"/);
+  assert.match(styles, /width:\s*604rpx/);
+  assert.match(styles, /height:\s*806rpx/);
+});
+
+test("orphan category overview page is removed", () => {
+  const app = pageConfig("app.json");
+  assert.doesNotMatch(read("app.json"), /pages\/categories\/categories/);
+  assert.equal(app.pages.includes("pages/categories/categories"), false);
+  for (const suffix of [".js", ".json", ".wxml", ".wxss"]) {
+    assert.equal(
+      fs.existsSync(path.join(miniprogramRoot, "pages/categories/categories" + suffix)),
+      false
+    );
+  }
+});
+
+test("mini program uses the approved meadow palette instead of the old warm palette", () => {
+  const styles = [
+    read("app.wxss"),
+    read("pages/index/index.wxss"),
+    read("pages/category/category.wxss"),
+    read("pages/search/search.wxss"),
+    read("components/post-card/post-card.wxss"),
+    read("components/media-gallery/media-gallery.wxss")
+  ].join("\n");
+
+  assert.match(styles, /#eef5e6/);
+  assert.match(styles, /#6f9f5f/);
+  assert.match(styles, /#31513e/);
+  assert.doesNotMatch(styles, /#c2703d|#faf7f2|#fbf1e7|#f8eee4/);
 });
