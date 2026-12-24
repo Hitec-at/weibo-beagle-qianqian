@@ -36,22 +36,26 @@
             <view class="featured-shade"></view>
             <view class="featured-copy">
               <view class="featured-caption">{{item.caption}}</view>
-              <view
-                wx:if="{{index === carouselIndex && carousel.length > 1}}"
-                class="featured-dots"
-              >
-                <view
-                  wx:for="{{carousel}}"
-                  wx:for-item="dot"
-                  wx:for-index="dotIndex"
-                  wx:key="id"
-                  class="featured-dot {{dotIndex === carouselIndex ? 'is-active' : ''}}"
-                ></view>
-              </view>
             </view>
           </view>
         </swiper-item>
       </swiper>
+      <view
+        wx:if="{{carousel.length > 1}}"
+        class="featured-dots"
+      >
+        <view
+          wx:for="{{carousel}}"
+          wx:for-item="dot"
+          wx:for-index="dotIndex"
+          wx:key="id"
+          class="featured-dot-slot"
+        >
+          <view
+            class="featured-dot {{dotIndex === carouselIndex ? 'is-active' : ''}}"
+          ></view>
+        </view>
+      </view>
       <view wx:else class="featured-empty">
         <view class="featured-empty-mark">钱</view>
         <view class="featured-empty-title">精选图整理中</view>

@@ -3,6 +3,7 @@
 }
 
 .featured-shell {
+  position: relative;
   margin: 0 -24rpx;
 }
 
@@ -70,7 +71,7 @@
   position: absolute;
   z-index: 3;
   right: 32rpx;
-  bottom: 34rpx;
+  bottom: 60rpx;
   left: 32rpx;
   color: #fff;
 }
@@ -88,10 +89,24 @@
 }
 
 .featured-dots {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 56rpx;
+  left: 0;
   display: flex;
   align-items: center;
-  gap: 8rpx;
-  margin-top: 18rpx;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.featured-dot-slot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28rpx;
+  height: 8rpx;
 }
 
 .featured-dot {

@@ -394,7 +394,7 @@
       position: absolute;
       z-index: 2;
       right: 16px;
-      bottom: 17px;
+      bottom: 30px;
       left: 16px;
       color: #fff;
     }
@@ -414,19 +414,34 @@
     }
 
     .dots-row {
+      position: absolute;
+      z-index: 3;
+      right: 0;
+      bottom: 17px;
+      left: 0;
       display: flex;
-      gap: 4px;
-      margin-top: 9px;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .dots-row span {
+      width: 14px;
+      height: 4px;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .dots-row i {
       width: 4px;
       height: 4px;
+      display: block;
       border-radius: 50%;
       background: rgba(255,255,255,.55);
     }
 
-    .dots-row i:first-child { width: 14px; border-radius: 4px; background: #fff; }
+    .dots-row i.active { width: 14px; border-radius: 4px; background: #fff; }
 
     .search-entry {
       height: 46px;
@@ -840,6 +855,7 @@
     .media-tile img.alt { object-position: center 52%; transform: scaleX(-1); }
 
     .detail-gallery {
+      position: relative;
       height: 407px;
       margin: 10px -16px 0;
       overflow: hidden;
@@ -885,14 +901,29 @@
       position: absolute;
       top: 13px;
       right: 13px;
-      padding: 4px 9px;
+      box-sizing: border-box;
+      width: 64px;
+      padding: 4px 0;
       border: 1px solid rgba(255,255,255,.38);
       border-radius: 99px;
       background: rgba(31, 50, 39, .58);
       color: #fff;
       font-size: 10px;
       font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
       backdrop-filter: blur(6px);
+    }
+
+    .detail-gallery-indicators {
+      position: absolute;
+      z-index: 3;
+      top: 2px;
+      left: 50%;
+      width: 302px;
+      height: 403px;
+      transform: translateX(-50%);
+      pointer-events: none;
     }
 
     .detail-gallery-dots {
@@ -902,18 +933,27 @@
       left: 0;
       display: flex;
       justify-content: center;
-      gap: 4px;
+    }
+
+    .detail-gallery-dot-slot {
+      width: 16px;
+      height: 5px;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .detail-gallery-dots i {
       width: 5px;
       height: 5px;
+      display: block;
       border-radius: 50%;
       background: rgba(255,255,255,.58);
       box-shadow: 0 1px 4px rgba(30,48,35,.25);
     }
 
-    .detail-gallery-dots i:first-child {
+    .detail-gallery-dots i.active {
       width: 16px;
       border-radius: 5px;
       background: #fff;
@@ -1175,11 +1215,16 @@
                   <div class="portrait-copy">
                     <strong>草丛里的午后巡逻</strong>
                     <small>精选微博</small>
-                    <div class="dots-row"><i></i><i></i><i></i><i></i></div>
                   </div>
                 </div>
                 <div class="portrait-card neighbor">
                   <img src="assets/qianqian-meadow-1.jpg" alt="下一张精选微博">
+                </div>
+                <div class="dots-row">
+                  <span><i class="active"></i></span>
+                  <span><i></i></span>
+                  <span><i></i></span>
+                  <span><i></i></span>
                 </div>
               </div>
               <div class="search-entry">
@@ -1503,11 +1548,18 @@
                   </div>
                   <div class="detail-gallery-card">
                     <img src="assets/qianqian-meadow-1.jpg" alt="第 1 张图片">
-                    <span class="detail-counter">1 / 4</span>
-                    <div class="detail-gallery-dots"><i></i><i></i><i></i><i></i></div>
                   </div>
                   <div class="detail-gallery-card neighbor">
                     <img src="assets/qianqian-meadow-2.jpg" alt="下一张图片">
+                  </div>
+                </div>
+                <div class="detail-gallery-indicators">
+                  <span class="detail-counter">1 / 4</span>
+                  <div class="detail-gallery-dots">
+                    <span class="detail-gallery-dot-slot"><i class="active"></i></span>
+                    <span class="detail-gallery-dot-slot"><i></i></span>
+                    <span class="detail-gallery-dot-slot"><i></i></span>
+                    <span class="detail-gallery-dot-slot"><i></i></span>
                   </div>
                 </div>
               </div>
