@@ -2,8 +2,12 @@
 
 按[决策 0010](../decisions/0010-cloudrun-continuous-delivery-and-mysql-operations.md)、
 [决策 0011](../decisions/0011-daily-ops-mysql-incremental.md)和
-[决策 0012](../decisions/0012-latest-first-daily-ops.md)，运营数据直接写入生产
-MySQL，不提交 `main`，也不发布仓库数据快照。
+[决策 0012](../decisions/0012-latest-first-daily-ops.md)、
+[决策 0023](../decisions/0023-daily-comment-semantics.md)，运营数据直接写入生产
+MySQL，不提交 `main`，也不发布仓库数据快照。决策 0023 补齐了评论采集与统一人审
+之间的语义分析链路。
+
+完整链路可对照[每日数据运营泳道图](../technical/daily-ops-swimlane.html)。
 
 每日入口已经提供，但默认只读：直接运行 `daily_ops.py run` 不联网、不写生产，
 只生成预检报告。需要完整执行时使用固定脚本，它会显式启用抓取、评论采样和
@@ -30,8 +34,21 @@ scripts/run-daily-ops.sh
    行。写入前核对本地微博数不少于生产数量，大范围删除必须显式批准。
 6. 写入成功后生成 `run-manifest.json`、候选审核包、评论审核包和统一人审目录；
    失败时停止后续依赖步骤并写入带 `failed_stage` 的清单。
-7. 人审只处理待确认微博和语义建议；评论分析不自动修改规则、分类或文档。规则
-   修改仍走 Issue、分支、PR、CI 和 `main`，合入后的下次每日运行会自动全量重分类。
+7. 脚本成功后，定时任务并行启动两路审核：有待审候选时为每批启动一个内容审核子
+   agent；同时始终启动一个评论语义分析子 agent。候选为零时，评论语义分析仍继续。
+8. 内容审核子 agent 输出决定文件后，逐批执行 `candidate_review.py record` 写入本地
+   审核库，再执行 `candidate_review.py human` 刷新人工待办。高置信决定自动生效，
+   其余进入人审。
+9. 评论语义分析子 agent 读取本次 `comment-pilot.json`、
+   `docs/review/semantic-proposals-v1.md`、`docs/semantics/`、`docs/glossary.md`
+   与现有分类定义，把建议写到
+   `<本次输出目录>/comment-semantic/semantic-proposals.json`。没有有效评论或没有
+   可靠证据时写合法的空 `proposals` 数组。
+10. 两路审核完成后，无论候选是否为零，都执行 `daily_ops.py review --proposals`
+    重建统一人审清单。若语义文件不存在或校验失败，只重建候选部分，并单独报告语义
+    分析失败；不回滚已完成的抓取、分类或 MySQL 写入，也不重跑固定入口。
+11. 人审只处理待确认微博和语义建议；评论分析不自动修改规则、分类或文档。规则
+    修改仍走 Issue、分支、PR、CI 和 `main`，合入后的下次每日运行会自动全量重分类。
 
 ## 只读预检与手动执行
 
@@ -158,14 +175,18 @@ scripts/run-daily-ops.sh
 
 ```bash
 .venv/bin/python daily_ops.py review \
-  --candidate-dir dist/candidate-review/STAMP \
-  --proposals dist/comment-review/STAMP/semantic-proposals.json \
-  --manifest dist/daily-ops/DAILY_STAMP/run-manifest.json \
-  --stamp REVIEW_STAMP \
-  --output dist/daily-review/REVIEW_STAMP
+  --candidate-dir dist/daily-ops/STAMP/candidate-review \
+  --proposals dist/daily-ops/STAMP/comment-semantic/semantic-proposals.json \
+  --manifest dist/daily-ops/STAMP/run-manifest.json \
+  --stamp STAMP \
+  --output dist/daily-ops/STAMP/daily-review
 ```
 
 输出 `daily-review.json` 和 `daily-review.md`。第一部分是待确认微博，第二部分是规则、分类和语义文档建议。两部分都应为涉及的微博提供可直接打开的“微博原文”链接，同时保留 `post_id`；JSON 使用 `url` 字段，便于人工立即核对视频或评论上下文。
+
+固定脚本本身会先生成一份不含语义建议的初版 `daily-review`。定时任务在语义分析
+完成后执行上述命令重建同一目录，因此最终人审清单包含两部分。若当天没有语义建议，
+子 agent 仍写出合法的空建议文件，重建结果第二部分为 0 条。
 
 ## 安全边界
 
@@ -173,6 +194,10 @@ scripts/run-daily-ops.sh
 - 当前共享每日上限为 1000 次；调整额度、抓取顺序或阶段预算必须先通过决策记录
   和代码发布流程，不得在单次运行中临时绕过。
 - 语义建议不得自动修改关键词、分类、few-shot 或文档。
+- 语义分析在固定脚本成功后独立运行；其失败不得回滚抓取或 MySQL 写入，也不得触发
+  固定入口重跑。
+- 每日语义建议不设硬上限，按置信度降序排列；同日同一主题合并，已落实的语义文档
+  不重复提出，暂不做跨天数据库去重。
 - 独立运行 `wbq.py comments-pilot` 时仍默认使用原有选帖方式；固定每日脚本已经
   按用户确认启用候选优先模式，不再重复等待启用确认。
 - 分类统计失败不能掩盖主任务状态；失败清单至少保留已经采集到的阶段数据。

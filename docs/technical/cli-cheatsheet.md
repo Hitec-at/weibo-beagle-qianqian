@@ -183,11 +183,16 @@ scripts/run-daily-ops.sh
   --state dist/daily-ops/STAMP/state.json --output dist/daily-ops/STAMP
 
 .venv/bin/python daily_ops.py review \
-  --candidate-dir dist/candidate-review/STAMP \
-  --proposals dist/comment-review/STAMP/semantic-proposals.json \
-  --manifest dist/daily-ops/DAILY_STAMP/run-manifest.json \
-  --stamp REVIEW_STAMP --output dist/daily-review/REVIEW_STAMP
+  --candidate-dir dist/daily-ops/STAMP/candidate-review \
+  --proposals dist/daily-ops/STAMP/comment-semantic/semantic-proposals.json \
+  --manifest dist/daily-ops/STAMP/run-manifest.json \
+  --stamp STAMP --output dist/daily-ops/STAMP/daily-review
 ```
+
+固定脚本成功后，定时任务会生成 `comment-semantic/semantic-proposals.json`，再执行上述
+命令重建统一人审清单。没有有效评论或证据时，该文件仍是合法的空 `proposals` 数组。
+如果语义分析失败或 JSON 校验不通过，不要传 `--proposals`，只重建候选部分并报告语义
+分析失败；不要重跑抓取或 MySQL 写入。
 
 详见 `docs/review/daily-ops-v2.md` 和
 `docs/review/semantic-proposals-v1.md`。
