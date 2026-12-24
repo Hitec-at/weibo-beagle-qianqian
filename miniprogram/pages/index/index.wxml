@@ -100,6 +100,9 @@
     </view>
     <view wx:else class="empty">暂无分类入口</view>
 
-    <view wx:if="{{notice}}" class="home-footer">{{notice}}</view>
+    <view class="home-footer">
+      <view class="home-range">{{timeRangeText}}</view>
+      <view wx:if="{{notice}}" class="home-notice">{{notice}}</view>
+    </view>
   </block>
 </view>
