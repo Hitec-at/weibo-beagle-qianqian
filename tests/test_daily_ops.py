@@ -541,6 +541,84 @@ class DailyOpsTest(unittest.TestCase):
             markdown,
         )
 
+    def test_empty_semantic_proposals_file_is_valid(self) -> None:
+        path = self.root / "empty-proposals.json"
+        path.write_text(
+            json.dumps(
+                {
+                    "schema_version": "semantic-proposals-v1",
+                    "proposals": [],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+
+        self.assertEqual(daily_ops.load_semantic_proposals(path), [])
+
+    def test_semantic_proposals_render_without_human_candidates(self) -> None:
+        candidate_dir = self.root / "candidate-empty"
+        candidate_dir.mkdir()
+        (candidate_dir / "human-review.json").write_text("{}", encoding="utf-8")
+        proposals = self.root / "proposals-no-human.json"
+        proposals.write_text(
+            json.dumps(
+                {
+                    "schema_version": "semantic-proposals-v1",
+                    "proposals": [
+                        {
+                            "proposal_key": "semantic-doc-1",
+                            "kind": "semantic_document",
+                            "title": "补充测试语义叙事",
+                            "target": "docs/semantics/test.md",
+                            "proposed_change": {"add": ["测试叙事"]},
+                            "reason": "评论中稳定出现同一解释",
+                            "confidence": 0.91,
+                            "evidence": [
+                                {
+                                    "post_id": "200",
+                                    "comment_id": "c2",
+                                    "quote": "测试引文",
+                                }
+                            ],
+                        }
+                    ],
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+
+        result = daily_ops.build_review_dossier(
+            candidate_dir,
+            self.root / "review-no-human",
+            "20261224T010000Z",
+            proposals_path=proposals,
+            post_lookup=lambda post_id: {
+                "id": post_id,
+                "uid": "42",
+                "mid": f"m-{post_id}",
+            },
+        )
+
+        self.assertEqual(result["human_candidates"], 0)
+        self.assertEqual(result["semantic_proposals"], 1)
+        payload = json.loads(
+            Path(result["json"]).read_text(encoding="utf-8")
+        )
+        self.assertEqual(payload["human_candidates"], [])
+        self.assertEqual(
+            payload["semantic_proposals"][0]["proposal_key"],
+            "semantic-doc-1",
+        )
+        markdown = Path(result["markdown"]).read_text(encoding="utf-8")
+        self.assertIn("第一部分：待确认微博（0）", markdown)
+        self.assertIn("第二部分：规则与内容建议（1）", markdown)
+        self.assertIn(
+            "[微博原文（200/c2）](https://weibo.com/42/m-200)",
+            markdown,
+        )
+
     def test_invalid_semantic_proposal_kind_is_rejected(self) -> None:
         path = self.root / "bad.json"
         path.write_text(
