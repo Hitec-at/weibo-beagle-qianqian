@@ -212,21 +212,21 @@ scripts/run-daily-ops.sh
 时在微博 ID 后追加 `:序号`（从 0 开始），例如 `5161924133912999:2`。调整清单
 不提交代码、不触发部署；`--apply` 必须在预检通过后执行。
 
-## 启动后端与运维网页
+## 启动后端 API（仅本地测试）
 
 ```bash
 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
-# 浏览器打开 http://127.0.0.1:8000
+curl http://127.0.0.1:8000/healthz
+.venv/bin/python scripts/smoke_miniapp_api.py http://127.0.0.1:8000
 ```
 
-微信小程序是唯一正式产品入口；以下网页路由只用于生产发布后的运维验收和数据
-核验，不作为用户产品页面：`/`、`/memes`、`/fan-memes`、`/meme/{slug}`、
-`/search?q=` 和 `/post/{id}`。`/interactions` 与 `/photos` 是历史兼容路由，
-不属于当前小程序信息架构。媒体点击播放规则以小程序需求为准。
+微信小程序是唯一正式产品入口。运维网页、HTML 路由、模板、静态资源和 FastAPI
+自动文档均已移除；服务端只保留容器健康检查 `/healthz` 与 `/api/v1/*` 小程序
+只读接口。媒体点击播放规则以小程序需求为准。
 
 ## 改筛选口径
 
-检索词与模糊匹配口径在 `filters.py`，供网页、CLI 和小程序只读仓储共用；关键词与
+检索词与模糊匹配口径在 `filters.py`，供 CLI 和小程序只读仓储共用；关键词与
 阈值在 `config.py`（或 `.env` 覆盖）。分类规则不在该文件中。
 
 > 反爬红线：不要调低 `RATE_MIN_SEC/RATE_MAX_SEC`，不要绕过 `DAILY_MAX_REQUESTS=1000`，遇到 `[Cookie]`/`[停止]` 就停，不要短间隔重试。

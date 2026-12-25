@@ -6,9 +6,11 @@ import threading
 import unittest
 from unittest.mock import Mock, patch
 
+from fastapi import HTTPException
+
 import app.main as main_module
-from app.main import img_proxy, is_sina_image_url, video_info
-from starlette.requests import Request
+from app import miniapp_api
+from app.main import is_sina_image_url, video_info
 
 
 class ImageProxySafetyTest(unittest.TestCase):
@@ -29,10 +31,29 @@ class ImageProxySafetyTest(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertFalse(is_sina_image_url(url))
 
-    def test_img_proxy_only_rewrites_allowed_urls(self) -> None:
-        allowed = "https://wx1.sinaimg.cn/large/demo.jpg"
-        self.assertTrue(img_proxy(allowed).startswith("/img?u="))
-        self.assertEqual(img_proxy("https://example.com/demo.jpg"), "https://example.com/demo.jpg")
+    def test_miniapp_image_endpoint_rejects_non_sina_host(self) -> None:
+        with self.assertRaises(HTTPException) as raised:
+            miniapp_api.get_proxied_image("https://example.com/demo.jpg")
+
+        self.assertEqual(raised.exception.status_code, 400)
+
+    def test_miniapp_image_endpoint_uses_internal_image_fetch(self) -> None:
+        upstream = Mock(
+            status_code=200,
+            headers={
+                "Content-Type": "image/jpeg",
+                "Content-Length": "4",
+            },
+        )
+        upstream.iter_content.return_value = [b"jpeg"]
+
+        with patch.object(main_module.requests, "get", return_value=upstream):
+            response = miniapp_api.get_proxied_image(
+                "https://wx1.sinaimg.cn/large/miniapp-fetch-test.jpg"
+            )
+
+        self.assertEqual(response.body, b"jpeg")
+        self.assertEqual(response.media_type, "image/jpeg")
 
 
 class VideoInfoTest(unittest.TestCase):
@@ -521,84 +542,6 @@ class GuestVideoPlaybackTest(unittest.TestCase):
             "https://f.video.weibocdn.com/recovered.mp4?Expires=2000000000",
         )
         self.assertNotIn("102:self", main_module._VIDEO_FAILURES)
-
-    def test_video_route_forces_one_guest_retry_after_upstream_failure(self) -> None:
-        post = {
-            "id": "103",
-            "is_video": 1,
-            "raw_json": json.dumps(self._ordinary_node()),
-        }
-        stale = {
-            "url": "https://f.video.weibocdn.com/old.mp4?Expires=1",
-            "poster": "",
-            "expires_at": 1,
-        }
-        fresh = {
-            "url": "https://f.video.weibocdn.com/fresh.mp4?Expires=2000000000",
-            "poster": "",
-            "expires_at": 2000000000,
-        }
-        failed = Mock(status_code=403)
-        recovered = Mock(
-            status_code=206,
-            headers={
-                "Content-Type": "video/mp4",
-                "Content-Range": "bytes 0-0/1",
-            },
-        )
-        recovered.iter_content.return_value = [b"x"]
-        request = Request({"type": "http", "method": "GET", "headers": []})
-        repository = Mock()
-        repository.get_post.return_value = post
-
-        with (
-            patch.object(
-                main_module,
-                "get_repository",
-                return_value=repository,
-            ),
-            patch.object(
-                main_module,
-                "resolve_video",
-                side_effect=[stale, fresh],
-            ) as resolve_video,
-            patch.object(
-                main_module.requests,
-                "get",
-                side_effect=[failed, recovered],
-            ),
-            patch.object(main_module, "_ip_fallback_url", return_value=""),
-            patch.object(main_module.store, "invalidate_video_cache"),
-            patch.object(main_module.config, "ENABLE_GUEST_VIDEO_REFRESH", True),
-            patch.object(main_module.time, "sleep"),
-        ):
-            response = main_module.video("103", request, source=0)
-
-        self.assertEqual(response.status_code, 206)
-        repository.get_post.assert_called_once_with("103")
-        self.assertEqual(resolve_video.call_count, 2)
-        self.assertFalse(
-            resolve_video.call_args_list[0].kwargs["force_guest_refresh"]
-        )
-        self.assertTrue(
-            resolve_video.call_args_list[1].kwargs["force_guest_refresh"]
-        )
-
-    def test_template_exposes_fallback_links(self) -> None:
-        macro = main_module.templates.env.get_template(
-            "_video_player.html"
-        ).module.video_player
-        rendered = macro(
-            {"id": "100", "uid": "1", "mid": "100"},
-            {
-                "source": 0,
-                "poster": "",
-                "page_url": "https://h5.video.weibo.com/tv/show/1034:100",
-            },
-        )
-        self.assertIn('class="video-error" hidden', rendered)
-        self.assertIn("https://weibo.com/1/100", rendered)
-        self.assertIn("https://h5.video.weibo.com/tv/show/1034:100", rendered)
 
 
 if __name__ == "__main__":

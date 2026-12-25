@@ -12,15 +12,15 @@
 | [0004](0004-candidate-boundaries-2026-11-13.md) | 采用 | 2026-11-14 | 候选分类边界调整 |
 | [0005](0005-fan-fiction-categories.md) | 采用 | 2026-11-16 | 粉丝二创分类与 N宗罪分离 |
 | [0006](0006-rule-change-audit-mvp.md) | 采用 | 2026-11-16 | 规则变更只读审计 |
-| [0008](0008-wechat-miniprogram.md) | 采用 | 2026-11-19 | 微信原生小程序与云托管只读后端 |
+| [0008](0008-wechat-miniprogram.md) | 部分被替代 | 2026-11-19 | 微信原生小程序与云托管只读后端 |
 | [0009](0009-2026-12-14-review.md) | 部分被替代 | 2026-12-14 | 2026-12-14 规则、二创与语义调整 |
 | [0010](0010-cloudrun-continuous-delivery-and-mysql-operations.md) | 采用 | 2026-12-15 | 云托管自动部署与 MySQL 运营数据 |
 | [0011](0011-daily-ops-mysql-incremental.md) | 部分被替代 | 2026-12-15 | 每日运营分类与 MySQL 增量同步 |
 | [0012](0012-latest-first-daily-ops.md) | 采用 | 2026-12-21 | 最新优先抓取与请求额度调整 |
-| [0013](0013-web-mysql-repository.md) | 采用 | 2026-12-21 | 网页只读视图复用生产 MySQL 仓储 |
+| [0013](0013-web-mysql-repository.md) | 部分被替代 | 2026-12-21 | 网页只读视图复用生产 MySQL 仓储 |
 | [0014](0014-daily-review-v2.md) | 被替代 | 2026-11-14 | 每日审核新版流程历史提案 |
 | [0015](0015-rule-lifecycle.md) | 采用 | 2026-11-16 | 规则包预检与生命周期 |
-| [0016](0016-miniapp-entry-and-featured-posts.md) | 采用 | 2026-12-21 | 微信小程序唯一入口与首页精选微博 |
+| [0016](0016-miniapp-entry-and-featured-posts.md) | 部分被替代 | 2026-12-21 | 微信小程序唯一入口与首页精选微博 |
 | [0017](0017-bijie-family.md) | 部分被替代 | 2026-12-22 | 将溺爱式喂养替换为比格之家 |
 | [0018](0018-miniapp-category-swap.md) | 部分被替代 | 2026-12-22 | 比格之家与钱村花名互换分类层级 |
 | [0019](0019-category-copy-and-family-kind.md) | 部分被替代 | 2026-12-22 | 分类展示文案、钱钱花名册与比格之家现实类型 |
@@ -28,6 +28,7 @@
 | [0021](0021-homepage-footer-information-contract.md) | 采用 | 2026-12-24 | 首页底注信息不随视觉改版静默删除 |
 | [0022](0022-fixed-media-indicators.md) | 采用 | 2026-12-24 | 媒体轮播指示器固定显示 |
 | [0023](0023-featured-posts-operations.md) | 采用 | 2026-12-25 | 精选微博清单使用生产 MySQL 维护 |
+| [0024](0024-close-public-web-access.md) | 采用 | 2026-12-25 | 关闭运维网页公网访问并移除 Web 内容 |
 
 2026-12-21 解决了 `0004` 和 `0006` 的历史重复编号：候选分类边界与规则变更
 审计保留原编号，每日审核新版流程和规则生命周期分别改为 `0014` 与 `0015`。

@@ -73,10 +73,17 @@
 
 每次代码合入 `main` 后必须对生产 `weibo-api` 验收：
 
-- 微信小程序是唯一正式产品入口；以下网页检查只用于生产验收和运维核验。
-- `/healthz` 健康检查通过。
-- 首页、分类页、搜索页和真实 `/post/{id}` 详情页返回成功。
-- `/img` 图片代理返回真实图片，且非新浪图床域名被拒绝。
+- 微信小程序是唯一正式产品入口；`weibo-api` 关闭 `PUBLIC` 访问，只保留 `MINIAPP`
+  访问类型，不得为验收重新开启公网访问。
+- 云托管控制台或 CLI 显示服务状态正常、当前版本对应本次 `main` 提交，容器健康
+  检查 `/healthz` 通过。
+- 通过微信开发者工具或体验版调用云托管服务，确认 `/api/v1/healthz`、
+  `/api/v1/bootstrap`、`/api/v1/featured`、`/api/v1/posts`、`/api/v1/search` 和真实
+  `/api/v1/posts/{id}` 正常；视频微博按需解析接口正常，`/api/v1/media/image`
+  能返回真实图片并拒绝非新浪图床域名。
+- 旧网页路由 `/`、`/memes`、`/fan-memes`、`/meme/{slug}`、`/search`、
+  `/post/{pid}`、`/img`、`/video/{pid}`，以及 `/docs`、`/redoc`、
+  `/openapi.json` 均不存在。
 - 运行态验收和人工核对均成功后才能标记发布完成；任一核心检查失败，本次发布不得标记为成功。
 
 ## 回滚与发布记录
