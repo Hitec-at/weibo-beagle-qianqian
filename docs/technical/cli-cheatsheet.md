@@ -195,8 +195,17 @@ scripts/run-daily-ops.sh
 ## 精选微博清单（生产 MySQL 人工运营）
 
 ```bash
-# 查看当前启用和停用的清单记录
+# 查看当前生效的卡片、1 起始媒体位置和媒体类型
 .venv/bin/python featured_ops.py --db-env-file cloudrun.private show
+
+# 只读预检：修改第 1 张卡片为指定微博的第 4 个媒体
+.venv/bin/python featured_ops.py --db-env-file cloudrun.private set \
+  1 4970565479960274:4
+
+# 确认预检结果后只写这一张卡片，保留其余卡片和顺序
+.venv/bin/python featured_ops.py --db-env-file cloudrun.private set \
+  --apply --batch-id featured-YYYYMMDD \
+  1 4970565479960274:4
 
 # 只读预检：校验微博是否存在、媒体序号是否有效，不写生产库
 .venv/bin/python featured_ops.py --db-env-file cloudrun.private replace \
@@ -208,9 +217,11 @@ scripts/run-daily-ops.sh
   4970565479960274 4999440233142044 5199967518984061 5161924133912999 4969387518070243
 ```
 
-顺序即首页轮播顺序，最多 5 条。每项默认引用原帖第一个媒体；需要指定其他媒体
-时在微博 ID 后追加 `:序号`（从 0 开始），例如 `5161924133912999:2`。调整清单
-不提交代码、不触发部署；`--apply` 必须在预检通过后执行。
+顺序即首页轮播顺序，最多 5 条。卡片位置和媒体序号都从 1 开始；每项默认引用
+原帖第 1 个媒体，需要指定时追加 `:序号`，例如 `5161924133912999:4` 使用原
+微博按原始顺序统一编号的第 4 个媒体（图片和视频统一计数）。`set` 只修改一张
+卡片并保留其他卡片；`replace` 用于整体换榜或重排。调整清单不提交代码、不触发
+部署；`--apply` 必须在预检通过后执行。
 
 ## 启动后端 API（仅本地测试）
 

@@ -117,20 +117,38 @@ scripts/run-daily-ops.sh
 维护命令默认只读预检，连接信息从本地被忽略的 `cloudrun.private` 读取：
 
 ```bash
+# 查看当前生效的 5 张卡片、媒体序号和图片/视频类型
 .venv/bin/python featured_ops.py --db-env-file cloudrun.private show
+
+# 只修改第 1 张卡片：微博 4970565479960274 的第 4 个媒体
+.venv/bin/python featured_ops.py --db-env-file cloudrun.private set \
+  1 4970565479960274:4
+
+# 确认预检结果后写入，其他卡片保持不变
+.venv/bin/python featured_ops.py --db-env-file cloudrun.private set \
+  --apply --batch-id featured-YYYYMMDD \
+  1 4970565479960274:4
+
+# 整体替换或重排时按顺序列出全部卡片
 .venv/bin/python featured_ops.py --db-env-file cloudrun.private replace \
   4970565479960274 4999440233142044 5199967518984061 5161924133912999 4969387518070243
 
-# 确认预检结果后正式写入，并记录 daily_ops_batches 批次
+# 确认整体预检结果后正式写入，并记录 daily_ops_batches 批次
 .venv/bin/python featured_ops.py --db-env-file cloudrun.private replace \
   --apply --batch-id featured-YYYYMMDD \
   4970565479960274 4999440233142044 5199967518984061 5161924133912999 4969387518070243
 ```
 
-每项只写微博 ID 时默认引用原帖第一个媒体；要指定其他媒体时写
-`微博ID:媒体序号`，序号从 0 开始。`--apply` 会先停用旧清单，再写入新顺序并
-记录批次；首次写入会创建 `featured_posts` 表。代码上线前应先完成首次写入，
-避免发布窗口缺表导致首页没有精选内容。
+`show` 只列出当前启用卡片，并同时显示 1 起始的 `position`、`media_position`
+以及 `media_type`。`set <位置> <微博ID>[:<媒体序号>]` 只修改目标卡片，保留
+其他卡片和顺序；当前卡位不存在或新微博已在其他位置时会被拒绝，新增或重排
+使用 `replace`。
+
+运营输入的卡片位置和媒体序号均从 1 开始。每项只写微博 ID 时默认引用第 1 个
+媒体；`微博ID:4` 表示按原微博的媒体顺序统一编号的第 4 个媒体，图片和视频不
+分别编号。脚本在写入数据库时减去 1，`featured_posts.media_index` 仍保存 0 起始
+的内部索引。所有命令默认只读预检，只有显式传入 `--apply` 才写入并记录批次；
+首次整体写入会创建 `featured_posts` 表。
 
 ## 本地测试
 
