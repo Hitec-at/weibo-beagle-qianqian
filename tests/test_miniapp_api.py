@@ -652,6 +652,65 @@ class MiniAppApiTest(unittest.TestCase):
         )["data"]
         self.assertEqual(fan_posts["total"], 0)
 
+    def test_group_scope_combines_child_types_and_deduplicates_results(self) -> None:
+        conn = store.connect()
+        try:
+            conn.executemany(
+                "INSERT INTO post_memes (post_id, meme_slug, matched_by) "
+                "VALUES (?, ?, ?)",
+                [
+                    ("101", "cunzhang", "curated"),
+                    ("104", "chongni", "curated"),
+                ],
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        placements = self._current_placements()
+        for position, node_id in enumerate(
+            ("meme:chongni", "mengqian-interactions"),
+            start=1,
+        ):
+            placements[node_id]["parent_id"] = "fan-memes"
+            placements[node_id]["sort_order"] = 100 + position * 10
+        self._write_category_layout(list(placements.values()), revision=3)
+
+        repo = get_repository()
+        where, params = repo._scope_where("fan-memes")
+        self.assertEqual(where.count("FROM post_memes"), 1)
+        self.assertEqual(where.count("FROM post_aliases"), 1)
+        self.assertEqual(where.count("FROM post_categories"), 1)
+        self.assertEqual(len(params), 9)
+
+        categories = miniapp_api.categories()["data"]["categories"]
+        fan = next(item for item in categories if item["id"] == "fan-memes")
+        self.assertEqual(fan["count"], 3)
+
+        listed = miniapp_api.list_posts(
+            feed="home",
+            meme="",
+            category="fan-memes",
+            page=1,
+            page_size=20,
+            sort="latest",
+        )["data"]
+        self.assertEqual(listed["total"], 3)
+        self.assertEqual(
+            [item["id"] for item in listed["items"]],
+            ["101", "102", "104"],
+        )
+
+        searched = miniapp_api.search_posts(
+            q="官宣",
+            category="fan-memes",
+            page=1,
+            page_size=20,
+            sort="relevance",
+        )["data"]
+        self.assertEqual(searched["total"], 1)
+        self.assertEqual([item["id"] for item in searched["items"]], ["104"])
+
     def test_invalid_category_layout_falls_back_to_code_baseline(self) -> None:
         self._write_category_layout(
             [
