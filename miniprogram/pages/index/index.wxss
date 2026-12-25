@@ -280,26 +280,26 @@
   min-height: 210rpx;
   padding: 29rpx 27rpx 25rpx;
   overflow: hidden;
-  background: #fffefb;
+  background: #f1f9ec;
   border: 1rpx solid rgba(145, 174, 129, 0.27);
   border-radius: 38rpx;
   box-shadow: 0 8rpx 24rpx rgba(64, 93, 57, 0.05);
 }
 
 .category-card:nth-child(1) {
-  background: #fffefb;
+  background: #f1f9ec;
 }
 
 .category-card:nth-child(2) {
-  background: #ecf6e3;
+  background: #ebf6e4;
 }
 
 .category-card:nth-child(3) {
-  background: #f2f7e6;
+  background: #e5f4dd;
 }
 
 .category-card:nth-child(4) {
-  background: #e8f3e0;
+  background: #dff1d5;
 }
 
 .category-name {

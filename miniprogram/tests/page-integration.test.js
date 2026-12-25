@@ -96,6 +96,37 @@ test("home and category templates omit internal counts, marks, and hierarchy lab
   assert.match(read("pages/detail/detail.wxml"), /内容来自公开微博，版权归原作者所有。/);
 });
 
+test("category cards keep alternating light-green tones with even steps", () => {
+  const homeStyles = read("pages/index/index.wxss");
+  const categoryStyles = read("pages/category/category.wxss");
+
+  assert.match(
+    homeStyles,
+    /\.category-card:nth-child\(1\)\s*\{\s*background:\s*#f1f9ec;\s*\}/
+  );
+  assert.match(
+    homeStyles,
+    /\.category-card:nth-child\(2\)\s*\{\s*background:\s*#ebf6e4;\s*\}/
+  );
+  assert.match(
+    homeStyles,
+    /\.category-card:nth-child\(3\)\s*\{\s*background:\s*#e5f4dd;\s*\}/
+  );
+  assert.match(
+    homeStyles,
+    /\.category-card:nth-child\(4\)\s*\{\s*background:\s*#dff1d5;\s*\}/
+  );
+  assert.doesNotMatch(homeStyles, /\.category-card[^{]*\{[^}]*background:\s*#fffefb/);
+  assert.match(
+    categoryStyles,
+    /\.child-card\s*\{[\s\S]*background:\s*#f1f9ec;/
+  );
+  assert.match(
+    categoryStyles,
+    /\.child-card:nth-child\(2n\)\s*\{\s*background:\s*#e8f5e0;\s*\}/
+  );
+});
+
 test("home uses a portrait peeking carousel without a photo backdrop", () => {
   const home = read("pages/index/index.wxml");
   const styles = read("pages/index/index.wxss");
