@@ -618,3 +618,191 @@ test("leaf category loads hot posts directly and keeps CP badges", async () => {
     loaded.restore();
   }
 });
+
+test("homepage shares the current carousel image through both WeChat menus", async () => {
+  const shareMenuCalls = [];
+  const app = {
+    getClient() {
+      return {
+        async requestData(path) {
+          if (path === "/bootstrap") {
+            return {
+              categories,
+              time_range: { min_date: "", max_date: "" },
+              notice: ""
+            };
+          }
+          if (path === "/featured") {
+            return {
+              items: [
+                {
+                  id: "first",
+                  text: "第一张",
+                  featured_media: {
+                    type: "image",
+                    thumb: "https://wx.example/first-thumb.jpg",
+                    url: "https://wx.example/first.jpg"
+                  }
+                },
+                {
+                  id: "second",
+                  text: "第二张",
+                  featured_media: {
+                    type: "image",
+                    thumb: "https://wx.example/second-thumb.jpg",
+                    url: "https://wx.example/second.jpg"
+                  }
+                }
+              ]
+            };
+          }
+          throw new Error("unexpected request: " + path);
+        }
+      };
+    }
+  };
+  const loaded = loadPage("../pages/index/index", {
+    app,
+    wx: {
+      showShareMenu(options) {
+        shareMenuCalls.push(options);
+      }
+    }
+  });
+  try {
+    await loaded.page.onLoad();
+    assert.deepEqual(shareMenuCalls[0].menus, [
+      "shareAppMessage",
+      "shareTimeline"
+    ]);
+    loaded.page.onCarouselChange({ detail: { current: 1 } });
+    assert.deepEqual(loaded.page.onShareAppMessage(), {
+      title: "比格钱钱｜钱钱的快乐日常",
+      path: "/pages/index/index",
+      imageUrl: "https://wx.example/second.jpg"
+    });
+    assert.deepEqual(loaded.page.onShareTimeline(), {
+      title: "比格钱钱｜钱钱的快乐日常",
+      query: "",
+      imageUrl: "https://wx.example/second.jpg"
+    });
+  } finally {
+    loaded.restore();
+  }
+});
+
+test("category and search pages share their current scope", async () => {
+  const app = {
+    getClient() {
+      return {
+        async requestData(path) {
+          if (path === "/categories") return { categories };
+          return {
+            items: [
+              {
+                id: "p1",
+                text: "纸尿裤",
+                media: [
+                  { type: "image", url: "https://wx.example/result.jpg" }
+                ]
+              }
+            ],
+            total: 1,
+            page: 1,
+            has_more: false
+          };
+        }
+      };
+    }
+  };
+  const category = loadPage("../pages/category/category", { app });
+  try {
+    await category.page.onLoad({ category: "memes" });
+    assert.equal(category.page.onShareAppMessage().path, "/pages/category/category?category=memes");
+    assert.equal(category.page.onShareTimeline().query, "category=memes");
+    assert.equal(category.page.onShareAppMessage().title, "N宗罪｜比格钱钱");
+  } finally {
+    category.restore();
+  }
+
+  const search = loadPage("../pages/search/search", { app });
+  try {
+    await search.page.onLoad({
+      q: "%E7%BA%B8%E5%B0%BF%E8%A3%A4",
+      category: "meme%3Achishi",
+      scopeName: "%E5%90%83%E5%B1%8E"
+    });
+    const message = search.page.onShareAppMessage();
+    assert.match(message.path, /^\/pages\/search\/search\?/);
+    assert.match(message.path, /category=meme%3Achishi/);
+    assert.equal(message.imageUrl, "https://wx.example/result.jpg");
+    assert.equal(search.page.onShareTimeline().query, message.path.split("?")[1]);
+  } finally {
+    search.restore();
+  }
+});
+
+test("feed and detail pages share the current list and post", async () => {
+  const post = {
+    id: "42",
+    text: "钱钱偷吃纸尿裤",
+    is_long_text: false,
+    original_url: "https://weibo.com/42/5001",
+    media: [
+      {
+        type: "video",
+        poster: "https://wx.example/poster.jpg",
+        source: 0,
+        video_index: 0
+      }
+    ],
+    source: null,
+    memes: [],
+    counts: { likes: 1, reposts: 2, comments: 3 },
+    time_text: "今天"
+  };
+  const app = {
+    getClient() {
+      return {
+        async requestData(path) {
+          if (path === "/posts") {
+            return { items: [post], page: 1, has_more: false };
+          }
+          if (path === "/posts/42") return post;
+          throw new Error("unexpected request: " + path);
+        }
+      };
+    }
+  };
+
+  const feed = loadPage("../pages/feed/feed", { app });
+  try {
+    feed.page.onLoad({
+      feed: "home",
+      meme: "meme%3Achishi",
+      title: "%E5%90%83%E5%B1%8E",
+      grid: "1"
+    });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const message = feed.page.onShareAppMessage();
+    assert.equal(message.title, "吃屎｜比格钱钱");
+    assert.match(message.path, /grid=1/);
+    assert.equal(feed.page.onShareTimeline().query, message.path.split("?")[1]);
+  } finally {
+    feed.restore();
+  }
+
+  const detail = loadPage("../pages/detail/detail", { app });
+  try {
+    detail.page.onLoad({ id: "42" });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(detail.page.onShareAppMessage(), {
+      title: "钱钱偷吃纸尿裤｜比格钱钱",
+      path: "/pages/detail/detail?id=42",
+      imageUrl: "https://wx.example/poster.jpg"
+    });
+    assert.equal(detail.page.onShareTimeline().query, "id=42");
+  } finally {
+    detail.restore();
+  }
+});

@@ -175,6 +175,31 @@ test("detail enables inline image swiping while feeds keep compact grids", () =>
   assert.match(styles, /height:\s*806rpx/);
 });
 
+test("all pages expose native friend and timeline sharing", () => {
+  const pages = [
+    "pages/index/index",
+    "pages/category/category",
+    "pages/search/search",
+    "pages/feed/feed",
+    "pages/detail/detail"
+  ];
+
+  pages.forEach(page => {
+    const script = read(page + ".js");
+    assert.match(script, /onShareAppMessage\s*\(/);
+    assert.match(script, /onShareTimeline\s*\(/);
+    assert.match(script, /enableShareMenu\(\)/);
+  });
+
+  const detail = read("pages/detail/detail.wxml");
+  const detailStyles = read("pages/detail/detail.wxss");
+  assert.match(
+    detail,
+    /<button class="share-button" open-type="share">分享给朋友<\/button>/
+  );
+  assert.match(detailStyles, /\.share-button::after\s*\{[\s\S]*border:\s*0;/);
+});
+
 test("detail media counter and dots stay fixed outside the swiper", () => {
   const gallery = read("components/media-gallery/media-gallery.wxml");
   const styles = read("components/media-gallery/media-gallery.wxss");

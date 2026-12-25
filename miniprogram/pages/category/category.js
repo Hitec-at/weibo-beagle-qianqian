@@ -9,6 +9,10 @@ const {
   findCategory,
   resolveCategoryId
 } = require("../../utils/catalog");
+const {
+  buildCategoryShare,
+  enableShareMenu
+} = require("../../utils/share");
 
 Page({
   data: {
@@ -32,6 +36,7 @@ Page({
   },
 
   onLoad(options) {
+    enableShareMenu();
     const categoryId = resolveCategoryId(
       decodeOption((options && options.category) || "")
     );
@@ -201,5 +206,21 @@ Page({
     const id = event.currentTarget.dataset.id;
     if (!id) return;
     wx.navigateTo({ url: buildCategoryPageUrl(id) });
+  },
+
+  shareCard() {
+    return buildCategoryShare(
+      this.data.categoryId,
+      this.data.title,
+      this.data.posts
+    );
+  },
+
+  onShareAppMessage() {
+    return this.shareCard().appMessage;
+  },
+
+  onShareTimeline() {
+    return this.shareCard().timeline;
   }
 });

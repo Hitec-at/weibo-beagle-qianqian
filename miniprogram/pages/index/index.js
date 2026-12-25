@@ -5,6 +5,10 @@ const {
   normaliseFeaturedItems,
   visibleCategories
 } = require("../../utils/catalog");
+const {
+  buildHomeShare,
+  enableShareMenu
+} = require("../../utils/share");
 
 function formatChineseDate(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ""));
@@ -37,6 +41,7 @@ Page({
   },
 
   onLoad() {
+    enableShareMenu();
     return this.refresh();
   },
 
@@ -95,6 +100,21 @@ Page({
     wx.navigateTo({
       url: "/pages/detail/detail?id=" + encodeURIComponent(id)
     });
+  },
+
+  shareCard() {
+    const carousel = this.data.carousel || [];
+    const current =
+      carousel[this.data.carouselIndex] || carousel[0] || {};
+    return buildHomeShare(current);
+  },
+
+  onShareAppMessage() {
+    return this.shareCard().appMessage;
+  },
+
+  onShareTimeline() {
+    return this.shareCard().timeline;
   },
 
   onCarouselChange(event) {
