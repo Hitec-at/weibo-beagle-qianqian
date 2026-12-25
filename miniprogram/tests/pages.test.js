@@ -37,25 +37,62 @@ const categories = [
         count: 1
       },
       {
-        id: "qiancun-huaming",
-        kind: "group",
-        name: "花名册",
-        description: "大家给钱钱起的各种外号。",
+        id: "meme:cunzhang",
+        name: "钱田村故事",
+        description: "钱田村系列整活：垃圾分类、上贡、审案都归钱村长管。",
+        visible: true,
+        order: 6,
+        count: 1
+      },
+      {
+        id: "alias:cunzhang",
+        kind: "alias",
+        alias_key: "cunzhang",
+        name: "村长",
+        description: "大家叫钱钱“村长”，钱田村梗的头号称呼。",
         visible: true,
         order: 7,
-        count: 1,
-        children: [
-          {
-            id: "alias:cunzhang",
-            kind: "alias",
-            alias_key: "cunzhang",
-            name: "村长",
-            description: "大家叫钱钱“村长”，钱田村梗的头号称呼。",
-            visible: true,
-            order: 1,
-            count: 1
-          }
-        ]
+        count: 1
+      },
+      {
+        id: "alias:yang-qianqian",
+        kind: "alias",
+        alias_key: "yang-qianqian",
+        name: "杨钱钱",
+        description: "小杨和钱钱的合体称呼，自带家属感。",
+        visible: true,
+        order: 8,
+        count: 0
+      },
+      {
+        id: "alias:lao-zhu",
+        kind: "alias",
+        alias_key: "lao-zhu",
+        name: "老猪",
+        description: "听着像嫌弃，其实是粉丝对钱钱的亲昵称呼。",
+        visible: true,
+        order: 9,
+        count: 1
+      },
+      {
+        id: "alias:hua-zhu",
+        kind: "alias",
+        alias_key: "hua-zhu",
+        name: "花猪",
+        description: "形容钱钱三色毛和乡土气质的爱称。",
+        visible: true,
+        order: 10,
+        count: 0
+      },
+      {
+        id: "alias:gonggong",
+        kind: "alias",
+        alias_key: "gonggong",
+        name: "公公",
+        description: "粉丝在互动评论里给钱钱起的戏称。",
+        visible: true,
+        order: 11,
+        count: 0
       }
     ]
   },
@@ -455,7 +492,7 @@ test("category group stays on children until a scoped search is submitted", asyn
   }
 });
 
-test("nested category group displays its aliases before loading a leaf list", async () => {
+test("legacy roster links return to the i钱创作 directory", async () => {
   const requests = [];
   const app = {
     getClient() {
@@ -471,11 +508,12 @@ test("nested category group displays its aliases before loading a leaf list", as
   const loaded = loadPage("../pages/category/category", { app });
   try {
     await loaded.page.onLoad({ category: "qiancun-huaming" });
+    assert.equal(loaded.page.data.categoryId, "fan-memes");
     assert.equal(loaded.page.data.isGroup, true);
-    assert.equal(loaded.page.data.title, "花名册");
+    assert.equal(loaded.page.data.title, "i钱创作");
     assert.deepEqual(
       loaded.page.data.children.map(item => item.name),
-      ["村长"]
+      ["胖爪爪", "钱田村故事", "村长", "杨钱钱", "老猪", "花猪", "公公"]
     );
     assert.equal(requests.filter(item => item.path === "/posts").length, 0);
   } finally {

@@ -8,6 +8,7 @@ const {
   decodeOption,
   findCategory,
   normaliseFeaturedItems,
+  resolveCategoryId,
   visibleCategories
 } = require("../utils/catalog");
 
@@ -43,21 +44,46 @@ const categories = [
         count: 2
       },
       {
-        id: "qiancun-huaming",
-        kind: "group",
-        name: "花名册",
+        id: "meme:cunzhang",
+        name: "钱田村故事",
+        visible: true,
+        order: 6,
+        count: 1
+      },
+      {
+        id: "alias:cunzhang",
+        name: "村长",
         visible: true,
         order: 7,
-        count: 1,
-        children: [
-          {
-            id: "alias:cunzhang",
-            name: "村长",
-            visible: true,
-            order: 1,
-            count: 1
-          }
-        ]
+        count: 1
+      },
+      {
+        id: "alias:yang-qianqian",
+        name: "杨钱钱",
+        visible: true,
+        order: 8,
+        count: 1
+      },
+      {
+        id: "alias:lao-zhu",
+        name: "老猪",
+        visible: true,
+        order: 9,
+        count: 1
+      },
+      {
+        id: "alias:hua-zhu",
+        name: "花猪",
+        visible: true,
+        order: 10,
+        count: 1
+      },
+      {
+        id: "alias:gonggong",
+        name: "公公",
+        visible: true,
+        order: 11,
+        count: 1
       }
     ]
   },
@@ -97,20 +123,29 @@ test("visibleCategories keeps backend order and visible entries only", () => {
   assert.deepEqual(items[0].children.map(item => item.id), ["meme:chishi"]);
   assert.deepEqual(
     items[1].children.map(item => item.id),
-    ["meme:pangzhuazhua", "qiancun-huaming"]
+    [
+      "meme:pangzhuazhua",
+      "meme:cunzhang",
+      "alias:cunzhang",
+      "alias:yang-qianqian",
+      "alias:lao-zhu",
+      "alias:hua-zhu",
+      "alias:gonggong"
+    ]
   );
-  assert.equal(items[1].children[1].children[0].id, "alias:cunzhang");
 });
 
-test("findCategory resolves root, nested and third-level scopes", () => {
+test("findCategory resolves direct children and the legacy roster link", () => {
   assert.equal(findCategory(categories, "memes").node.name, "N宗罪");
   assert.equal(findCategory(categories, "meme:chongni").node.name, "比格之家");
   const nested = findCategory(categories, "meme:chishi");
   assert.equal(nested.node.name, "吃屎");
   assert.equal(nested.parent.id, "memes");
-  const deep = findCategory(categories, "alias:cunzhang");
-  assert.equal(deep.node.name, "村长");
-  assert.equal(deep.parent.id, "qiancun-huaming");
+  const direct = findCategory(categories, "alias:cunzhang");
+  assert.equal(direct.node.name, "村长");
+  assert.equal(direct.parent.id, "fan-memes");
+  assert.equal(resolveCategoryId("qiancun-huaming"), "fan-memes");
+  assert.equal(findCategory(categories, "qiancun-huaming").node.id, "fan-memes");
   assert.equal(findCategory(categories, "missing"), null);
 });
 

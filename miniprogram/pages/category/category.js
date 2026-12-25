@@ -6,7 +6,8 @@ const {
   buildListRequest,
   buildSearchRequest,
   decodeOption,
-  findCategory
+  findCategory,
+  resolveCategoryId
 } = require("../../utils/catalog");
 
 Page({
@@ -31,7 +32,9 @@ Page({
   },
 
   onLoad(options) {
-    const categoryId = decodeOption((options && options.category) || "");
+    const categoryId = resolveCategoryId(
+      decodeOption((options && options.category) || "")
+    );
     this._requestSeq = 0;
     this.setData({ categoryId });
     return this.loadCategory();
