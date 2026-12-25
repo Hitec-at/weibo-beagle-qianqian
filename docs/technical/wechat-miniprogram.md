@@ -152,6 +152,50 @@ scripts/run-daily-ops.sh
 的内部索引。所有命令默认只读预检，只有显式传入 `--apply` 才写入并记录批次；
 首次整体写入会创建 `featured_posts` 表。
 
+## 分类布局维护
+
+分类名称和默认层级保留在代码基线中；人工调整后的父级和顺序存生产 MySQL 的
+`miniapp_category_layout` 表，版本号存
+`miniapp_category_layout_state`。目录仍固定两级：“N宗罪”和“i钱创作”只作为
+分组，“萌钱互动”、“比格之家”、内容专题及公开称呼是内容节点。同一分类只能
+展示微博或展示子项，不能同时承担两种用途。
+
+维护命令默认只读预检；位置从 1 开始。正式写入必须同时传入预览返回的版本号和
+`--apply`，布局、版本和批次记录在同一事务提交：
+
+```bash
+# 当前目录、节点 ID、类型、位置和版本
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private show --json
+
+# 只读预检：在原父级内把“钱田村故事”移到第 1 位
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private move \
+  钱田村故事 --position 1
+
+# 确认预检版本后正式写入
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private move \
+  钱田村故事 --position 1 --apply --expect-revision <预览版本> \
+  --batch-id catalog-YYYYMMDD
+
+# 移入另一个分组或提为一级
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private move \
+  钱田村故事 --parent N宗罪 --position 1
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private move \
+  钱田村故事 --root --position 1
+
+# 完整替换某个分组或一级目录的顺序；必须列出全部当前直属节点
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private order \
+  i钱创作 钱田村故事 胖爪爪 村长 杨钱钱 老猪 花猪 公公
+
+# 预览并恢复某次调整前的完整布局；回滚本身也记录为新批次
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private rollback \
+  --batch catalog-YYYYMMDD
+```
+
+命令同时接受稳定 ID 和中文名，中文名重复时必须改用 ID。`order` 要求节点集合
+与目标组完全一致，漏项、重复或试图改变节点模式都会被拒绝。分组节点的收录数量
+和组内搜索按当前直属子项去重汇总；移动内容节点只改变展示位置，不改变微博分类
+关系。布局缺失或不合法时，后台回退到代码基线。
+
 ## 本地测试
 
 ```bash

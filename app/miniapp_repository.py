@@ -64,6 +64,18 @@ class Repository:
     placeholder: str = "?"
     search_like_sql: str = "text_plain LIKE ? ESCAPE '\\'"
 
+    def get_category_layout(self) -> dict:
+        return {"revision": 0, "nodes": []}
+
+    def effective_category_tree(self) -> list[dict]:
+        cached = getattr(self, "_effective_category_tree_cache", None)
+        if cached is None:
+            from app.miniapp_catalog import build_effective_category_tree
+
+            cached = build_effective_category_tree(self)
+            self._effective_category_tree_cache = cached
+        return cached
+
     def _query_all(self, sql: str, params: tuple[Any, ...] = ()) -> list[dict]:
         raise NotImplementedError
 
@@ -145,42 +157,22 @@ class Repository:
         return terms, where, tuple(params)
 
     def _scope_where(self, scope: str) -> tuple[str, tuple[Any, ...]]:
-        if scope == "memes":
-            return (
-                "EXISTS (SELECT 1 FROM post_memes pm "
-                "JOIN memes m ON m.slug = pm.meme_slug "
-                "WHERE pm.post_id = posts.id "
-                "AND m.kind = 'behavior' AND m.status = 'active')",
-                (),
+        if scope in {"memes", "fan-memes"}:
+            tree = self.effective_category_tree()
+            group = next(
+                (item for item in tree if str(item.get("id") or "") == scope),
+                None,
             )
-        if scope == "fan-memes":
-            promoted = tuple(sorted(config.TOP_LEVEL_MEME_SLUGS))
-            fan_params: list[Any] = list(promoted)
-            excluded = ""
-            if promoted:
-                placeholders = ", ".join(
-                    self.placeholder for _ in promoted
-                )
-                excluded = f" AND m.slug NOT IN ({placeholders})"
-            fan_sql = (
-                "EXISTS (SELECT 1 FROM post_memes pm "
-                "JOIN memes m ON m.slug = pm.meme_slug "
-                "WHERE pm.post_id = posts.id "
-                "AND m.kind = 'fan_fiction' AND m.status = 'active'"
-                f"{excluded})"
-            )
-            alias_keys = tuple(
-                str(item["key"]) for item in config.PUBLIC_ENTITY_ALIAS_DEFINITIONS
-            )
-            if not alias_keys:
-                return fan_sql, tuple(fan_params)
-            placeholders = ", ".join(self.placeholder for _ in alias_keys)
-            return (
-                f"({fan_sql} OR posts.id IN ("
-                "SELECT pa.post_id FROM post_aliases pa "
-                f"WHERE pa.alias_key IN ({placeholders})))",
-                (*fan_params, *alias_keys),
-            )
+            children = (group or {}).get("children") or []
+            if not children:
+                return "1=0", ()
+            clauses: list[str] = []
+            params: list[Any] = []
+            for child in children:
+                child_where, child_params = self._scope_where(str(child["id"]))
+                clauses.append(f"({child_where})")
+                params.extend(child_params)
+            return " OR ".join(clauses), tuple(params)
         # 旧花名册范围仅用于兼容已发布客户端和搜索参数，不作为目录节点展示。
         if scope == "qiancun-huaming":
             alias_keys = tuple(
@@ -440,6 +432,41 @@ class SQLiteRepository(Repository):
         finally:
             conn.close()
 
+    def get_category_layout(self) -> dict:
+        cached = getattr(self, "_category_layout_cache", None)
+        if cached is not None:
+            return cached
+        conn = store.connect()
+        try:
+            try:
+                state = conn.execute(
+                    "SELECT revision FROM miniapp_category_layout_state "
+                    "WHERE id = 1"
+                ).fetchone()
+                rows = conn.execute(
+                    "SELECT node_id, parent_id, sort_order "
+                    "FROM miniapp_category_layout "
+                    "ORDER BY parent_id, sort_order, node_id"
+                ).fetchall()
+            except sqlite3.OperationalError:
+                layout = {"revision": 0, "nodes": []}
+            else:
+                layout = {
+                    "revision": int(state["revision"]) if state else 0,
+                    "nodes": [
+                        {
+                            "node_id": str(row["node_id"]),
+                            "parent_id": str(row["parent_id"] or ""),
+                            "sort_order": int(row["sort_order"] or 0),
+                        }
+                        for row in rows
+                    ],
+                }
+        finally:
+            conn.close()
+        self._category_layout_cache = layout
+        return layout
+
 
 class MySQLRepository(Repository):
     backend_name: str = "mysql"
@@ -483,6 +510,47 @@ class MySQLRepository(Repository):
                 return list(cursor.fetchall())
         finally:
             conn.close()
+
+    def get_category_layout(self) -> dict:
+        cached = getattr(self, "_category_layout_cache", None)
+        if cached is not None:
+            return cached
+        conn = self._connect()
+        try:
+            with conn.cursor() as cursor:
+                try:
+                    cursor.execute(
+                        "SELECT revision FROM miniapp_category_layout_state "
+                        "WHERE id = 1"
+                    )
+                    state = cursor.fetchone()
+                    cursor.execute(
+                        "SELECT node_id, parent_id, sort_order "
+                        "FROM miniapp_category_layout "
+                        "ORDER BY parent_id, sort_order, node_id"
+                    )
+                    rows = cursor.fetchall()
+                except Exception as exc:
+                    code = exc.args[0] if getattr(exc, "args", None) else None
+                    if code != 1146:
+                        raise
+                    layout = {"revision": 0, "nodes": []}
+                else:
+                    layout = {
+                        "revision": int((state or {}).get("revision") or 0),
+                        "nodes": [
+                            {
+                                "node_id": str(row["node_id"]),
+                                "parent_id": str(row["parent_id"] or ""),
+                                "sort_order": int(row["sort_order"] or 0),
+                            }
+                            for row in rows
+                        ],
+                    }
+        finally:
+            conn.close()
+        self._category_layout_cache = layout
+        return layout
 
 
 def get_repository() -> Repository:

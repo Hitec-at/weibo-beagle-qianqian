@@ -223,6 +223,40 @@ scripts/run-daily-ops.sh
 卡片并保留其他卡片；`replace` 用于整体换榜或重排。调整清单不提交代码、不触发
 部署；`--apply` 必须在预检通过后执行。
 
+## 分类顺序与层级（生产 MySQL 人工运营）
+
+```bash
+# 查看当前目录、稳定 ID、节点模式和预览版本
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private show --json
+
+# 只读预检：把“钱田村故事”移到原分组第 1 位
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private move \
+  钱田村故事 --position 1
+
+# 按预览版本正式写入
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private move \
+  钱田村故事 --position 1 --apply --expect-revision <预览版本> \
+  --batch-id catalog-YYYYMMDD
+
+# 跨组移动或提为一级
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private move \
+  钱田村故事 --parent N宗罪 --position 1
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private move \
+  钱田村故事 --root --position 1
+
+# 整组排序：完整列出目标组当前直属子项
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private order \
+  i钱创作 钱田村故事 胖爪爪 村长 杨钱钱 老猪 花猪 公公
+
+# 回滚某次分类调整批次
+.venv/bin/python catalog_ops.py --db-env-file cloudrun.private rollback \
+  --batch catalog-YYYYMMDD
+```
+
+“N宗罪”和“i钱创作”是只挂子项的分组节点；其他现有分类是只挂微博的内容节点。
+命令接受中文名或稳定 ID，位置从 1 开始。所有修改默认只预览，正式写入必须带
+预览版本，布局、版本和批次记录在同一事务提交；回滚也会生成新批次。
+
 ## 启动后端 API（仅本地测试）
 
 ```bash
