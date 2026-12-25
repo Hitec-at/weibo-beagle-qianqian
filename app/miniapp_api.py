@@ -23,6 +23,11 @@ from weibo_links import original_url
 
 router = APIRouter(prefix="/api/v1", tags=["miniapp"])
 CST = timezone(timedelta(hours=8))
+CONTENT_NOTICE = (
+    "内容来自公开微博，版权归@比格钱钱 所有；"
+    "页面引用的评论、截图、图片、视频及转发素材，版权归相应原作者所有。"
+    "如涉侵权，请通过原微博联系删除。"
+)
 MAX_PAGE_SIZE = 20
 MAX_QUERY_LENGTH = 100
 MAX_IMAGE_BYTES = 900 * 1024
@@ -448,7 +453,7 @@ def bootstrap() -> dict:
                 "min_date": _fmt_date(time_range["min_ts"]),
                 "max_date": _fmt_date(time_range["max_ts"]),
             },
-            "notice": "内容来自公开微博，版权归原作者所有。",
+            "notice": CONTENT_NOTICE,
         }
     )
 
