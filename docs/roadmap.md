@@ -35,6 +35,8 @@
   不把动态版本号回写到 `main`。
 - 每日入口使用 `daily_ops.py run` 和 `scripts/run-daily-ops.sh`，通过
   `mysql_sync.py` 增量写入生产 MySQL；规则摘要变化时自动全量重分类。
+- 分类顺序和两级归属使用 `catalog_ops.py` 维护在生产 MySQL；调整默认预览、
+  显式写入并可按批次回滚，不因运营排序提交代码或触发部署。
 - 失败后的同日恢复与幂等重跑由 Issue #177 跟踪；转发用户级抓取与候选导出由
   Issue #178 跟踪。
 - 后续增加从 MySQL 导出本地私有备份的 CLI；导出文件不进入 Git、镜像或公开

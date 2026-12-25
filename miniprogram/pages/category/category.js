@@ -59,7 +59,9 @@ Page({
       if (!found) throw new Error("分类不存在");
       const node = found.node;
       const children = Array.isArray(node.children) ? node.children : [];
-      const isGroup = children.length > 0;
+      const isGroup =
+        node.node_type === "group" ||
+        (node.node_type == null && children.length > 0);
       const title = String(node.name || "分类");
       this.setData({
         title,

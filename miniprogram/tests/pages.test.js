@@ -492,6 +492,45 @@ test("category group stays on children until a scoped search is submitted", asyn
   }
 });
 
+test("an empty group stays a directory instead of loading posts", async () => {
+  const requests = [];
+  const app = {
+    getClient() {
+      return {
+        async requestData(path, data) {
+          requests.push({ path, data });
+          if (path === "/categories") {
+            return {
+              categories: [
+                {
+                  id: "fan-memes",
+                  name: "i钱创作",
+                  description: "大家给钱钱起的爱称、外号。",
+                  node_type: "group",
+                  visible: true,
+                  order: 10,
+                  count: 0,
+                  children: []
+                }
+              ]
+            };
+          }
+          return { items: [], total: 0, page: 1, has_more: false };
+        }
+      };
+    }
+  };
+  const loaded = loadPage("../pages/category/category", { app });
+  try {
+    await loaded.page.onLoad({ category: "fan-memes" });
+    assert.equal(loaded.page.data.isGroup, true);
+    assert.deepEqual(loaded.page.data.children, []);
+    assert.equal(requests.filter(item => item.path === "/posts").length, 0);
+  } finally {
+    loaded.restore();
+  }
+});
+
 test("legacy roster links return to the i钱创作 directory", async () => {
   const requests = [];
   const app = {

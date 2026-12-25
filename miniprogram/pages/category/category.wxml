@@ -35,6 +35,7 @@
         <view wx:if="{{item.description}}" class="child-description">{{item.description}}</view>
       </view>
     </view>
+    <view wx:if="{{!children.length}}" class="empty">暂无子分类</view>
   </view>
 
   <view wx:if="{{activeQuery || (!isGroup && !loading)}}" class="results-section">

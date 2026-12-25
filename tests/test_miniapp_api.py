@@ -14,6 +14,7 @@ import store
 from app import miniapp_api
 from app.miniapp_catalog import (
     PUBLIC_MEME_DESCRIPTIONS,
+    flatten_category_tree,
     public_meme_name,
     validate_scope,
 )
@@ -349,6 +350,71 @@ class MiniAppApiTest(unittest.TestCase):
         finally:
             conn.close()
 
+    def _write_category_layout(
+        self,
+        rows: list[dict],
+        *,
+        revision: int = 1,
+    ) -> None:
+        conn = store.connect()
+        try:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS miniapp_category_layout (
+                    node_id TEXT PRIMARY KEY,
+                    parent_id TEXT NOT NULL DEFAULT '',
+                    sort_order INTEGER NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL DEFAULT '',
+                    updated_by TEXT NOT NULL DEFAULT ''
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS miniapp_category_layout_state (
+                    id INTEGER PRIMARY KEY,
+                    revision INTEGER NOT NULL DEFAULT 0,
+                    updated_at TEXT NOT NULL DEFAULT '',
+                    updated_by TEXT NOT NULL DEFAULT ''
+                )
+                """
+            )
+            conn.execute("DELETE FROM miniapp_category_layout")
+            conn.execute("DELETE FROM miniapp_category_layout_state")
+            conn.execute(
+                "INSERT INTO miniapp_category_layout_state "
+                "(id, revision, updated_at, updated_by) "
+                "VALUES (1, ?, '2026-12-25T00:00:00Z', 'test')",
+                (revision,),
+            )
+            conn.executemany(
+                "INSERT INTO miniapp_category_layout "
+                "(node_id, parent_id, sort_order, updated_at, updated_by) "
+                "VALUES (?, ?, ?, '2026-12-25T00:00:00Z', 'test')",
+                [
+                    (
+                        str(row["node_id"]),
+                        str(row.get("parent_id") or ""),
+                        int(row["sort_order"]),
+                    )
+                    for row in rows
+                ],
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def _current_placements(self) -> dict[str, dict]:
+        tree = get_repository().effective_category_tree()
+        return {
+            str(row["id"]): {
+                "node_id": str(row["id"]),
+                "parent_id": str(row["parent_id"] or ""),
+                "sort_order": int(row["sort_order"]),
+            }
+            for row in flatten_category_tree(tree)
+        }
+
     def test_bootstrap_exposes_categories_and_range(self) -> None:
         result = miniapp_api.bootstrap()["data"]
 
@@ -444,7 +510,7 @@ class MiniAppApiTest(unittest.TestCase):
         )
         self.assertEqual(
             [item["order"] for item in alias_children],
-            [7, 8, 9, 10, 11],
+            [30, 40, 50, 60, 70],
         )
         alias_counts = {
             item["alias_key"]: item["count"] for item in alias_children
@@ -483,6 +549,139 @@ class MiniAppApiTest(unittest.TestCase):
         )
         self.assertEqual(validate_scope("qiancun-huaming"), "qiancun-huaming")
         self.assertTrue(all(item["description"] for item in result["categories"]))
+
+    def test_category_layout_reorders_moves_and_recomputes_group_scope(self) -> None:
+        placements = self._current_placements()
+        root_ids = [
+            "fan-memes",
+            "meme:pangzhuazhua",
+            "memes",
+            "meme:chongni",
+            "mengqian-interactions",
+        ]
+        for position, node_id in enumerate(root_ids, start=1):
+            placements[node_id]["parent_id"] = ""
+            placements[node_id]["sort_order"] = position * 10
+        fan_children = [
+            "meme:cunzhang",
+            "alias:cunzhang",
+            "alias:yang-qianqian",
+            "alias:lao-zhu",
+            "alias:hua-zhu",
+            "alias:gonggong",
+        ]
+        for position, node_id in enumerate(fan_children, start=1):
+            placements[node_id]["parent_id"] = "fan-memes"
+            placements[node_id]["sort_order"] = position * 10
+        self._write_category_layout(list(placements.values()), revision=7)
+
+        categories = miniapp_api.categories()["data"]["categories"]
+        self.assertEqual(
+            [item["id"] for item in categories],
+            root_ids,
+        )
+        self.assertEqual(categories[0]["node_type"], "group")
+        self.assertEqual(categories[1]["node_type"], "content")
+        self.assertEqual(categories[-1]["node_type"], "content")
+        fan = categories[0]
+        self.assertEqual(
+            [item["id"] for item in fan["children"]],
+            fan_children,
+        )
+        self.assertEqual(fan["count"], 1)
+        self.assertEqual(categories[1]["count"], 1)
+
+        fan_posts = miniapp_api.list_posts(
+            feed="home",
+            meme="",
+            category="fan-memes",
+            page=1,
+            page_size=20,
+            sort="latest",
+        )["data"]
+        self.assertEqual([item["id"] for item in fan_posts["items"]], ["104"])
+        fan_search = miniapp_api.search_posts(
+            q="胖爪爪",
+            category="fan-memes",
+            page=1,
+            page_size=20,
+            sort="relevance",
+        )["data"]
+        self.assertEqual(fan_search["total"], 0)
+        moved_posts = miniapp_api.list_posts(
+            feed="home",
+            meme="",
+            category="meme:pangzhuazhua",
+            page=1,
+            page_size=20,
+            sort="latest",
+        )["data"]
+        self.assertEqual([item["id"] for item in moved_posts["items"]], ["101"])
+
+    def test_empty_group_remains_a_group_with_no_scope(self) -> None:
+        placements = self._current_placements()
+        fan_child_ids = [
+            node_id
+            for node_id, row in placements.items()
+            if row["parent_id"] == "fan-memes"
+        ]
+        root_ids = [
+            "memes",
+            "fan-memes",
+            "meme:chongni",
+            "mengqian-interactions",
+            *fan_child_ids,
+        ]
+        for position, node_id in enumerate(root_ids, start=1):
+            placements[node_id]["parent_id"] = ""
+            placements[node_id]["sort_order"] = position * 10
+        self._write_category_layout(list(placements.values()), revision=2)
+
+        categories = miniapp_api.categories()["data"]["categories"]
+        fan = next(item for item in categories if item["id"] == "fan-memes")
+        self.assertEqual(fan["node_type"], "group")
+        self.assertEqual(fan["children"], [])
+        self.assertEqual(fan["count"], 0)
+        fan_posts = miniapp_api.list_posts(
+            feed="home",
+            meme="",
+            category="fan-memes",
+            page=1,
+            page_size=20,
+            sort="hot",
+        )["data"]
+        self.assertEqual(fan_posts["total"], 0)
+
+    def test_invalid_category_layout_falls_back_to_code_baseline(self) -> None:
+        self._write_category_layout(
+            [
+                {
+                    "node_id": "alias:lao-zhu",
+                    "parent_id": "mengqian-interactions",
+                    "sort_order": 10,
+                }
+            ],
+            revision=4,
+        )
+
+        categories = miniapp_api.categories()["data"]["categories"]
+        self.assertEqual(
+            [item["id"] for item in categories],
+            ["memes", "fan-memes", "meme:chongni", "mengqian-interactions"],
+        )
+        fan = next(item for item in categories if item["id"] == "fan-memes")
+        self.assertEqual(
+            [item["name"] for item in fan["children"]],
+            [
+                "胖爪爪",
+                "钱田村故事",
+                "村长",
+                "杨钱钱",
+                "老猪",
+                "花猪",
+                "公公",
+            ],
+        )
 
     def test_bijie_family_description_matches_real_family_interaction(self) -> None:
         description = PUBLIC_MEME_DESCRIPTIONS["chongni"]
