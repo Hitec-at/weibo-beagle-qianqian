@@ -127,6 +127,13 @@ ENTITY_ALIAS_DEFINITIONS = [
         "visible": False,
     },
     {
+        "key": "qian-qian",
+        "name": "浅钱",
+        "description": "粉丝在评论里对钱钱的候选称呼，暂不公开展示。",
+        "terms": ["浅钱", "浅钱哥"],
+        "visible": False,
+    },
+    {
         "key": "gonggong",
         "name": "公公",
         "description": "粉丝在互动评论里给钱钱起的戏称。",
