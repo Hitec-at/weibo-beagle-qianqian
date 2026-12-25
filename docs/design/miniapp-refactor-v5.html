@@ -1,0 +1,1912 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>比格钱钱小程序 · 白绿拼色视觉稿 v5</title>
+  <style>
+    :root {
+      --page: #c8dfb9;
+      --paper: #c8dfb9;
+      --surface: #ffffff;
+      --ink: #173a2b;
+      --muted: #516b58;
+      --line: #95b886;
+      --grass: #3f7d36;
+      --grass-deep: #2f672a;
+      --moss: #173a2b;
+      --mint: #e3f0d9;
+      --mint-soft: #eef6e8;
+      --sun: #efca65;
+      --stage: #3f7d36;
+      --stage-bright: #5b994b;
+      --shadow: 0 22px 55px rgba(20, 61, 34, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(255,255,255,.9), transparent 24%),
+        radial-gradient(circle at 88% 0%, rgba(244,220,134,.22), transparent 28%),
+        var(--page);
+      color: var(--ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body { padding: 38px 40px 64px; }
+
+    .board-head {
+      max-width: 1222px;
+      margin: 0 auto 28px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    .board-head h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      letter-spacing: -.02em;
+    }
+
+    .board-head p {
+      margin: 0;
+      color: #657565;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .board-note {
+      flex: 0 0 auto;
+      max-width: 390px;
+      padding: 12px 16px;
+      border: 1px solid #cfdec3;
+      border-radius: 15px;
+      background: rgba(255, 255, 251, .72);
+      color: #5e705e;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .board {
+      max-width: 1222px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 390px);
+      gap: 28px 26px;
+      align-items: start;
+    }
+
+    .screen-card { min-width: 0; }
+
+    .screen-caption {
+      min-height: 42px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: #617262;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .screen-caption strong {
+      display: block;
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .screen-no {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--moss);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .phone {
+      position: relative;
+      width: 390px;
+      height: 844px;
+      overflow: hidden;
+      border: 10px solid #24352b;
+      border-radius: 46px;
+      background: #f4f9ee;
+      box-shadow: var(--shadow);
+    }
+
+    .phone::before {
+      content: "";
+      position: absolute;
+      z-index: 30;
+      top: 8px;
+      left: 50%;
+      width: 105px;
+      height: 23px;
+      border-radius: 99px;
+      background: #24352b;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .phone-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--paper);
+    }
+
+    .phone-screen::after {
+      content: "";
+      position: absolute;
+      z-index: 25;
+      left: 50%;
+      bottom: 7px;
+      width: 110px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(36, 53, 43, .28);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .status-bar {
+      position: relative;
+      z-index: 5;
+      height: 35px;
+      flex: 0 0 auto;
+      padding: 11px 22px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .signal {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 10px;
+    }
+
+    .signal i {
+      width: 2px;
+      border-radius: 2px;
+      background: var(--ink);
+    }
+
+    .signal i:nth-child(1) { height: 4px; }
+    .signal i:nth-child(2) { height: 6px; }
+    .signal i:nth-child(3) { height: 8px; }
+    .signal i:nth-child(4) { height: 10px; }
+
+    .battery {
+      width: 20px;
+      height: 9px;
+      padding: 1px;
+      border: 1px solid var(--ink);
+      border-radius: 3px;
+      position: relative;
+    }
+
+    .battery::before {
+      content: "";
+      display: block;
+      width: 14px;
+      height: 5px;
+      border-radius: 1px;
+      background: var(--ink);
+    }
+
+    .battery::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: 2px;
+      width: 2px;
+      height: 4px;
+      border-radius: 0 2px 2px 0;
+      background: var(--ink);
+    }
+
+    .nav-bar {
+      position: relative;
+      z-index: 5;
+      height: 44px;
+      flex: 0 0 auto;
+      padding: 0 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--ink);
+    }
+
+    .nav-title {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      font-size: 15px;
+      font-weight: 800;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 9px 9px 9px 3px;
+      background: var(--grass);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 900;
+      box-shadow: 0 5px 12px rgba(79, 121, 82, .22);
+    }
+
+    .capsule {
+      width: 72px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      border: 1px solid rgba(38, 59, 46, .13);
+      border-radius: 99px;
+      background: rgba(255, 255, 251, .62);
+    }
+
+    .capsule .circle {
+      width: 12px;
+      height: 12px;
+      border: 1.5px solid var(--ink);
+      border-radius: 50%;
+    }
+
+    .capsule .dots {
+      position: relative;
+      width: 12px;
+      height: 4px;
+    }
+
+    .capsule .dots::before,
+    .capsule .dots::after {
+      content: "";
+      position: absolute;
+      top: 1px;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+
+    .capsule .dots::before { left: 0; box-shadow: 4.5px 0 var(--ink); }
+    .capsule .dots::after { right: 0; }
+
+    .back {
+      width: 32px;
+      color: var(--moss);
+      font-size: 28px;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .screen-body {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .content {
+      position: relative;
+      z-index: 2;
+      padding: 7px 16px 24px;
+    }
+
+    .icon {
+      width: 17px;
+      height: 17px;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Home */
+    .home-content { padding-top: 3px; }
+
+    .portrait-swiper {
+      position: relative;
+      height: 328px;
+      margin: 0 -16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .portrait-card {
+      position: relative;
+      width: 246px;
+      height: 328px;
+      flex: 0 0 246px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.82);
+      border-radius: 25px;
+      background: #dce8d3;
+      box-shadow: 0 14px 32px rgba(55, 82, 52, .2);
+    }
+
+    .portrait-card.neighbor {
+      height: 304px;
+      opacity: .58;
+      filter: saturate(.72);
+      transform: scale(.94);
+    }
+
+    .portrait-card img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center 46%;
+    }
+
+    .portrait-card.current::after {
+      content: "";
+      position: absolute;
+      inset: 54% 0 0;
+      background: linear-gradient(180deg, transparent, rgba(26, 50, 33, .74));
+    }
+
+    .portrait-copy {
+      position: absolute;
+      z-index: 2;
+      right: 16px;
+      bottom: 30px;
+      left: 16px;
+      color: #fff;
+    }
+
+    .portrait-copy strong {
+      display: block;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: .02em;
+    }
+
+    .portrait-copy small {
+      display: block;
+      margin-top: 3px;
+      color: rgba(255,255,255,.82);
+      font-size: 10px;
+    }
+
+    .dots-row {
+      position: absolute;
+      z-index: 3;
+      right: 0;
+      bottom: 17px;
+      left: 0;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .dots-row span {
+      width: 14px;
+      height: 4px;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dots-row i {
+      width: 4px;
+      height: 4px;
+      display: block;
+      border-radius: 50%;
+      background: rgba(255,255,255,.55);
+    }
+
+    .dots-row i.active { width: 14px; border-radius: 4px; background: #fff; }
+
+    .search-entry {
+      height: 46px;
+      margin-top: 13px;
+      padding: 0 13px 0 15px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 1px solid rgba(134, 165, 117, .36);
+      border-radius: 17px;
+      background: rgba(255, 255, 251, .86);
+      color: #7c8d7d;
+      font-size: 12px;
+      box-shadow: 0 7px 20px rgba(64, 93, 57, .07);
+      backdrop-filter: blur(10px);
+    }
+
+    .search-entry .go {
+      width: 28px;
+      height: 28px;
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: var(--grass);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .section-heading {
+      margin: 17px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--moss);
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: .04em;
+    }
+
+    .section-heading::before {
+      content: "";
+      width: 5px;
+      height: 16px;
+      border-radius: 99px;
+      background: linear-gradient(180deg, var(--grass), #9bbd7f);
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .category-card {
+      position: relative;
+      min-height: 105px;
+      padding: 15px 14px 13px;
+      overflow: hidden;
+      border: 1px solid rgba(132, 161, 117, .27);
+      border-radius: 20px;
+      background: rgba(255, 255, 251, .84);
+      backdrop-filter: blur(8px);
+    }
+
+    .category-card::after {
+      content: "";
+      position: absolute;
+      right: -13px;
+      bottom: -18px;
+      width: 62px;
+      height: 62px;
+      border-radius: 48% 52% 42% 58%;
+      background: rgba(126, 168, 105, .13);
+      transform: rotate(24deg);
+    }
+
+    .category-card.c2 { background: rgba(236, 246, 227, .88); }
+    .category-card.c3 { background: rgba(242, 247, 230, .9); }
+    .category-card.c4 { background: rgba(232, 243, 224, .88); }
+
+    .category-name {
+      position: relative;
+      z-index: 1;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .category-desc {
+      position: relative;
+      z-index: 1;
+      margin-top: 6px;
+      color: #728173;
+      font-size: 10.5px;
+      line-height: 1.55;
+    }
+
+    .home-footer {
+      margin-top: 18px;
+      color: #8a9988;
+      font-size: 9px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .home-range {
+      color: #657c65;
+      font-weight: 600;
+    }
+
+    .home-notice {
+      margin-top: 2px;
+    }
+
+    /* Generic page pieces */
+    .category-hero {
+      padding: 17px 16px 15px;
+      border: 1px solid var(--line);
+      border-radius: 21px;
+      background:
+        radial-gradient(circle at 90% 10%, rgba(239, 202, 101, .2), transparent 32%),
+        linear-gradient(145deg, #f7fbf1, #fffefb);
+    }
+
+    .category-hero h2 {
+      margin: 0;
+      color: var(--moss);
+      font-size: 21px;
+      font-weight: 900;
+    }
+
+    .category-hero p {
+      margin: 5px 0 0;
+      color: #6e7f70;
+      font-size: 11.5px;
+      line-height: 1.6;
+    }
+
+    .scope-search {
+      height: 39px;
+      margin-top: 10px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #d9e6cf;
+      border-radius: 15px;
+      background: rgba(255, 255, 251, .92);
+      color: #839183;
+      font-size: 11px;
+    }
+
+    .chips {
+      display: flex;
+      gap: 6px;
+      margin: 11px 0 9px;
+      overflow: hidden;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      padding: 6px 12px;
+      border: 1px solid #dbe7d2;
+      border-radius: 99px;
+      background: rgba(255, 255, 251, .8);
+      color: #738373;
+      font-size: 10px;
+    }
+
+    .chip.active {
+      border-color: #a9c59b;
+      background: #e7f1de;
+      color: var(--moss);
+      font-weight: 800;
+    }
+
+    .post-card {
+      margin-bottom: 10px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 21px;
+      background: rgba(255, 255, 251, .94);
+      box-shadow: 0 8px 22px rgba(67, 91, 59, .055);
+    }
+
+    .post-meta {
+      display: flex;
+      justify-content: space-between;
+      color: #879586;
+      font-size: 9.5px;
+    }
+
+    .post-text {
+      margin: 8px 0 10px;
+      color: #34473a;
+      font-size: 13px;
+      line-height: 1.68;
+      white-space: pre-wrap;
+    }
+
+    .post-footer {
+      margin-top: 9px;
+      color: #879586;
+      font-size: 9.5px;
+    }
+
+    .badge {
+      display: inline-flex;
+      margin-top: 8px;
+      padding: 4px 9px;
+      border-radius: 99px;
+      background: #edf5e5;
+      color: #54745a;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    /* Search */
+    .search-top {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .search-input {
+      height: 42px;
+      flex: 1;
+      padding: 0 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1.5px solid #91b37f;
+      border-radius: 15px;
+      background: #fffefb;
+      color: var(--ink);
+      font-size: 12px;
+      box-shadow: 0 0 0 4px rgba(127, 165, 107, .11);
+    }
+
+    .search-cancel {
+      color: var(--grass-deep);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .suggestions {
+      margin-top: 14px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      background: rgba(255, 255, 251, .82);
+    }
+
+    .suggestions small {
+      display: block;
+      margin-bottom: 9px;
+      color: #8a9988;
+      font-size: 9.5px;
+    }
+
+    .suggestion-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .suggestion-row span {
+      padding: 7px 12px;
+      border: 1px solid #d8e5ce;
+      border-radius: 99px;
+      background: #f6faf2;
+      color: #58705c;
+      font-size: 10.5px;
+    }
+
+    .keyboard {
+      position: absolute;
+      z-index: 10;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 224px;
+      padding: 11px 7px 18px;
+      background: #dfe9d7;
+      border-top: 1px solid #cddcc2;
+    }
+
+    .keyboard-row {
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .key {
+      width: 31px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 7px;
+      background: #fbfdf8;
+      color: var(--ink);
+      font-size: 15px;
+      box-shadow: 0 1px 0 rgba(50, 78, 47, .22);
+    }
+
+    .key.space { width: 132px; font-size: 11px; }
+    .key.action { width: 48px; color: #fff; background: var(--grass); font-size: 11px; font-weight: 700; }
+
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #7f8e7f;
+      font-size: 10.5px;
+    }
+
+    .small-sorts {
+      display: flex;
+      gap: 5px;
+    }
+
+    .small-sorts span {
+      padding: 5px 9px;
+      border: 1px solid #dbe7d2;
+      border-radius: 99px;
+      background: #fffefb;
+      font-size: 9px;
+    }
+
+    .small-sorts span.active {
+      border-color: #a7c496;
+      background: #e7f1de;
+      color: var(--moss);
+      font-weight: 800;
+    }
+
+    /* Media */
+    .media-single {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #e8f1df;
+    }
+
+    .media-single.ratio-3x4 { aspect-ratio: 3 / 4; }
+
+    .media-single img,
+    .media-tile img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .media-single.tall {
+      width: 280px;
+      max-height: 499px;
+      aspect-ratio: 9 / 16;
+      margin: 0 auto;
+      background: #e6f0dd;
+    }
+
+    .media-single.tall img { object-position: center 48%; }
+
+    .media-play {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255,255,255,.78);
+      border-radius: 50%;
+      background: rgba(31, 58, 38, .56);
+      transform: translate(-50%, -50%);
+      backdrop-filter: blur(5px);
+    }
+
+    .media-play::before {
+      content: "";
+      margin-left: 3px;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-left: 10px solid #fff;
+    }
+
+    .media-grid {
+      display: grid;
+      gap: 5px;
+    }
+
+    .media-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .media-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .media-tile {
+      position: relative;
+      aspect-ratio: 3 / 4;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #e8f1df;
+    }
+
+    .media-tile img.alt { object-position: center 52%; transform: scaleX(-1); }
+
+    .detail-gallery {
+      position: relative;
+      height: 407px;
+      margin: 10px -16px 0;
+      overflow: hidden;
+    }
+
+    .detail-gallery-track {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .detail-gallery-card {
+      position: relative;
+      width: 302px;
+      height: 403px;
+      flex: 0 0 302px;
+      overflow: hidden;
+      border-radius: 18px;
+      background: #e8f1df;
+      box-shadow: 0 10px 24px rgba(55, 82, 52, .16);
+    }
+
+    .detail-gallery-card.neighbor {
+      height: 378px;
+      opacity: .5;
+      filter: saturate(.72);
+      transform: scale(.96);
+    }
+
+    .detail-gallery-card img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center 48%;
+    }
+
+    .detail-gallery-card.neighbor.flip img { transform: scaleX(-1); }
+
+    .detail-counter {
+      position: absolute;
+      top: 13px;
+      right: 13px;
+      box-sizing: border-box;
+      width: 64px;
+      padding: 4px 0;
+      border: 1px solid rgba(255,255,255,.38);
+      border-radius: 99px;
+      background: rgba(31, 50, 39, .58);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      backdrop-filter: blur(6px);
+    }
+
+    .detail-gallery-indicators {
+      position: absolute;
+      z-index: 3;
+      top: 2px;
+      left: 50%;
+      width: 302px;
+      height: 403px;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .detail-gallery-dots {
+      position: absolute;
+      right: 0;
+      bottom: 15px;
+      left: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .detail-gallery-dot-slot {
+      width: 16px;
+      height: 5px;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .detail-gallery-dots i {
+      width: 5px;
+      height: 5px;
+      display: block;
+      border-radius: 50%;
+      background: rgba(255,255,255,.58);
+      box-shadow: 0 1px 4px rgba(30,48,35,.25);
+    }
+
+    .detail-gallery-dots i.active {
+      width: 16px;
+      border-radius: 5px;
+      background: #fff;
+    }
+
+    .ratio-note {
+      position: absolute;
+      z-index: 15;
+      right: 10px;
+      bottom: 10px;
+      padding: 7px 10px;
+      border: 1px solid rgba(255,255,255,.46);
+      border-radius: 11px;
+      background: rgba(42, 71, 48, .74);
+      color: #fff;
+      font-size: 9px;
+      line-height: 1.4;
+      backdrop-filter: blur(8px);
+    }
+
+    .ratio-note strong { display: block; font-size: 10px; }
+
+    /* Alias */
+    .alias-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 10px;
+    }
+
+    .alias-card {
+      min-height: 95px;
+      padding: 14px 12px;
+      border: 1px solid #d9e6d0;
+      border-radius: 18px;
+      background: rgba(255, 255, 251, .9);
+    }
+
+    .alias-card:nth-child(2n) { background: #eff6e9; }
+    .alias-card h3 { margin: 0; color: var(--ink); font-size: 15px; }
+    .alias-card p { margin: 5px 0 0; color: #778679; font-size: 10px; line-height: 1.5; }
+
+    /* Detail */
+    .detail-meta {
+      display: flex;
+      justify-content: space-between;
+      color: #849383;
+      font-size: 9.5px;
+    }
+
+    .detail-text {
+      margin: 8px 0 9px;
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 251, .9);
+      color: #34473a;
+      font-size: 12.5px;
+      line-height: 1.68;
+    }
+
+    .relation-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .relation {
+      padding: 5px 9px;
+      border: 1px solid #d8e5ce;
+      border-radius: 99px;
+      background: #f4f9ef;
+      color: #57705c;
+      font-size: 9px;
+    }
+
+    .primary-button {
+      height: 42px;
+      margin-top: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 15px;
+      background: linear-gradient(135deg, var(--grass), var(--grass-deep));
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 9px 20px rgba(77, 118, 83, .22);
+    }
+
+    .mini-disclaimer {
+      margin-top: 10px;
+      color: #909e8e;
+      font-size: 8.5px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    /* Native preview */
+    .native-preview {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0d120e;
+      color: #fff;
+    }
+
+    .native-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #0d120e;
+    }
+
+    .native-close {
+      position: absolute;
+      z-index: 2;
+      top: 10px;
+      left: 14px;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(0,0,0,.52);
+      font-size: 22px;
+      font-weight: 300;
+    }
+
+    .native-count {
+      position: absolute;
+      z-index: 2;
+      top: 14px;
+      right: 16px;
+      padding: 6px 10px;
+      border-radius: 99px;
+      background: rgba(0,0,0,.52);
+      font-size: 11px;
+    }
+
+    .native-caption {
+      position: absolute;
+      z-index: 2;
+      right: 14px;
+      bottom: 18px;
+      left: 14px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(17, 26, 19, .68);
+      color: rgba(255,255,255,.86);
+      font-size: 10px;
+      line-height: 1.5;
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+
+    .style-board {
+      max-width: 1222px;
+      margin: 28px auto 0;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      border: 1px solid #cadcbe;
+      border-radius: 18px;
+      background: rgba(255, 255, 251, .68);
+      color: #5e705e;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .swatches { display: flex; gap: 6px; flex: 0 0 auto; }
+    .swatches i { width: 26px; height: 26px; display: block; border-radius: 9px; border: 2px solid rgba(255,255,255,.8); }
+    .swatch-1 { background: #ffffff; }
+    .swatch-2 { background: #c8dfb9; }
+    .swatch-3 { background: #5b994b; }
+    .swatch-4 { background: #2f672a; }
+    .swatch-5 { background: #173a2b; }
+
+    /* v5：白绿拼色与清晰卡片层次 */
+    html, body {
+      background:
+        radial-gradient(circle at 10% 4%, rgba(255,255,255,.42), transparent 22%),
+        linear-gradient(180deg, #dcebcf 0, #c8dfb9 380px, #b6d4a4 100%);
+    }
+
+    .board-head {
+      padding: 20px 22px;
+      border: 1.5px solid rgba(255,255,255,.9);
+      border-radius: 24px;
+      background: rgba(255,255,255,.86);
+      box-shadow: 0 16px 36px rgba(28, 75, 39, .12);
+    }
+
+    .board-head p { color: #425e4b; }
+
+    .board-note {
+      border: 1.5px solid #96b986;
+      background: #eef6e8;
+      color: #244c37;
+    }
+
+    .screen-caption { color: #315642; }
+    .screen-no { background: var(--grass); }
+
+    .phone {
+      border-color: #f8fbf5;
+      background: var(--page);
+      box-shadow:
+        0 24px 54px rgba(20, 61, 34, .24),
+        0 0 0 1px rgba(21, 64, 34, .13);
+    }
+
+    .phone-screen {
+      background: var(--page);
+    }
+
+    .screen-body {
+      background: var(--page);
+    }
+
+    .screen-body::before {
+      content: "";
+      position: absolute;
+      z-index: 0;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 272px;
+      border-radius: 0 0 34px 34px;
+      background: linear-gradient(155deg, var(--stage-bright), var(--stage) 62%);
+      box-shadow: 0 16px 28px rgba(29, 79, 39, .18);
+    }
+
+    .status-bar,
+    .nav-bar {
+      background: var(--stage);
+      color: #fff;
+    }
+
+    .status-bar .signal i,
+    .status-bar .battery::before,
+    .status-bar .battery::after {
+      background: currentColor;
+    }
+
+    .status-bar .battery { border-color: currentColor; }
+    .nav-title { color: #fff; }
+    .back { color: #fff; }
+
+    .nav-brand {
+      color: #fff;
+    }
+
+    .brand-mark {
+      background: #fff;
+      color: var(--grass-deep);
+      box-shadow: 0 5px 14px rgba(21, 62, 29, .22);
+    }
+
+    .capsule {
+      border-color: rgba(255,255,255,.74);
+      background: #fff;
+    }
+
+    .capsule .circle { border-color: var(--moss); }
+    .capsule .dots::before,
+    .capsule .dots::after { background: var(--moss); }
+
+    .portrait-card {
+      border: 3px solid rgba(255,255,255,.96);
+      background: #a9cc98;
+      box-shadow: 0 18px 38px rgba(14, 54, 26, .3);
+    }
+
+    .portrait-card.neighbor {
+      opacity: .78;
+      filter: saturate(.9);
+    }
+
+    .search-entry {
+      border: 1.5px solid #86ad77;
+      background: #fff;
+      color: #4a6653;
+      box-shadow: 0 12px 24px rgba(23, 65, 34, .15);
+      backdrop-filter: none;
+    }
+
+    .search-entry .go {
+      background: var(--grass);
+      box-shadow: 0 5px 12px rgba(33, 84, 41, .22);
+    }
+
+    .section-heading {
+      color: var(--moss);
+      text-shadow: 0 1px 0 rgba(255,255,255,.4);
+    }
+
+    .category-card,
+    .category-card.c2,
+    .category-card.c3,
+    .category-card.c4 {
+      border: 1.5px solid #97b886;
+      background: #fff;
+      box-shadow: 0 10px 20px rgba(23, 65, 34, .13);
+      backdrop-filter: none;
+    }
+
+    .category-card::after { content: none; }
+    .category-name { color: var(--ink); }
+    .category-desc { color: #425e4b; }
+
+    .home-footer {
+      margin-top: 14px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(255,255,255,.55);
+      color: #294d39;
+      font-size: 9.5px;
+    }
+
+    .home-range { color: #173a2b; }
+
+    .category-hero {
+      border: 1.5px solid rgba(255,255,255,.95);
+      background: #fff;
+      box-shadow: 0 14px 28px rgba(20, 61, 31, .18);
+    }
+
+    .category-hero p { color: #425e4b; }
+
+    .scope-search {
+      border: 1.5px solid #9ebd8e;
+      background: #edf5e7;
+      color: #55705c;
+    }
+
+    .chip {
+      border-color: rgba(255,255,255,.68);
+      background: rgba(255,255,255,.14);
+      color: #fff;
+    }
+
+    .chip.active {
+      border-color: #fff;
+      background: #fff;
+      color: var(--grass-deep);
+      box-shadow: 0 5px 12px rgba(23, 65, 34, .16);
+    }
+
+    .post-card {
+      border: 1.5px solid #97b886;
+      background: #fff;
+      box-shadow: 0 11px 24px rgba(20, 61, 31, .14);
+    }
+
+    .post-meta,
+    .post-footer { color: #5c7462; }
+    .post-text { color: #203f30; }
+
+    .badge {
+      background: #e3f0d9;
+      color: #2f672a;
+    }
+
+    .search-input {
+      border: 2px solid #fff;
+      background: #fff;
+      color: var(--ink);
+      box-shadow:
+        0 0 0 4px rgba(255,255,255,.24),
+        0 10px 22px rgba(20, 61, 31, .18);
+    }
+
+    .search-cancel { color: #fff; }
+
+    .suggestions {
+      border: 1.5px solid #97b886;
+      background: #fff;
+      box-shadow: 0 12px 24px rgba(20, 61, 31, .15);
+    }
+
+    .suggestions small { color: #4c6754; }
+
+    .suggestion-row span {
+      border-color: #a9c59b;
+      background: #eaf3e3;
+      color: #294f39;
+    }
+
+    .keyboard {
+      border-top-color: #7da56c;
+      background: #b9d7aa;
+    }
+
+    .key {
+      background: #fff;
+      box-shadow: 0 2px 0 rgba(42, 91, 45, .28);
+    }
+
+    .key.action { background: var(--grass); }
+
+    .result-head { color: #fff; }
+
+    .small-sorts span {
+      border-color: rgba(255,255,255,.6);
+      background: rgba(255,255,255,.14);
+      color: #fff;
+    }
+
+    .small-sorts span.active {
+      border-color: #fff;
+      background: #fff;
+      color: var(--grass-deep);
+    }
+
+    .media-single,
+    .media-tile,
+    .detail-gallery-card {
+      border: 2px solid rgba(255,255,255,.96);
+      background: #aad0a0;
+    }
+
+    .detail-gallery-card {
+      box-shadow: 0 14px 30px rgba(16, 57, 27, .24);
+    }
+
+    .alias-card,
+    .alias-card:nth-child(2n) {
+      border: 1.5px solid #97b886;
+      background: #fff;
+      box-shadow: 0 9px 20px rgba(20, 61, 31, .12);
+    }
+
+    .alias-card p { color: #425e4b; }
+
+    .detail-meta { color: #fff; }
+
+    .detail-text {
+      border: 1.5px solid rgba(255,255,255,.96);
+      background: #fff;
+      color: #203f30;
+      box-shadow: 0 12px 24px rgba(20, 61, 31, .15);
+    }
+
+    .relation {
+      border-color: #94b683;
+      background: #fff;
+      color: #294f39;
+      box-shadow: 0 5px 12px rgba(20, 61, 31, .1);
+    }
+
+    .primary-button {
+      background: linear-gradient(135deg, var(--stage-bright), var(--grass-deep));
+      box-shadow: 0 11px 22px rgba(25, 75, 34, .25);
+    }
+
+    .mini-disclaimer { color: #2d503b; }
+
+    .native-preview { background: #0d120e; }
+
+    .style-board {
+      border: 1.5px solid #95b886;
+      background: #fff;
+      color: #315642;
+      box-shadow: 0 12px 28px rgba(20, 61, 31, .12);
+    }
+
+    body.single {
+      min-height: 100vh;
+      padding: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      background: #e8f0df;
+    }
+
+    body.single .board-head,
+    body.single .screen-caption,
+    body.single .style-board { display: none; }
+
+    body.single .board {
+      width: auto;
+      margin: 18px auto;
+      display: block;
+    }
+
+    body.single .screen-card { display: none; }
+    body.single .screen-card.is-active { display: block; }
+    body.single .phone { margin: 0 auto; }
+
+    @media print {
+      body { padding: 24px; }
+      .phone { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="6.5"></circle>
+        <path d="M15.5 15.5 21 21"></path>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header class="board-head">
+    <div>
+      <h1>比格钱钱小程序 · 白绿拼色视觉稿 v5</h1>
+      <p>用清晰的绿色舞台、纯白内容卡片和更明确的边界，解决当前卡片与背景区分度过低的问题。</p>
+    </div>
+    <div class="board-note">
+      本轮只重做颜色与层次：绿色负责页头和场景底色，白色负责主要卡片，绿色选中态和按钮负责操作。页面结构、文案和媒体行为沿用 v4。
+    </div>
+  </header>
+
+  <main class="board">
+    <article class="screen-card" data-screen="home">
+      <div class="screen-caption">
+        <span class="screen-no">01</span>
+        <div><strong>首页 · 白绿拼色</strong><small>绿色舞台承托竖版轮播，搜索与四个分类统一为清晰白卡</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"></span></span>
+          </div>
+          <div class="nav-bar">
+            <div class="nav-brand"><span class="brand-mark">钱</span><span>比格钱钱</span></div>
+            <div class="capsule"><i class="circle"></i><i class="dots"></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content home-content">
+              <div class="portrait-swiper">
+                <div class="portrait-card neighbor">
+                  <img src="assets/qianqian-meadow-1.jpg" alt="上一张精选微博">
+                </div>
+                <div class="portrait-card current">
+                  <img src="assets/qianqian-meadow-2.jpg" alt="草叶间的钱钱">
+                  <div class="portrait-copy">
+                    <strong>草丛里的午后巡逻</strong>
+                    <small>精选微博</small>
+                  </div>
+                </div>
+                <div class="portrait-card neighbor">
+                  <img src="assets/qianqian-meadow-1.jpg" alt="下一张精选微博">
+                </div>
+                <div class="dots-row">
+                  <span><i class="active"></i></span>
+                  <span><i></i></span>
+                  <span><i></i></span>
+                  <span><i></i></span>
+                </div>
+              </div>
+              <div class="search-entry">
+                <svg class="icon"><use href="#i-search"></use></svg>
+                <span>搜索微博、外号或名场面</span>
+                <span class="go">→</span>
+              </div>
+              <div class="section-heading">逛逛分类</div>
+              <div class="category-grid">
+                <div class="category-card c1">
+                  <div class="category-name">N宗罪</div>
+                  <div class="category-desc">钱钱犯下的坏事，包括但不限于吃屎、翻垃圾。</div>
+                </div>
+                <div class="category-card c2">
+                  <div class="category-name">i钱创作</div>
+                  <div class="category-desc">大家给钱钱起的爱称、外号，还有围绕这些称呼整的活。</div>
+                </div>
+                <div class="category-card c3">
+                  <div class="category-name">比格之家</div>
+                  <div class="category-desc">小杨一家的比格式互动</div>
+                </div>
+                <div class="category-card c4">
+                  <div class="category-name">萌钱互动</div>
+                  <div class="category-desc">钱钱和比格犬受害者联盟的互动、关系线和 CP 讨论。</div>
+                </div>
+              </div>
+              <div class="home-footer">
+                <div class="home-range">内容收录：2022年7月9日 至 2026年12月21日</div>
+                <div class="home-notice">内容来自公开微博，版权归原作者所有。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="categories">
+      <div class="screen-caption">
+        <span class="screen-no">02</span>
+        <div><strong>分类入口 · 纯白四宫格</strong><small>四张入口卡统一纯白，以草绿背景、描边和阴影拉开层次</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">分类</span>
+            <div class="capsule"><i class="circle"></i><i class="dots"></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content" style="padding-top:12px">
+              <div class="category-grid" style="gap:12px">
+                <div class="category-card c1" style="min-height:150px;padding:20px 17px">
+                  <div class="category-name" style="font-size:18px">N宗罪</div>
+                  <div class="category-desc" style="font-size:11px;margin-top:9px">钱钱犯下的坏事，包括但不限于吃屎、翻垃圾。</div>
+                </div>
+                <div class="category-card c2" style="min-height:150px;padding:20px 17px">
+                  <div class="category-name" style="font-size:18px">i钱创作</div>
+                  <div class="category-desc" style="font-size:11px;margin-top:9px">大家给钱钱起的爱称、外号，还有围绕这些称呼整的活。</div>
+                </div>
+                <div class="category-card c3" style="min-height:150px;padding:20px 17px">
+                  <div class="category-name" style="font-size:18px">比格之家</div>
+                  <div class="category-desc" style="font-size:11px;margin-top:9px">小杨一家的比格式互动</div>
+                </div>
+                <div class="category-card c4" style="min-height:150px;padding:20px 17px">
+                  <div class="category-name" style="font-size:18px">萌钱互动</div>
+                  <div class="category-desc" style="font-size:11px;margin-top:9px">钱钱和比格犬受害者联盟的互动、关系线和 CP 讨论。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="search-focus">
+      <div class="screen-caption">
+        <span class="screen-no">03</span>
+        <div><strong>搜索 · 聚焦</strong><small>白色输入框落在草绿页头，推荐词使用统一白卡</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"></span></span>
+          </div>
+          <div class="nav-bar">
+            <div class="nav-brand"><span class="brand-mark">钱</span><span>比格钱钱</span></div>
+            <div class="capsule"><i class="circle"></i><i class="dots"></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="search-top">
+                <div class="search-input">
+                  <svg class="icon"><use href="#i-search"></use></svg>
+                  <span>翻垃圾</span>
+                  <span style="margin-left:auto;color:#7fa26f">×</span>
+                </div>
+                <span class="search-cancel">取消</span>
+              </div>
+              <div class="suggestions">
+                <small>大家常找</small>
+                <div class="suggestion-row">
+                  <span>翻垃圾</span><span>胖爪爪</span><span>吃屎</span>
+                  <span>村长</span><span>钱村</span><span>比格之家</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="keyboard">
+            <div class="keyboard-row"><span class="key">Q</span><span class="key">W</span><span class="key">E</span><span class="key">R</span><span class="key">T</span><span class="key">Y</span><span class="key">U</span><span class="key">I</span><span class="key">O</span><span class="key">P</span></div>
+            <div class="keyboard-row"><span class="key">A</span><span class="key">S</span><span class="key">D</span><span class="key">F</span><span class="key">G</span><span class="key">H</span><span class="key">J</span><span class="key">K</span><span class="key">L</span></div>
+            <div class="keyboard-row"><span class="key">⇧</span><span class="key">Z</span><span class="key">X</span><span class="key">C</span><span class="key">V</span><span class="key">B</span><span class="key">N</span><span class="key">M</span><span class="key">⌫</span></div>
+            <div class="keyboard-row"><span class="key">123</span><span class="key">中/英</span><span class="key space">空格</span><span class="key action">搜索</span></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="search-results">
+      <div class="screen-caption">
+        <span class="screen-no">04</span>
+        <div><strong>搜索结果 · 白卡内容流</strong><small>草绿搜索区与纯白结果卡分段，缩略图继续统一 3:4</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">搜索</span>
+            <div class="capsule"><i class="circle"></i><i class="dots"></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="search-top">
+                <div class="search-input" style="height:38px">
+                  <svg class="icon"><use href="#i-search"></use></svg>
+                  <span>草地</span>
+                </div>
+                <span class="search-cancel">取消</span>
+              </div>
+              <div class="result-head" style="margin:12px 0 9px">
+                <span>共 18 条</span>
+                <div class="small-sorts"><span class="active">相关度</span><span>热门</span><span>最新</span></div>
+              </div>
+              <div class="post-card">
+                <div class="post-meta"><span>2026-08-02</span><span>赞 56 · 转 2 · 评 4</span></div>
+                <div class="post-text">天气很好，钱钱在院子里认真检查每一片叶子。</div>
+                <div class="media-grid two">
+                  <div class="media-tile"><img src="assets/qianqian-meadow-1.jpg" alt=""></div>
+                  <div class="media-tile"><img class="alt" src="assets/qianqian-meadow-2.jpg" alt=""></div>
+                </div>
+                <div class="badge">比格之家</div>
+              </div>
+              <div class="post-card">
+                <div class="post-meta"><span>2026-07-28</span><span>赞 42 · 转 1 · 评 3</span></div>
+                <div class="post-text">今天的巡逻路线，从草地一路走到花丛。</div>
+                <div class="media-grid three">
+                  <div class="media-tile"><img src="assets/qianqian-meadow-2.jpg" alt=""></div>
+                  <div class="media-tile"><img class="alt" src="assets/qianqian-meadow-1.jpg" alt=""></div>
+                  <div class="media-tile"><img src="assets/qianqian-meadow-1.jpg" alt="" style="object-position:center 65%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="category-single">
+      <div class="screen-caption">
+        <span class="screen-no">05</span>
+        <div><strong>内容卡片 · 单媒体原比例</strong><small>白色分类说明卡与内容卡分离，照片外轮廓保持清晰</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">翻垃圾</span>
+            <div class="capsule"><i class="circle"></i><i class="dots"></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="category-hero">
+                <h2>翻垃圾</h2>
+                <p>专翻垃圾桶、捡地上的吃的，垃圾桶就是它的零食柜。</p>
+                <div class="scope-search"><svg class="icon"><use href="#i-search"></use></svg><span>在翻垃圾内搜索</span></div>
+              </div>
+              <div class="chips"><span class="chip active">热门</span><span class="chip">最新</span><span class="chip">最早</span></div>
+              <div class="post-card">
+                <div class="post-meta"><span>2026-08-02</span><span>赞 56 · 转 2 · 评 4</span></div>
+                <div class="post-text">天气很好，钱钱在院子里认真检查每一片叶子。</div>
+                <div class="media-single ratio-3x4">
+                  <img src="assets/qianqian-meadow-1.jpg" alt="3:4 竖屏照片">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="category-multi">
+      <div class="screen-caption">
+        <span class="screen-no">06</span>
+        <div><strong>内容卡片 · 多媒体拼图</strong><small>白色内容卡落在绿色背景上，继续使用整齐的 3:4 拼图</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">比格之家</span>
+            <div class="capsule"><i class="circle"></i><i class="dots"></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="category-hero">
+                <h2>比格之家</h2>
+                <p>小杨一家的比格式互动</p>
+                <div class="scope-search"><svg class="icon"><use href="#i-search"></use></svg><span>在比格之家内搜索</span></div>
+              </div>
+              <div class="chips"><span class="chip active">热门</span><span class="chip">最新</span><span class="chip">最早</span></div>
+              <div class="post-card">
+                <div class="post-meta"><span>2026-08-02</span><span>赞 56 · 转 2 · 评 4</span></div>
+                <div class="post-text">草丛里的下午茶时间。</div>
+                <div class="media-grid two">
+                  <div class="media-tile"><img src="assets/qianqian-meadow-2.jpg" alt=""><span class="media-play"></span></div>
+                  <div class="media-tile"><img class="alt" src="assets/qianqian-meadow-1.jpg" alt=""></div>
+                </div>
+                <div class="badge">比格之家</div>
+              </div>
+              <div class="post-card">
+                <div class="post-meta"><span>2026-07-28</span><span>赞 42 · 转 1 · 评 3</span></div>
+                <div class="post-text">今天的巡逻路线。</div>
+                <div class="media-grid three">
+                  <div class="media-tile"><img src="assets/qianqian-meadow-1.jpg" alt=""></div>
+                  <div class="media-tile"><img class="alt" src="assets/qianqian-meadow-2.jpg" alt=""></div>
+                  <div class="media-tile"><img src="assets/qianqian-meadow-2.jpg" alt="" style="object-position:center 65%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="aliases">
+      <div class="screen-caption">
+        <span class="screen-no">07</span>
+        <div><strong>花名册 · 纯白称呼卡</strong><small>取消交替浅绿底，五个称呼使用同一套白卡层次</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">花名册</span>
+            <div class="capsule"><i class="circle"></i><i class="dots"></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="category-hero">
+                <h2>花名册</h2>
+                <p>大家给钱钱起的各种外号。</p>
+                <div class="scope-search"><svg class="icon"><use href="#i-search"></use></svg><span>在花名册内搜索</span></div>
+              </div>
+              <div class="alias-grid">
+                <div class="alias-card"><h3>村长</h3><p>大家叫钱钱“村长”，钱田村梗的头号称呼。</p></div>
+                <div class="alias-card"><h3>杨钱钱</h3><p>小杨和钱钱的合体称呼，自带家属感。</p></div>
+                <div class="alias-card"><h3>老猪</h3><p>听着像嫌弃，其实是粉丝对钱钱的亲昵称呼。</p></div>
+                <div class="alias-card"><h3>花猪</h3><p>形容钱钱三色毛和乡土气质的爱称。</p></div>
+                <div class="alias-card"><h3>公公</h3><p>粉丝在互动评论里给钱钱起的戏称。</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="detail">
+      <div class="screen-caption">
+        <span class="screen-no">08</span>
+        <div><strong>微博详情 · 白卡承载内容</strong><small>正文白卡、绿色背景和媒体白框分层，保留既有滑动与全屏行为</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery"></span></span>
+          </div>
+          <div class="nav-bar">
+            <span class="back">‹</span>
+            <span class="nav-title">微博详情</span>
+            <div class="capsule"><i class="circle"></i><i class="dots"></i></div>
+          </div>
+          <div class="screen-body">
+            <div class="content">
+              <div class="detail-meta"><span>2026-08-02 10:41</span><span>赞 56 · 转 2 · 评 4</span></div>
+              <div class="detail-text">今天的院子巡逻从草叶开始。钱钱认真检查了每一片叶子，最后在木栅栏旁坐好，等摄影师拍完才肯离开。</div>
+              <div class="detail-gallery">
+                <div class="detail-gallery-track">
+                  <div class="detail-gallery-card neighbor flip">
+                    <img src="assets/qianqian-meadow-2.jpg" alt="上一张图片">
+                  </div>
+                  <div class="detail-gallery-card">
+                    <img src="assets/qianqian-meadow-1.jpg" alt="第 1 张图片">
+                  </div>
+                  <div class="detail-gallery-card neighbor">
+                    <img src="assets/qianqian-meadow-2.jpg" alt="下一张图片">
+                  </div>
+                </div>
+                <div class="detail-gallery-indicators">
+                  <span class="detail-counter">1 / 4</span>
+                  <div class="detail-gallery-dots">
+                    <span class="detail-gallery-dot-slot"><i class="active"></i></span>
+                    <span class="detail-gallery-dot-slot"><i></i></span>
+                    <span class="detail-gallery-dot-slot"><i></i></span>
+                    <span class="detail-gallery-dot-slot"><i></i></span>
+                  </div>
+                </div>
+              </div>
+              <div class="relation-row">
+                <span class="relation">比格之家</span>
+                <span class="relation">花名册 · 村长</span>
+                <span class="relation">i钱创作 · 钱田村故事</span>
+              </div>
+              <div class="primary-button">复制微博原文链接</div>
+              <div class="mini-disclaimer">内容来自公开微博，版权归原作者所有。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="screen-card" data-screen="native-preview">
+      <div class="screen-caption">
+        <span class="screen-no">09</span>
+        <div><strong>媒体预览 · 微信原生</strong><small>保持系统黑色查看器，不套用草绿主题，也不增加自定义按钮</small></div>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="status-bar" style="color:#fff;background:#0d120e">
+            <span>9:41</span>
+            <span class="status-icons"><span class="signal" style="filter:invert(1)"><i></i><i></i><i></i><i></i></span><span>5G</span><span class="battery" style="border-color:#fff"><span></span></span></span>
+          </div>
+          <div class="native-preview">
+            <img src="assets/qianqian-meadow-2.jpg" alt="微信原生查看器示意">
+            <span class="native-close">×</span>
+            <span class="native-count">1 / 2</span>
+          </div>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <div class="style-board">
+    <div>视觉方向：草绿色块建立页面骨架，白色卡片承载所有主要点击内容；绿色选中态与按钮负责操作。正文、文案、轮播和媒体交互不在本轮重做。</div>
+    <div class="swatches">
+      <i class="swatch-1" title="卡片白 #FFFFFF"></i>
+      <i class="swatch-2" title="场景草绿 #C8DFB9"></i>
+      <i class="swatch-3" title="亮草绿 #5B994B"></i>
+      <i class="swatch-4" title="操作绿 #2F672A"></i>
+      <i class="swatch-5" title="深苔绿 #173A2B"></i>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const target = new URLSearchParams(window.location.search).get("screen");
+      if (!target) return;
+      document.body.classList.add("single");
+      const card = document.querySelector('[data-screen="' + target + '"]');
+      if (card) card.classList.add("is-active");
+    })();
+  </script>
+</body>
+</html>

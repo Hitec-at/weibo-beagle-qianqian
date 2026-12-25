@@ -7,10 +7,10 @@
   align-items: center;
   box-sizing: border-box;
   padding: 8rpx 8rpx 8rpx 18rpx;
-  background: #fffefb;
-  border: 1rpx solid #d4e2ca;
+  background: #ffffff;
+  border: 2rpx solid #7fa46f;
   border-radius: 29rpx;
-  box-shadow: 0 8rpx 22rpx rgba(64, 93, 57, 0.06);
+  box-shadow: 0 16rpx 34rpx rgba(31, 78, 39, 0.14);
 }
 
 .search-input-wrap {
@@ -28,17 +28,17 @@
   width: 44rpx;
   height: 44rpx;
   margin-right: 12rpx;
-  color: #577b58;
+  color: #2f672a;
   font-size: 20rpx;
   font-weight: 700;
   border-radius: 50%;
-  background: #e8f2df;
+  background: #e3f0d9;
 }
 
 .search-input {
   flex: 1;
   height: 72rpx;
-  color: #263b2e;
+  color: #173a2b;
   font-size: 27rpx;
   background: transparent;
 }
@@ -50,7 +50,7 @@
   font-size: 25rpx;
   font-weight: 600;
   border-radius: 16rpx;
-  background: #6f9f5f;
+  background: #2f672a;
 }
 
 .scope-row {
@@ -62,14 +62,15 @@
 
 .scope-pill {
   padding: 8rpx 16rpx;
-  color: #57705c;
+  color: #2f672a;
   font-size: 22rpx;
+  border: 2rpx solid #7fa46f;
   border-radius: 999rpx;
-  background: #e8f2df;
+  background: #ffffff;
 }
 
 .scope-tip {
-  color: #829184;
+  color: #526b58;
   font-size: 22rpx;
 }
 
@@ -81,7 +82,7 @@
 }
 
 .result-count {
-  color: #637564;
+  color: #526b58;
   font-size: 23rpx;
 }
 
@@ -94,23 +95,23 @@
 
 .sort-chip {
   padding: 8rpx 14rpx;
-  color: #718173;
+  color: #365642;
   font-size: 22rpx;
-  border: 1rpx solid #dce7d3;
+  border: 2rpx solid #7fa46f;
   border-radius: 999rpx;
-  background: #fffefb;
+  background: #ffffff;
 }
 
 .sort-chip.active {
-  color: #31513e;
-  border-color: #a7c496;
-  background: #e7f1de;
+  color: #ffffff;
+  border-color: #2f672a;
+  background: #2f672a;
   font-weight: 600;
 }
 
 .search-guide {
   padding: 130rpx 30rpx 40rpx;
-  color: #718173;
+  color: #526b58;
   text-align: center;
 }
 
@@ -125,12 +126,12 @@
   font-size: 40rpx;
   font-weight: 700;
   border-radius: 38rpx 38rpx 38rpx 12rpx;
-  background: #6f9f5f;
+  background: #2f672a;
 }
 
 .guide-title {
   margin-bottom: 12rpx;
-  color: #31513e;
+  color: #173a2b;
   font-size: 29rpx;
   font-weight: 700;
 }

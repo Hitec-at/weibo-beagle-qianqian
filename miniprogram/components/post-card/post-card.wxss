@@ -1,18 +1,18 @@
 .post-card {
   margin-bottom: 20rpx;
   padding: 26rpx;
-  background: #fffefb;
-  border: 1rpx solid #dce7d3;
+  background: #ffffff;
+  border: 2rpx solid #7fa46f;
   border-radius: 26rpx;
-  color: #263b2e;
-  box-shadow: 0 8rpx 24rpx rgba(64, 93, 57, 0.06);
+  color: #173a2b;
+  box-shadow: 0 16rpx 34rpx rgba(31, 78, 39, 0.14);
 }
 
 .post-card__head {
   display: flex;
   justify-content: flex-start;
   gap: 16rpx;
-  color: #718173;
+  color: #526b58;
   font-size: 23rpx;
 }
 
@@ -26,7 +26,7 @@
 
 .post-card__expand {
   margin-top: 8rpx;
-  color: #577b58;
+  color: #2f672a;
   font-size: 24rpx;
 }
 
@@ -44,8 +44,8 @@
 .post-card__badge {
   padding: 6rpx 16rpx;
   border-radius: 999rpx;
-  background: #e8f2df;
-  color: #4d7653;
+  background: #e3f0d9;
+  color: #2f672a;
   font-size: 21rpx;
 }
 
@@ -55,6 +55,6 @@
   align-items: center;
   gap: 16rpx;
   margin-top: 16rpx;
-  color: #718173;
+  color: #526b58;
   font-size: 23rpx;
 }

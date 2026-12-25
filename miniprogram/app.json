@@ -8,9 +8,9 @@
   ],
   "window": {
     "navigationBarTitleText": "比格钱钱",
-    "navigationBarBackgroundColor": "#f6faf0",
+    "navigationBarBackgroundColor": "#e7f1df",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#eef5e6",
+    "backgroundColor": "#e7f1df",
     "backgroundTextStyle": "dark"
   },
   "style": "v2",
