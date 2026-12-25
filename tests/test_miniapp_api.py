@@ -251,6 +251,100 @@ class MiniAppApiTest(unittest.TestCase):
         finally:
             conn.close()
 
+    def _insert_featured_candidates(self) -> None:
+        video_raw = {
+            "mix_media_info": {
+                "items": [
+                    {
+                        "type": "video",
+                        "data": {
+                            "object_type": "video",
+                            "object_id": "1034:featuredvideo",
+                            "page_pic": "https://wx3.sinaimg.cn/featured-video.jpg",
+                            "media_info": {
+                                "h5_url": "https://h5.video.weibo.com/tv/show/1034:featuredvideo",
+                                "stream_url": "https://f.video.weibocdn.com/featured.mp4?Expires=1",
+                            },
+                        },
+                    }
+                ]
+            }
+        }
+        pictures = json.dumps(
+            [
+                {
+                    "thumb": "https://wx1.sinaimg.cn/a-thumb.jpg",
+                    "url": "https://wx1.sinaimg.cn/a.jpg",
+                },
+                {
+                    "thumb": "https://wx2.sinaimg.cn/b-thumb.jpg",
+                    "url": "https://wx2.sinaimg.cn/b.jpg",
+                },
+            ],
+            ensure_ascii=False,
+        )
+        conn = store.connect()
+        try:
+            conn.executemany(
+                """
+                INSERT INTO posts (
+                    id, mid, uid, screen_name, created_at, ts, text, text_plain,
+                    reposts_count, comments_count, attitudes_count, source,
+                    is_longtext, is_video, is_live, has_pics, pics_json,
+                    retweeted_user, raw_json, fetched_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (
+                        "201",
+                        "6001",
+                        "42",
+                        "比格钱钱",
+                        "2026-11-20 10:00",
+                        1_795_140_000,
+                        "会说话的猪猪",
+                        "会说话的猪猪",
+                        30,
+                        20,
+                        1000,
+                        "微博网页版",
+                        0,
+                        1,
+                        0,
+                        0,
+                        "[]",
+                        "",
+                        json.dumps(video_raw, ensure_ascii=False),
+                        "2026-11-20T10:00:00Z",
+                    ),
+                    (
+                        "202",
+                        "6002",
+                        "42",
+                        "比格钱钱",
+                        "2026-11-19 10:00",
+                        1_795_053_600,
+                        "精选图片",
+                        "精选图片",
+                        10,
+                        5,
+                        500,
+                        "微博网页版",
+                        0,
+                        0,
+                        0,
+                        1,
+                        pictures,
+                        "",
+                        "{}",
+                        "2026-11-19T10:00:00Z",
+                    ),
+                ],
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
     def test_bootstrap_exposes_categories_and_range(self) -> None:
         result = miniapp_api.bootstrap()["data"]
 
@@ -416,6 +510,66 @@ class MiniAppApiTest(unittest.TestCase):
             badges["104"],
             [{"key": "mengqian_cp", "label": "萌钱CP"}],
         )
+
+    def test_featured_uses_manual_order_and_does_not_fill_remaining_slots(self) -> None:
+        self._insert_featured_candidates()
+        conn = store.connect()
+        try:
+            conn.executemany(
+                "INSERT INTO featured_posts "
+                "(post_id, media_index, sort_order, enabled, updated_at, updated_by) "
+                "VALUES (?, ?, ?, 1, '2026-12-25T00:00:00Z', 'test')",
+                [("202", 1, 10), ("201", 0, 20)],
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        result = miniapp_api.featured()["data"]
+
+        self.assertEqual(result["source"], "manual")
+        self.assertEqual([item["id"] for item in result["items"]], ["202", "201"])
+        self.assertEqual(result["items"][0]["media_index"], 1)
+        self.assertEqual(
+            result["items"][0]["featured_media"]["url"],
+            "https://wx2.sinaimg.cn/b.jpg",
+        )
+        self.assertEqual(result["items"][1]["featured_media"]["type"], "video")
+        self.assertEqual(
+            result["items"][1]["featured_media"]["poster"],
+            "https://wx3.sinaimg.cn/featured-video.jpg",
+        )
+        self.assertNotIn(
+            "stream_url",
+            json.dumps(result, ensure_ascii=False),
+        )
+
+    def test_featured_falls_back_to_hot_media_and_skips_missing_media(self) -> None:
+        self._insert_featured_candidates()
+
+        fallback = miniapp_api.featured()["data"]
+
+        self.assertEqual(fallback["source"], "hot")
+        self.assertEqual([item["id"] for item in fallback["items"]], ["201", "202", "101"])
+        self.assertEqual(
+            [item["featured_media"]["type"] for item in fallback["items"]],
+            ["video", "image", "image"],
+        )
+
+        conn = store.connect()
+        try:
+            conn.execute(
+                "INSERT INTO featured_posts "
+                "(post_id, media_index, sort_order, enabled, updated_at, updated_by) "
+                "VALUES ('202', 9, 10, 1, '2026-12-25T00:00:00Z', 'test')"
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        manual = miniapp_api.featured()["data"]
+        self.assertEqual(manual["source"], "manual")
+        self.assertEqual(manual["items"], [])
 
     def test_category_and_meme_filters_are_independent(self) -> None:
         category = miniapp_api.list_posts(

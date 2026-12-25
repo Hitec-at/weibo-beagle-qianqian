@@ -1,6 +1,6 @@
 # 当前实现与维护概览
 
-更新日期：2026-12-22
+更新日期：2026-12-25
 
 本文描述仓库当前实现，替代早期围绕 SQLite 网页站点编写的初始计划。历史方案
 仍在 Git 历史中；产品边界、数据口径和取舍分别以[路线图](../roadmap.md)、
@@ -47,14 +47,16 @@ GitHub main
   微博。
 - `mysql_sync.py` 先按主键比较真实内容，再在事务中写入新增、更新和受保护删除；
   默认只读，写生产必须显式传 `--apply`。
+- `featured_ops.py` 维护生产 MySQL 的首页精选微博清单；默认只读预检，显式传
+  `--apply` 才替换清单并记录批次，不修改代码、不触发部署。
 - 当前共享每日请求上限默认 1000 次，每日抓取阶段默认预算 800 次；先补最新内容，
   再用余额补历史。详细流程见[每日数据运营流程](../review/daily-ops-v2.md)。
 
 ## 只读服务
 
 - `app/main.py` 保留网页路由，仅用于生产验收和运维核验。
-- `app/miniapp_api.py` 提供 `/api/v1/` 下的 bootstrap、分类、列表、搜索、详情、
-  视频解析、图片回退和健康检查接口。
+- `app/miniapp_api.py` 提供 `/api/v1/` 下的 bootstrap、精选微博、分类、列表、
+  搜索、详情、视频解析、图片回退和健康检查接口。
 - `app/miniapp_repository.py` 统一 SQLite 与 MySQL 的查询口径；生产设置
   `MINIAPP_DB_BACKEND=mysql`。
 - 接口完整定义和分类范围见[微信小程序迁移与部署](wechat-miniprogram.md)。

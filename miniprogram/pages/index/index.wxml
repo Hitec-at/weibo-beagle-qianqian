@@ -9,7 +9,7 @@
         class="featured-swiper"
         current="{{carouselIndex}}"
         circular="{{carousel.length > 1}}"
-        autoplay="{{carousel.length > 1}}"
+        autoplay="{{carousel.length > 1 && videoPlayingIndex < 0}}"
         interval="4500"
         duration="500"
         previous-margin="112rpx"
@@ -19,22 +19,68 @@
         <swiper-item wx:for="{{carousel}}" wx:key="id">
           <view
             class="featured-card {{index === carouselIndex ? 'featured-card--active' : 'featured-card--neighbor'}}"
-            data-id="{{item.id}}"
-            bindtap="openDetail"
           >
-            <image
-              wx:if="{{item.placeholder && item.placeholder !== item.image}}"
-              class="featured-placeholder"
-              mode="aspectFill"
-              src="{{item.placeholder}}"
-            />
-            <image
-              class="featured-image"
-              mode="aspectFill"
-              src="{{item.image}}"
-            />
-            <view class="featured-shade"></view>
-            <view class="featured-copy">
+            <block wx:if="{{item.type === 'video'}}">
+              <image
+                wx:if="{{item.placeholder && item.placeholder !== item.image}}"
+                class="featured-placeholder"
+                mode="aspectFill"
+                src="{{item.placeholder}}"
+              />
+              <image
+                class="featured-image"
+                mode="aspectFill"
+                src="{{item.image}}"
+                data-id="{{item.id}}"
+                bindtap="openDetail"
+              />
+              <view
+                wx:if="{{!item.videoUrl}}"
+                class="featured-play-button"
+                data-index="{{index}}"
+                catchtap="playFeaturedVideo"
+              >
+                <view class="featured-play">
+                  {{item.videoLoading ? '…' : '▶'}}
+                </view>
+              </view>
+              <video
+                wx:if="{{item.videoUrl}}"
+                class="featured-video"
+                src="{{item.videoUrl}}"
+                poster="{{item.placeholder}}"
+                controls
+                autoplay
+                catchtap="noop"
+              />
+              <view
+                wx:if="{{item.videoUrl}}"
+                class="featured-video-close"
+                catchtap="stopFeaturedVideo"
+              >关闭</view>
+            </block>
+            <block wx:else>
+              <image
+                wx:if="{{item.placeholder && item.placeholder !== item.image}}"
+                class="featured-placeholder"
+                mode="aspectFill"
+                src="{{item.placeholder}}"
+              />
+              <image
+                class="featured-image"
+                mode="aspectFill"
+                src="{{item.image}}"
+                data-id="{{item.id}}"
+                bindtap="openDetail"
+              />
+            </block>
+            <view wx:if="{{!item.videoUrl}}" class="featured-shade"></view>
+            <view
+              wx:if="{{!item.videoUrl}}"
+              class="featured-copy"
+              data-id="{{item.id}}"
+              bindtap="openDetail"
+            >
               <view class="featured-caption">{{item.caption}}</view>
             </view>
           </view>
@@ -58,8 +104,8 @@
       </view>
       <view wx:else class="featured-empty">
         <view class="featured-empty-mark">钱</view>
-        <view class="featured-empty-title">精选图整理中</view>
-        <view class="muted">暂时没有可展示的已收录图片</view>
+        <view class="featured-empty-title">精选微博整理中</view>
+        <view class="muted">暂时没有可展示的已收录微博</view>
       </view>
     </view>
 

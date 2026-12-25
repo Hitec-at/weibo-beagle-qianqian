@@ -298,6 +298,19 @@ class Repository:
             "has_more": offset + len(rows) < total,
         }
 
+    def list_featured_posts(self, limit: int = 5) -> list[dict]:
+        size = max(1, min(5, int(limit or 5)))
+        return self._query_all(
+            "SELECT fp.media_index AS featured_media_index, "
+            f"fp.sort_order AS featured_sort_order, {POST_COLUMNS} "
+            "FROM featured_posts fp "
+            "JOIN posts ON posts.id = fp.post_id "
+            "WHERE fp.enabled = 1 "
+            "ORDER BY fp.sort_order ASC, fp.post_id ASC "
+            f"LIMIT {self.placeholder}",
+            (size,),
+        )
+
     def count_search(self, query: str, category: str = "") -> int:
         _, where, params = self._search_filter(query, category)
         row = self._query_one(

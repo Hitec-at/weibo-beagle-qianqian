@@ -36,6 +36,8 @@ GitHub main
 ## 只读接口
 
 - `GET /api/v1/bootstrap`：入口、四类一级分类及嵌套目录、排序和收录时间范围。
+- `GET /api/v1/featured`：首页精选微博。人工清单非空时按清单顺序返回指定媒体，
+  不足 5 条不自动补位；清单为空时才按热度返回带媒体的候选。
 - `GET /api/v1/categories`：分类目录、层级、介绍、显隐和动态收录数。
 - `GET /api/v1/posts`：微博列表，支持 `category` 范围、旧 `feed`/`meme` 兼容、分页和排序；每条微博返回按原顺序排列的 `media`。
 - `GET /api/v1/search`：全局或 `category` 范围检索，支持相关度、热门、最新和最早排序。
@@ -101,6 +103,31 @@ scripts/run-daily-ops.sh
   生产时会直接拒绝同步。
 - 后续如增加备份能力，应提供从 MySQL 导出到本地私有目录的 CLI；导出文件必须
   被 Git 和构建上下文忽略，不发布到 GitHub Release。
+
+## 精选微博维护
+
+首页轮播读取 `GET /api/v1/featured`，人工清单存生产 MySQL 的 `featured_posts`
+表。清单非空时严格按清单顺序和指定媒体展示，不足 5 条不自动补位；只有启用
+清单为空时才使用热度候选。调整清单不修改代码、不触发部署，首版不接入每日
+自动任务。
+
+维护命令默认只读预检，连接信息从本地被忽略的 `cloudrun.private` 读取：
+
+```bash
+.venv/bin/python featured_ops.py --db-env-file cloudrun.private show
+.venv/bin/python featured_ops.py --db-env-file cloudrun.private replace \
+  4970565479960274 4999440233142044 5199967518984061 5161924133912999 4969387518070243
+
+# 确认预检结果后正式写入，并记录 daily_ops_batches 批次
+.venv/bin/python featured_ops.py --db-env-file cloudrun.private replace \
+  --apply --batch-id featured-YYYYMMDD \
+  4970565479960274 4999440233142044 5199967518984061 5161924133912999 4969387518070243
+```
+
+每项只写微博 ID 时默认引用原帖第一个媒体；要指定其他媒体时写
+`微博ID:媒体序号`，序号从 0 开始。`--apply` 会先停用旧清单，再写入新顺序并
+记录批次；首次写入会创建 `featured_posts` 表。代码上线前应先完成首次写入，
+避免发布窗口缺表导致首页没有精选内容。
 
 ## 本地测试
 

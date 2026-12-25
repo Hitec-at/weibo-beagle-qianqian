@@ -156,6 +156,29 @@ test("home carousel dots sit outside the swiper with fixed slots", () => {
   assert.match(styles, /\.featured-dot-slot\s*\{[\s\S]*width:\s*28rpx/);
 });
 
+test("home carousel renders featured video covers and plays only after tap", () => {
+  const home = read("pages/index/index.wxml");
+  const script = read("pages/index/index.js");
+  const styles = read("pages/index/index.wxss");
+
+  assert.match(home, /class="featured-play-button"[\s\S]*catchtap="playFeaturedVideo"/);
+  assert.match(
+    home,
+    /src="\{\{item\.image\}\}"[\s\S]*data-id="\{\{item\.id\}\}"[\s\S]*bindtap="openDetail"/
+  );
+  assert.doesNotMatch(home, /class="featured-play-hit"/);
+  assert.match(home, /<video[\s\S]*wx:if="\{\{item\.videoUrl\}\}"[\s\S]*autoplay/);
+  assert.match(home, /class="featured-video-close"[\s\S]*catchtap="stopFeaturedVideo"/);
+  assert.match(home, /精选微博整理中/);
+  assert.doesNotMatch(home, /精选图整理中/);
+  assert.match(script, /requestData\("\/featured"\)/);
+  assert.match(script, /requestData\(\s*"\/posts\/" \+ encodeURIComponent\(item\.id\) \+ "\/video"/);
+  assert.match(script, /onCarouselChange[\s\S]*_stopFeaturedVideos/);
+  assert.match(script, /onHide\(\)[\s\S]*_stopFeaturedVideos/);
+  assert.match(styles, /\.featured-video\s*\{[\s\S]*position:\s*absolute/);
+  assert.match(styles, /\.featured-play-button\s*\{[\s\S]*width:\s*180rpx/);
+});
+
 test("detail enables inline image swiping while feeds keep compact grids", () => {
   const detail = read("pages/detail/detail.wxml");
   const gallery = read("components/media-gallery/media-gallery.wxml");

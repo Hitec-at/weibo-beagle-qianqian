@@ -192,6 +192,26 @@ scripts/run-daily-ops.sh
 详见 `docs/review/daily-ops-v2.md` 和
 `docs/review/semantic-proposals-v1.md`。
 
+## 精选微博清单（生产 MySQL 人工运营）
+
+```bash
+# 查看当前启用和停用的清单记录
+.venv/bin/python featured_ops.py --db-env-file cloudrun.private show
+
+# 只读预检：校验微博是否存在、媒体序号是否有效，不写生产库
+.venv/bin/python featured_ops.py --db-env-file cloudrun.private replace \
+  4970565479960274 4999440233142044 5199967518984061 5161924133912999 4969387518070243
+
+# 确认预检结果后正式替换清单并记录批次
+.venv/bin/python featured_ops.py --db-env-file cloudrun.private replace \
+  --apply --batch-id featured-YYYYMMDD \
+  4970565479960274 4999440233142044 5199967518984061 5161924133912999 4969387518070243
+```
+
+顺序即首页轮播顺序，最多 5 条。每项默认引用原帖第一个媒体；需要指定其他媒体
+时在微博 ID 后追加 `:序号`（从 0 开始），例如 `5161924133912999:2`。调整清单
+不提交代码、不触发部署；`--apply` 必须在预检通过后执行。
+
 ## 启动后端与运维网页
 
 ```bash

@@ -39,6 +39,16 @@ CREATE TABLE IF NOT EXISTS posts (
     INDEX idx_posts_hot (attitudes_count, reposts_count, comments_count)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS featured_posts (
+    post_id VARCHAR(32) PRIMARY KEY,
+    media_index INT NOT NULL DEFAULT 0,
+    sort_order INT NOT NULL DEFAULT 0,
+    enabled TINYINT NOT NULL DEFAULT 1,
+    updated_at VARCHAR(64) NOT NULL DEFAULT '',
+    updated_by VARCHAR(64) NOT NULL DEFAULT '',
+    INDEX idx_featured_posts_order (enabled, sort_order, post_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS memes (
     slug VARCHAR(80) PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
