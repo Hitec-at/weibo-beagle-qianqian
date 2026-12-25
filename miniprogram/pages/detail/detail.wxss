@@ -1,0 +1,25 @@
+.detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-top: 28rpx;
+}
+
+button.share-button {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 16rpx 24rpx;
+  color: #ffffff;
+  background: linear-gradient(135deg, #33712e, #285927);
+  border: 2rpx solid #285927;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: 0 14rpx 30rpx rgba(24, 70, 31, 0.22);
+}
+
+.share-button::after {
+  border: 0;
+}

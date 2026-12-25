@@ -1,4 +1,8 @@
 const app = getApp();
+const {
+  buildFeedShare,
+  enableShareMenu
+} = require("../../utils/share");
 
 Page({
   data: {
@@ -20,6 +24,7 @@ Page({
   },
 
   onLoad(options) {
+    enableShareMenu();
     this.setData({
       feed: options.feed || "home",
       meme: options.meme || "",
@@ -72,5 +77,25 @@ Page({
     wx.navigateTo({
       url: "/pages/detail/detail?id=" + encodeURIComponent(event.currentTarget.dataset.id)
     });
+  },
+
+  shareCard() {
+    return buildFeedShare(
+      {
+        feed: this.data.feed,
+        meme: this.data.meme,
+        title: this.data.title,
+        grid: this.data.grid
+      },
+      this.data.posts
+    );
+  },
+
+  onShareAppMessage() {
+    return this.shareCard().appMessage;
+  },
+
+  onShareTimeline() {
+    return this.shareCard().timeline;
   }
 });

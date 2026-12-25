@@ -37,8 +37,9 @@
       >{{item.name}}</view>
     </view>
 
-    <view class="button" style="margin-top: 28rpx;" bindtap="copyOriginal">
-      复制微博原文链接
+    <view class="detail-actions">
+      <button class="share-button" open-type="share">分享给朋友</button>
+      <view class="button" bindtap="copyOriginal">复制微博原文链接</view>
     </view>
 
     <view class="footer">内容来自公开微博，版权归@比格钱钱 所有；页面引用的评论、截图、图片、视频及转发素材，版权归相应原作者所有。如涉侵权，请通过原微博联系删除。</view>

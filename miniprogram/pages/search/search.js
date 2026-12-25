@@ -4,6 +4,10 @@ const {
   buildSearchRequest,
   decodeOption
 } = require("../../utils/catalog");
+const {
+  buildSearchShare,
+  enableShareMenu
+} = require("../../utils/share");
 
 Page({
   data: {
@@ -24,6 +28,7 @@ Page({
   },
 
   onLoad(options) {
+    enableShareMenu();
     const params = options || {};
     const query = decodeOption(params.q || "").trim();
     const scope = decodeOption(params.category || params.scope || "");
@@ -115,5 +120,24 @@ Page({
     } finally {
       this.setData({ loading: false });
     }
+  },
+
+  shareCard() {
+    return buildSearchShare(
+      {
+        query: this.data.query,
+        category: this.data.scope,
+        scopeName: this.data.scopeName
+      },
+      this.data.posts
+    );
+  },
+
+  onShareAppMessage() {
+    return this.shareCard().appMessage;
+  },
+
+  onShareTimeline() {
+    return this.shareCard().timeline;
   }
 });
