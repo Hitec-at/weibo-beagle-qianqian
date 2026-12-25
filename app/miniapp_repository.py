@@ -32,6 +32,10 @@ FEED_CATEGORIES = {
     "entity-aliases": "qianqian_aliases",
 }
 
+_CONTENT_SCOPE_CATEGORIES = {
+    "mengqian-interactions": "interactions",
+}
+
 POST_SORTS = {"hot", "latest", "earliest"}
 SEARCH_SORTS = {"relevance", "hot", "latest", "earliest"}
 MINIAPP_SORTS = {
@@ -166,12 +170,63 @@ class Repository:
             children = (group or {}).get("children") or []
             if not children:
                 return "1=0", ()
+            public_alias_keys = {
+                str(item["key"]) for item in config.PUBLIC_ENTITY_ALIAS_DEFINITIONS
+            }
+            meme_slugs: list[str] = []
+            alias_keys: list[str] = []
+            category_names: list[str] = []
+            fallback_clauses: list[str] = []
+            fallback_params: list[Any] = []
+            for child in children:
+                child_id = str(child.get("id") or "")
+                if child_id.startswith("meme:"):
+                    slug = child_id.split(":", 1)[1].strip()
+                    if not slug:
+                        raise ValueError("未知分类范围")
+                    meme_slugs.append(slug)
+                elif child_id.startswith("alias:"):
+                    key = child_id.split(":", 1)[1].strip()
+                    if not key or key not in public_alias_keys:
+                        raise ValueError("未知分类范围")
+                    alias_keys.append(key)
+                elif child_id in _CONTENT_SCOPE_CATEGORIES:
+                    category_names.append(_CONTENT_SCOPE_CATEGORIES[child_id])
+                else:
+                    child_where, child_params = self._scope_where(child_id)
+                    fallback_clauses.append(f"({child_where})")
+                    fallback_params.extend(child_params)
+
             clauses: list[str] = []
             params: list[Any] = []
-            for child in children:
-                child_where, child_params = self._scope_where(str(child["id"]))
-                clauses.append(f"({child_where})")
-                params.extend(child_params)
+            if meme_slugs:
+                values = tuple(dict.fromkeys(meme_slugs))
+                placeholders = ", ".join(self.placeholder for _ in values)
+                clauses.append(
+                    "posts.id IN (SELECT pm.post_id FROM post_memes pm "
+                    f"WHERE pm.meme_slug IN ({placeholders}))"
+                )
+                params.extend(values)
+            if alias_keys:
+                values = tuple(dict.fromkeys(alias_keys))
+                placeholders = ", ".join(self.placeholder for _ in values)
+                clauses.append(
+                    "posts.id IN (SELECT pa.post_id FROM post_aliases pa "
+                    f"WHERE pa.alias_key IN ({placeholders}))"
+                )
+                params.extend(values)
+            if category_names:
+                values = tuple(dict.fromkeys(category_names))
+                placeholders = ", ".join(self.placeholder for _ in values)
+                clauses.append(
+                    "posts.id IN (SELECT pc.post_id FROM post_categories pc "
+                    f"WHERE pc.category IN ({placeholders}))"
+                )
+                params.extend(values)
+            clauses.extend(fallback_clauses)
+            params.extend(fallback_params)
+            if not clauses:
+                return "1=0", ()
             return " OR ".join(clauses), tuple(params)
         # 旧花名册范围仅用于兼容已发布客户端和搜索参数，不作为目录节点展示。
         if scope == "qiancun-huaming":
