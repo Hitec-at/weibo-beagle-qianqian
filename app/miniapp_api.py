@@ -637,7 +637,7 @@ def get_proxied_image(u: str = Query("", max_length=2048)):
     if not u:
         raise HTTPException(status_code=400, detail="缺少图片地址")
     helpers = _main_helpers()
-    image = helpers.img(u=u)
+    image = helpers.fetch_image(u=u)
     if len(image.body) > MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="图片超过小程序单次返回上限")
     return Response(

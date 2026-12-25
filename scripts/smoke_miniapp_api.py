@@ -1,4 +1,4 @@
-"""本地或云托管公网测试入口的小程序只读 API 验收。"""
+"""本地或平台可访问测试入口的小程序只读 API 验收。"""
 from __future__ import annotations
 
 import json

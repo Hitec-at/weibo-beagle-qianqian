@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import store
-from app.main import fmt_time
+from app.miniapp_api import _fmt_time as fmt_time
 
 
 class PostTimeRangeTest(unittest.TestCase):

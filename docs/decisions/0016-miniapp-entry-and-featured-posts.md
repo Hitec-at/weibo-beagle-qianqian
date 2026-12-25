@@ -1,6 +1,6 @@
 # 微信小程序唯一入口与首页精选微博
 
-- 状态：采用
+- 状态：部分被替代（网页保留条款由[决策 0024](0024-close-public-web-access.md)替代）
 - 日期：2026-12-21
 - 关联：Issue #173、Issue #176、[决策 0008](0008-wechat-miniprogram.md)、[决策 0013](0013-web-mysql-repository.md)、[项目语言表](../glossary.md)、[小程序信息架构](../requirements/miniapp-information-architecture-v1.md)
 

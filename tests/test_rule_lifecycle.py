@@ -8,9 +8,7 @@ import baseline
 import classify
 import memes
 import store
-from app.main import meme_detail
-from fastapi import HTTPException
-from starlette.requests import Request
+from app.miniapp_repository import get_repository
 
 
 class RuleLifecycleTest(unittest.TestCase):
@@ -121,20 +119,13 @@ curated_post_ids = ["999"]
         self.assertEqual(store.list_memes(), [])
         categories = classify.classify_post(store.get_post("1"))
         self.assertNotIn("memes", categories)
-        request = Request(
+        self.assertNotIn(
+            "test",
             {
-                "type": "http",
-                "method": "GET",
-                "scheme": "https",
-                "server": ("testserver", 443),
-                "path": "/meme/test",
-                "query_string": b"",
-                "headers": [],
-            }
+                row["slug"]
+                for row in get_repository().list_memes(kind="behavior")
+            },
         )
-        with self.assertRaises(HTTPException) as raised:
-            meme_detail(request, "test", page=1)
-        self.assertEqual(raised.exception.status_code, 404)
 
     def test_missing_seed_entry_is_deprecated_without_deleting_history(self) -> None:
         two_rules = self._seed(

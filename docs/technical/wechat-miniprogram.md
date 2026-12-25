@@ -17,15 +17,15 @@ GitHub main
   -> 审核后的日常运营数据直接写入 MySQL
 ```
 
-小程序只提供只读检索，不提供登录、投稿、评论或其他写入能力。正式小程序不依赖
-公网域名访问 FastAPI；云托管在正常运行时原则上关闭公网访问，只在发布后的运维
-验收需要时临时开放或通过平台内入口检查，验收后恢复。
+小程序只提供只读检索，不提供登录、投稿、评论或其他写入能力。正式小程序通过
+`wx.cloud.callContainer` 调用 FastAPI，不依赖公网域名；生产 `weibo-api` 关闭
+`PUBLIC` 访问，只保留 `MINIAPP` 访问类型，发布验收也不临时开启公网访问。
 
-微信小程序是唯一正式产品入口。仓库保留的网页首页、分类、搜索、微博详情和视频
-入口只用于生产发布后的运维验收和数据核验，不作为公开产品入口。它们与小程序接口
-共用 `app/miniapp_repository.get_repository()`。`MINIAPP_DB_BACKEND=mysql` 时
-两者都读取生产 MySQL；本地默认仍读取 SQLite。容器内 SQLite 不再承担业务内容
-读取，只保留按需视频缓存的临时用途。
+微信小程序是唯一正式产品入口。原运维网页、网页路由、模板、静态资源和微信浏览器
+验证文件已于 2026-12-25 移除。服务端只保留容器健康检查 `/healthz` 和 `/api/v1`
+下的只读接口；业务读取统一通过 `app/miniapp_repository.get_repository()`。
+`MINIAPP_DB_BACKEND=mysql` 时读取生产 MySQL，本地默认读取 SQLite。容器内 SQLite
+不承担业务内容读取，只保留按需视频缓存的临时用途。
 
 ## 运行方式
 
@@ -77,6 +77,9 @@ i钱创作范围包含剩余粉丝虚构条目和花名册，排除已提级为�
   自动部署，形成循环。
 - 每次合入 `main` 后都要对生产 `weibo-api` 做运行态验收；发现严重回归时，先在
   云托管侧回滚历史版本，再通过分支、PR 和 CI 提交修复。
+- 验收以云托管服务状态、当前版本提交、容器 `/healthz`，以及微信开发者工具或
+  体验版经 `callContainer` 调用核心 `/api/v1/*` 接口为准；不得恢复 `PUBLIC`
+  访问来绕过小程序运行态验收。
 
 ## 运营数据更新
 
@@ -169,8 +172,8 @@ python mysql_import.py \
 4. 在云托管的服务流水线中绑定本仓库 `main`、现有 `Dockerfile` 和 8000 端口，
    保持推送触发全量发布。仓库中不维护同名部署 Action。
 5. 设置 `MINIAPP_DB_BACKEND=mysql` 和其余 `MINIAPP_DB_*` 环境变量。
-6. 除明确的发布验收窗口外，不开启云托管公网访问；网页页面不作为长期公开产品
-   入口。
+6. 始终保持云托管公网访问关闭，仅保留 `MINIAPP` 访问类型；生产验收同样通过
+   平台运行态和小程序调用完成。
 7. 在小程序后台把基础库最低版本设为 2.23.0。
 8. 把 AppID 写入 `miniprogram/project.config.json`；本地开发者工具生成的 `project.private.config.json` 不进入 Git。
 9. 在 `miniprogram/config.js` 中维护云托管环境 ID 和固定服务名称 `weibo-api`。

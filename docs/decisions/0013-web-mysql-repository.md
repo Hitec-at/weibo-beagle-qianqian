@@ -1,6 +1,6 @@
 # 网页只读视图复用生产 MySQL 仓储
 
-- 状态：采用
+- 状态：部分被替代（网页保留条款由[决策 0024](0024-close-public-web-access.md)替代）
 - 日期：2026-12-21
 - 关联：Issue #168、[决策 0010](0010-cloudrun-continuous-delivery-and-mysql-operations.md)、[决策 0011](0011-daily-ops-mysql-incremental.md)、[决策 0016](0016-miniapp-entry-and-featured-posts.md)
 

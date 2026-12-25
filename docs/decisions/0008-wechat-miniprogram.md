@@ -1,6 +1,6 @@
 # 微信原生小程序与云托管只读后端
 
-- 状态：采用
+- 状态：部分被替代（网页保留条款由[决策 0024](0024-close-public-web-access.md)替代）
 - 日期：2026-11-19
 - 关联：[0010：微信云托管自动部署与 MySQL 运营数据](0010-cloudrun-continuous-delivery-and-mysql-operations.md)、[0016：微信小程序唯一入口与首页精选微博](0016-miniapp-entry-and-featured-posts.md)
 
