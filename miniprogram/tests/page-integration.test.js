@@ -99,35 +99,20 @@ test("home and category templates omit internal counts, marks, and hierarchy lab
   );
 });
 
-test("category cards keep alternating light-green tones with even steps", () => {
+test("all primary and secondary category cards stay white without positional tints", () => {
   const homeStyles = read("pages/index/index.wxss");
   const categoryStyles = read("pages/category/category.wxss");
 
   assert.match(
     homeStyles,
-    /\.category-card:nth-child\(1\)\s*\{\s*background:\s*#f1f9ec;\s*\}/
+    /\.category-card\s*\{[\s\S]*background:\s*#ffffff;/
   );
-  assert.match(
-    homeStyles,
-    /\.category-card:nth-child\(2\)\s*\{\s*background:\s*#ebf6e4;\s*\}/
-  );
-  assert.match(
-    homeStyles,
-    /\.category-card:nth-child\(3\)\s*\{\s*background:\s*#e5f4dd;\s*\}/
-  );
-  assert.match(
-    homeStyles,
-    /\.category-card:nth-child\(4\)\s*\{\s*background:\s*#dff1d5;\s*\}/
-  );
-  assert.doesNotMatch(homeStyles, /\.category-card[^{]*\{[^}]*background:\s*#fffefb/);
+  assert.doesNotMatch(homeStyles, /\.category-card:nth-child/);
   assert.match(
     categoryStyles,
-    /\.child-card\s*\{[\s\S]*background:\s*#f1f9ec;/
+    /\.child-card\s*\{[\s\S]*background:\s*#ffffff;/
   );
-  assert.match(
-    categoryStyles,
-    /\.child-card:nth-child\(2n\)\s*\{\s*background:\s*#e8f5e0;\s*\}/
-  );
+  assert.doesNotMatch(categoryStyles, /\.child-card:nth-child/);
 });
 
 test("home uses a portrait peeking carousel without a photo backdrop", () => {
@@ -238,7 +223,7 @@ test("orphan category overview page is removed", () => {
   }
 });
 
-test("mini program uses the approved meadow palette instead of the old warm palette", () => {
+test("mini program uses the approved pale-green white-card palette", () => {
   const styles = [
     read("app.wxss"),
     read("pages/index/index.wxss"),
@@ -247,9 +232,15 @@ test("mini program uses the approved meadow palette instead of the old warm pale
     read("components/post-card/post-card.wxss"),
     read("components/media-gallery/media-gallery.wxss")
   ].join("\n");
+  const app = pageConfig("app.json");
 
-  assert.match(styles, /#eef5e6/);
-  assert.match(styles, /#6f9f5f/);
-  assert.match(styles, /#31513e/);
-  assert.doesNotMatch(styles, /#c2703d|#faf7f2|#fbf1e7|#f8eee4/);
+  assert.equal(app.window.navigationBarBackgroundColor, "#e7f1df");
+  assert.equal(app.window.backgroundColor, "#e7f1df");
+  assert.match(styles, /#e7f1df/);
+  assert.match(styles, /#2f672a/);
+  assert.match(styles, /#7fa46f/);
+  assert.doesNotMatch(
+    styles,
+    /#eef5e6|#6f9f5f|#31513e|#ecf6e3|#f2f7e6|#e8f3e0|#edf6e6/
+  );
 });
