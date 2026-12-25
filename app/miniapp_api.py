@@ -33,6 +33,8 @@ MAX_QUERY_LENGTH = 100
 MAX_IMAGE_BYTES = 900 * 1024
 TEXT_PREVIEW_LIMIT = 140
 MAX_MEDIA_ITEMS = 50
+FEATURED_LIMIT = 5
+FEATURED_FALLBACK_SCAN = 50
 
 
 def _ok(data: Any) -> dict:
@@ -403,6 +405,26 @@ def _serialise_post(post: dict, *, detail: bool = False) -> dict:
     return data
 
 
+def _featured_item(post: dict, media_index: int = 0) -> dict | None:
+    data = _serialise_post(post)
+    media = data.get("media") or []
+    try:
+        index = int(media_index)
+    except (TypeError, ValueError):
+        return None
+    if index < 0 or index >= len(media):
+        return None
+    return {
+        "id": data["id"],
+        "text": data["text"],
+        "time_text": data["time_text"],
+        "original_url": data["original_url"],
+        "counts": data["counts"],
+        "media_index": index,
+        "featured_media": media[index],
+    }
+
+
 def _validate_feed(feed: str) -> str:
     if feed not in FEED_LABELS:
         raise HTTPException(status_code=400, detail="未知内容分类")
@@ -461,6 +483,41 @@ def bootstrap() -> dict:
 @router.get("/categories")
 def categories() -> dict:
     return _ok({"categories": build_category_tree(get_repository())})
+
+
+@router.get("/featured")
+def featured() -> dict:
+    repo = get_repository()
+    entries = repo.list_featured_posts(FEATURED_LIMIT)
+    source = "manual" if entries else "hot"
+    candidates = entries
+    if not candidates:
+        candidates = repo.list_posts(
+            feed="home",
+            meme="",
+            page=1,
+            page_size=FEATURED_FALLBACK_SCAN,
+            sort="hot",
+        )["items"]
+    items: list[dict] = []
+    seen: set[str] = set()
+    for row in candidates:
+        post_id = str(row.get("id") or "")
+        if not post_id or post_id in seen:
+            continue
+        media_index = (
+            row.get("featured_media_index")
+            if source == "manual"
+            else 0
+        )
+        item = _featured_item(row, media_index)
+        if not item:
+            continue
+        seen.add(post_id)
+        items.append(item)
+        if len(items) >= FEATURED_LIMIT:
+            break
+    return _ok({"source": source, "items": items})
 
 
 @router.get("/posts")

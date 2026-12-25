@@ -7,7 +7,7 @@ const {
   buildSearchRequest,
   decodeOption,
   findCategory,
-  selectFeaturedImages,
+  normaliseFeaturedItems,
   visibleCategories
 } = require("../utils/catalog");
 
@@ -162,28 +162,51 @@ test("search page URLs carry query and category scope without losing encoding", 
   assert.equal(decodeOption("meme%3Achishi"), "meme:chishi");
 });
 
-test("featured images ignore videos, empty images and duplicate posts", () => {
-  const result = selectFeaturedImages(
+test("featured items keep server order and support images and videos", () => {
+  const result = normaliseFeaturedItems(
     [
-      { id: "1", is_video: true, pics: [{ thumb: "video.jpg" }] },
+      {
+        id: "1",
+        text: "",
+        featured_media: {
+          type: "video",
+          source: 0,
+          video_index: 1,
+          poster: "video-poster.jpg"
+        }
+      },
       {
         id: "2",
-        is_video: false,
-        pics: [{ thumb: "a-thumb.jpg", url: "a.jpg" }],
+        featured_media: {
+          type: "image",
+          thumb: "a-thumb.jpg",
+          url: "a.jpg"
+        },
         text: "第一张",
         counts: { likes: 9 }
       },
-      { id: "2", is_video: false, pics: [{ thumb: "duplicate.jpg" }] },
-      { id: "3", is_video: false, pics: [], text: "没有图" },
-      { id: "4", is_video: false, pics: [{ url: "b.jpg" }], text: "第二张" }
+      {
+        id: "2",
+        featured_media: { type: "image", url: "duplicate.jpg" }
+      },
+      { id: "3", featured_media: { type: "image" }, text: "没有媒体" },
+      {
+        id: "4",
+        featured_media: { type: "image", url: "b.jpg" },
+        text: "第二张"
+      }
     ],
     5
   );
 
-  assert.deepEqual(result.map(item => item.id), ["2", "4"]);
-  assert.equal(result[0].image, "a.jpg");
-  assert.equal(result[0].placeholder, "a-thumb.jpg");
-  assert.equal(result[0].likes, 9);
-  assert.equal(result[1].image, "b.jpg");
-  assert.equal(result[1].placeholder, "b.jpg");
+  assert.deepEqual(result.map(item => item.id), ["1", "2", "4"]);
+  assert.equal(result[0].type, "video");
+  assert.equal(result[0].image, "video-poster.jpg");
+  assert.equal(result[0].caption, "精选微博");
+  assert.equal(result[0].media.video_index, 1);
+  assert.equal(result[1].type, "image");
+  assert.equal(result[1].image, "a.jpg");
+  assert.equal(result[1].placeholder, "a-thumb.jpg");
+  assert.equal(result[1].likes, 9);
+  assert.equal(result[2].image, "b.jpg");
 });

@@ -120,7 +120,7 @@ function loadPage(relativePath, options) {
   };
 }
 
-test("homepage loads only the four categories and image-only featured candidates", async () => {
+test("homepage loads the four categories and featured items from the dedicated endpoint", async () => {
   const requests = [];
   const app = {
     getClient() {
@@ -140,12 +140,34 @@ test("homepage loads only the four categories and image-only featured candidates
                 "内容来自公开微博，版权归@比格钱钱 所有；页面引用的评论、截图、图片、视频及转发素材，版权归相应原作者所有。如涉侵权，请通过原微博联系删除。"
             };
           }
-          return {
-            items: [
-              { id: "video", is_video: true, pics: [{ thumb: "v.jpg" }] },
-              { id: "image", is_video: false, pics: [{ thumb: "i.jpg" }], text: "经典图", counts: { likes: 8 } }
-            ]
-          };
+          if (path === "/featured") {
+            return {
+              source: "manual",
+              items: [
+                {
+                  id: "video",
+                  text: "精选视频",
+                  featured_media: {
+                    type: "video",
+                    source: 0,
+                    video_index: 0,
+                    poster: "v.jpg"
+                  }
+                },
+                {
+                  id: "image",
+                  text: "精选图片",
+                  counts: { likes: 8 },
+                  featured_media: {
+                    type: "image",
+                    thumb: "i-thumb.jpg",
+                    url: "i.jpg"
+                  }
+                }
+              ]
+            };
+          }
+          throw new Error("unexpected request: " + path);
         }
       };
     }
@@ -159,7 +181,14 @@ test("homepage loads only the four categories and image-only featured candidates
       "比格之家",
       "萌钱互动"
     ]);
-    assert.deepEqual(loaded.page.data.carousel.map(item => item.id), ["image"]);
+    assert.deepEqual(
+      loaded.page.data.carousel.map(item => item.id),
+      ["video", "image"]
+    );
+    assert.deepEqual(
+      loaded.page.data.carousel.map(item => item.type),
+      ["video", "image"]
+    );
     assert.equal(loaded.page.data.posts, undefined);
     assert.equal(
       loaded.page.data.notice,
@@ -171,12 +200,134 @@ test("homepage loads only the four categories and image-only featured candidates
     );
     assert.equal(loaded.page.data.carouselIndex, 0);
     loaded.page.onCarouselChange({ detail: { current: 3 } });
-    assert.equal(loaded.page.data.carouselIndex, 0);
+    assert.equal(loaded.page.data.carouselIndex, 1);
     assert.equal(loaded.page.data.currentCarousel, undefined);
-    assert.deepEqual(requests[1], {
-      path: "/posts",
-      data: { feed: "photos", page: 1, page_size: 10, sort: "hot" }
+    assert.equal(requests[1].path, "/featured");
+  } finally {
+    loaded.restore();
+  }
+});
+
+test("homepage resolves a featured video only after tap and pauses it on swipe", async () => {
+  const requests = [];
+  const app = {
+    getClient() {
+      return {
+        async requestData(path, data) {
+          requests.push({ path, data });
+          if (path === "/bootstrap") {
+            return {
+              categories,
+              time_range: { min_date: "", max_date: "" },
+              notice: "声明"
+            };
+          }
+          if (path === "/featured") {
+            return {
+              source: "manual",
+              items: [
+                {
+                  id: "video-1",
+                  text: "会说话的猪猪",
+                  featured_media: {
+                    type: "video",
+                    source: 0,
+                    video_index: 1,
+                    poster: "poster.jpg"
+                  }
+                }
+              ]
+            };
+          }
+          if (path === "/posts/video-1/video") {
+            return { url: "https://video.example/play.mp4", poster: "poster.jpg" };
+          }
+          throw new Error("unexpected request: " + path);
+        }
+      };
+    }
+  };
+  const loaded = loadPage("../pages/index/index", {
+    app,
+    wx: { showToast() {} }
+  });
+  try {
+    await loaded.page.onLoad();
+    assert.equal(loaded.page.data.carousel[0].videoUrl, "");
+    await loaded.page.playFeaturedVideo({
+      currentTarget: { dataset: { index: 0 } }
     });
+    assert.equal(loaded.page.data.videoPlayingIndex, 0);
+    assert.equal(
+      loaded.page.data.carousel[0].videoUrl,
+      "https://video.example/play.mp4"
+    );
+    assert.deepEqual(requests[2], {
+      path: "/posts/video-1/video",
+      data: { source: 0, video_index: 1 }
+    });
+
+    loaded.page.onCarouselChange({ detail: { current: 0 } });
+    assert.equal(loaded.page.data.videoPlayingIndex, -1);
+    assert.equal(loaded.page.data.carousel[0].videoUrl, "");
+  } finally {
+    loaded.restore();
+  }
+});
+
+test("homepage ignores a featured video response after leaving the page", async () => {
+  let resolveVideo;
+  const app = {
+    getClient() {
+      return {
+        async requestData(path) {
+          if (path === "/bootstrap") {
+            return {
+              categories,
+              time_range: { min_date: "", max_date: "" },
+              notice: "声明"
+            };
+          }
+          if (path === "/featured") {
+            return {
+              source: "manual",
+              items: [
+                {
+                  id: "video-late",
+                  text: "会说话的猪猪",
+                  featured_media: {
+                    type: "video",
+                    source: 0,
+                    video_index: 0,
+                    poster: "poster.jpg"
+                  }
+                }
+              ]
+            };
+          }
+          if (path === "/posts/video-late/video") {
+            return new Promise(resolve => {
+              resolveVideo = resolve;
+            });
+          }
+          throw new Error("unexpected request: " + path);
+        }
+      };
+    }
+  };
+  const loaded = loadPage("../pages/index/index", { app });
+  try {
+    await loaded.page.onLoad();
+    const pending = loaded.page.playFeaturedVideo({
+      currentTarget: { dataset: { index: 0 } }
+    });
+    loaded.page.onHide();
+    resolveVideo({ url: "https://video.example/late.mp4" });
+    await pending;
+
+    assert.equal(loaded.page.data.videoPlayingIndex, -1);
+    assert.equal(loaded.page.data.carousel[0].videoUrl, "");
+    assert.equal(loaded.page.data.carousel[0].videoLoading, false);
   } finally {
     loaded.restore();
   }

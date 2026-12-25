@@ -114,33 +114,46 @@ function featuredCaption(text) {
   const compact = String(text || "")
     .replace(/\s+/g, " ")
     .trim();
-  if (!compact) return "钱钱经典图";
+  if (!compact) return "精选微博";
   return compact.length > 24 ? compact.slice(0, 24) + "…" : compact;
 }
 
-function selectFeaturedImages(posts, limit) {
+function normaliseFeaturedItems(items, limit) {
   const max = Math.max(1, Number(limit) || 5);
   const seen = {};
   const result = [];
-  (posts || []).forEach(post => {
-    if (!post || !post.id || post.is_video) return;
+  (items || []).forEach(post => {
+    if (!post || !post.id || seen[post.id] || result.length >= max) return;
     if (seen[post.id]) return;
-    const pics = Array.isArray(post.pics) ? post.pics : [];
-    if (!pics.length) return;
-    const first = pics[0] || {};
-    const image = first.url || first.thumb || "";
+    const media = post.featured_media || {};
+    const type = media.type === "video" ? "video" : "image";
+    const image =
+      type === "video"
+        ? media.poster || media.thumb || ""
+        : media.url || media.thumb || "";
     if (!image) return;
     seen[post.id] = true;
     result.push({
       id: String(post.id),
+      type,
       image,
-      placeholder: first.thumb || image,
+      placeholder:
+        type === "video"
+          ? media.poster || media.thumb || image
+          : media.thumb || image,
       caption: featuredCaption(post.text),
       timeText: String(post.time_text || ""),
-      likes: Number((post.counts && post.counts.likes) || 0)
+      likes: Number((post.counts && post.counts.likes) || 0),
+      media: {
+        source: Number(media.source || 0),
+        video_index: Number(media.video_index || 0),
+        poster: media.poster || media.thumb || ""
+      },
+      videoUrl: "",
+      videoLoading: false
     });
   });
-  return result.slice(0, max);
+  return result;
 }
 
 module.exports = {
@@ -152,6 +165,6 @@ module.exports = {
   buildSearchRequest,
   decodeOption,
   findCategory,
-  selectFeaturedImages,
+  normaliseFeaturedItems,
   visibleCategories
 };

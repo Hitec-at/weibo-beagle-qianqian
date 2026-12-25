@@ -2,7 +2,7 @@ const app = getApp();
 const {
   buildCategoryPageUrl,
   buildSearchPageUrl,
-  selectFeaturedImages,
+  normaliseFeaturedItems,
   visibleCategories
 } = require("../../utils/catalog");
 
@@ -32,7 +32,8 @@ Page({
     searchQuery: "",
     notice: "",
     timeRangeText: "暂无收录内容",
-    carouselIndex: 0
+    carouselIndex: 0,
+    videoPlayingIndex: -1
   },
 
   onLoad() {
@@ -43,28 +44,33 @@ Page({
     this.refresh().finally(() => wx.stopPullDownRefresh());
   },
 
+  onHide() {
+    this._stopFeaturedVideos();
+  },
+
+  onUnload() {
+    this._stopFeaturedVideos();
+  },
+
   async refresh() {
     this.setData({ loading: true, error: "" });
+    this._stopFeaturedVideos();
     try {
       const client = app.getClient();
       const [bootstrap, featured] = await Promise.all([
         client.requestData("/bootstrap"),
         client
-          .requestData("/posts", {
-            feed: "photos",
-            page: 1,
-            page_size: 10,
-            sort: "hot"
-          })
-          .catch(() => ({ items: [] }))
+          .requestData("/featured")
+          .catch(() => ({ source: "empty", items: [] }))
       ]);
       this.setData({
         categories: visibleCategories(bootstrap.categories || []),
-        carousel: selectFeaturedImages(
+        carousel: normaliseFeaturedItems(
           (featured && featured.items) || [],
           5
         ),
         carouselIndex: 0,
+        videoPlayingIndex: -1,
         notice: bootstrap.notice || "",
         timeRangeText: buildTimeRangeText(bootstrap.time_range),
         searchError: ""
@@ -75,6 +81,7 @@ Page({
         categories: [],
         carousel: [],
         carouselIndex: 0,
+        videoPlayingIndex: -1,
         timeRangeText: "暂无收录内容"
       });
     } finally {
@@ -94,9 +101,84 @@ Page({
     const total = this.data.carousel.length;
     if (!total) return;
     const current = Number(event.detail.current) || 0;
-    this.setData({
+    this._stopFeaturedVideos({
       carouselIndex: Math.min(Math.max(0, current), total - 1)
     });
+  },
+
+  _stopFeaturedVideos(extra) {
+    this._featuredVideoGeneration =
+      Number(this._featuredVideoGeneration || 0) + 1;
+    const carousel = this.data.carousel.map(item =>
+      Object.assign({}, item, {
+        videoUrl: "",
+        videoLoading: false
+      })
+    );
+    this.setData(
+      Object.assign(
+        {
+          carousel,
+          videoPlayingIndex: -1
+        },
+        extra || {}
+      )
+    );
+  },
+
+  async playFeaturedVideo(event) {
+    const index = Number(event.currentTarget.dataset.index);
+    const item = this.data.carousel[index];
+    if (!item || item.type !== "video" || item.videoLoading) return;
+    this._stopFeaturedVideos();
+    const generation = this._featuredVideoGeneration;
+    const loading = this.data.carousel.map((entry, entryIndex) =>
+      entryIndex === index
+        ? Object.assign({}, entry, { videoLoading: true })
+        : entry
+    );
+    this.setData({
+      carousel: loading,
+      videoPlayingIndex: index
+    });
+    try {
+      const data = await app.getClient().requestData(
+        "/posts/" + encodeURIComponent(item.id) + "/video",
+        {
+          source: item.media.source || 0,
+          video_index: item.media.video_index || 0
+        }
+      );
+      const url = String((data && data.url) || "").trim();
+      if (!url) throw new Error("视频地址为空");
+      if (generation !== this._featuredVideoGeneration) return;
+      const carousel = this.data.carousel.map((entry, entryIndex) =>
+        entryIndex === index
+          ? Object.assign({}, entry, {
+              videoLoading: false,
+              videoUrl: url
+            })
+          : entry
+      );
+      this.setData({
+        carousel,
+        videoPlayingIndex: index
+      });
+    } catch (error) {
+      if (generation !== this._featuredVideoGeneration) return;
+      this._stopFeaturedVideos();
+      if (typeof wx !== "undefined" && wx.showToast) {
+        wx.showToast({ title: "视频加载失败", icon: "none" });
+      }
+    }
+  },
+
+  stopFeaturedVideo() {
+    this._stopFeaturedVideos();
+  },
+
+  noop() {
+    // 阻止点击视频或关闭按钮时冒泡到卡片其他区域。
   },
 
   openCategory(event) {
