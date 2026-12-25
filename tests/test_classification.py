@@ -105,6 +105,7 @@ class ClassificationTest(unittest.TestCase):
         for post_id, text, expected_key in (
             ("5", "胖媳妇想喝奶茶了", "pang-xifu"),
             ("6", "钱妃娘娘吉祥", "qian-fei"),
+            ("7", "浅钱哥来了", "qian-qian"),
         ):
             with self.subTest(text=text):
                 self.assertNotIn(
@@ -115,6 +116,7 @@ class ClassificationTest(unittest.TestCase):
                     text, include_hidden=True
                 )
                 self.assertEqual([item["key"] for item in matches], [expected_key])
+                self.assertEqual(filters.entity_alias_matches(text), [])
 
     def test_entity_aliases_are_indexed_per_name_and_cleared_on_reclassify(self) -> None:
         classify.classify_post(

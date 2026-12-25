@@ -90,6 +90,29 @@ class MemeSeedTest(unittest.TestCase):
             {"寿礼", "十岁大寿"} & set(shouli["auto_publish_terms"])
         )
 
+    def test_comment_semantics_adoption_keeps_new_terms_candidate_only(self) -> None:
+        seed = {item["slug"]: item for item in memes.load_seed()}
+        shouli = seed["shouli"]
+        chongni = seed["chongni"]
+
+        self.assertTrue(
+            {
+                "店铺快递恢复",
+                "淘宝店上新",
+                "多久再上架",
+                "商品补货",
+                "粉丝晒单",
+            }
+            <= set(shouli["exclude"])
+        )
+        self.assertIn(
+            "店铺公告、商品上新、补货、预售和买家晒单",
+            shouli["boundary"],
+        )
+        self.assertIn("吉祥三比", chongni["candidate_terms"])
+        self.assertNotIn("吉祥三比", chongni["auto_publish_terms"])
+        self.assertNotIn("吉祥三比", chongni["search_queries"])
+
     def test_20261118_semantic_terms_are_candidate_only(self) -> None:
         seed = {item["slug"]: item for item in memes.load_seed()}
 
@@ -207,6 +230,29 @@ class MemeSeedTest(unittest.TestCase):
         self.assertIn("胖瘦不能移", classical)
         self.assertIn("professional-personas.md", index)
         self.assertIn("classical-phrase-parody.md", index)
+
+    def test_20261225_semantic_documents_are_registered(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        village = (root / "docs/semantics/qiantian-village-governance.md").read_text(
+            encoding="utf-8"
+        )
+        weight = (root / "docs/semantics/weight-duality.md").read_text(
+            encoding="utf-8"
+        )
+        professional = (
+            root / "docs/semantics/professional-personas.md"
+        ).read_text(encoding="utf-8")
+        mock_unfollow = (root / "docs/semantics/mock-unfollow.md").read_text(
+            encoding="utf-8"
+        )
+        index = (root / "docs/semantics/README.md").read_text(encoding="utf-8")
+
+        self.assertIn("村长财产与侍奉", village)
+        self.assertIn("假脱粉与暂时嫌弃", mock_unfollow)
+        self.assertIn("家政清洁角色", professional)
+        self.assertIn("照护角色", professional)
+        self.assertIn("剃毛与脱衣显瘦、脱衣显肉", weight)
+        self.assertIn("mock-unfollow.md", index)
 
 
 class CuratedSyncTest(unittest.TestCase):
