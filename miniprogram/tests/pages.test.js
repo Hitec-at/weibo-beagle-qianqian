@@ -136,7 +136,8 @@ test("homepage loads only the four categories and image-only featured candidates
                 min_date: "2024-01-01",
                 max_date: "2026-12-15"
               },
-              notice: "内容来自公开微博，版权归原作者所有。"
+              notice:
+                "内容来自公开微博，版权归@比格钱钱 所有；页面引用的评论、截图、图片、视频及转发素材，版权归相应原作者所有。如涉侵权，请通过原微博联系删除。"
             };
           }
           return {
@@ -160,7 +161,10 @@ test("homepage loads only the four categories and image-only featured candidates
     ]);
     assert.deepEqual(loaded.page.data.carousel.map(item => item.id), ["image"]);
     assert.equal(loaded.page.data.posts, undefined);
-    assert.equal(loaded.page.data.notice, "内容来自公开微博，版权归原作者所有。");
+    assert.equal(
+      loaded.page.data.notice,
+      "内容来自公开微博，版权归@比格钱钱 所有；页面引用的评论、截图、图片、视频及转发素材，版权归相应原作者所有。如涉侵权，请通过原微博联系删除。"
+    );
     assert.equal(
       loaded.page.data.timeRangeText,
       "内容收录：2024年1月1日 至 2026年12月15日"

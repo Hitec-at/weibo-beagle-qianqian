@@ -256,7 +256,13 @@ class MiniAppApiTest(unittest.TestCase):
 
         self.assertEqual(result["api_version"], "v1")
         self.assertEqual(result["default_sort"], "hot")
-        self.assertEqual(result["notice"], "内容来自公开微博，版权归原作者所有。")
+        self.assertEqual(
+            result["notice"],
+            "内容来自公开微博，版权归@比格钱钱 所有；"
+            "页面引用的评论、截图、图片、视频及转发素材，版权归相应原作者所有。"
+            "如涉侵权，请通过原微博联系删除。",
+        )
+
         self.assertEqual(result["time_range"]["min_text"], "2026-11-15 08:00")
         self.assertEqual(result["time_range"]["max_text"], "2026-11-18 10:00")
         self.assertEqual(result["time_range"]["min_date"], "2026-11-15")
@@ -342,6 +348,20 @@ class MiniAppApiTest(unittest.TestCase):
         self.assertNotEqual(
             behavior["children"][0]["description"],
             "钱钱食用粪便的行为条目",
+        )
+
+    def test_web_footer_uses_the_same_content_notice(self) -> None:
+        template = (
+            Path(__file__).resolve().parents[1]
+            / "app"
+            / "templates"
+            / "base.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn(
+            "内容来自公开微博，版权归@比格钱钱 所有；"
+            "页面引用的评论、截图、图片、视频及转发素材，版权归相应原作者所有。"
+            "如涉侵权，请通过原微博联系删除。",
+            template,
         )
 
     def test_categories_endpoint_returns_the_same_four_groups(self) -> None:

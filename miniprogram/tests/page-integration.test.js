@@ -93,7 +93,10 @@ test("home and category templates omit internal counts, marks, and hierarchy lab
     home,
     /class="home-footer">[\s\S]*class="home-range">\{\{timeRangeText\}\}[\s\S]*class="home-notice">\{\{notice\}\}/
   );
-  assert.match(read("pages/detail/detail.wxml"), /内容来自公开微博，版权归原作者所有。/);
+  assert.match(
+    read("pages/detail/detail.wxml"),
+    /内容来自公开微博，版权归@比格钱钱 所有；页面引用的评论、截图、图片、视频及转发素材，版权归相应原作者所有。如涉侵权，请通过原微博联系删除。/
+  );
 });
 
 test("category cards keep alternating light-green tones with even steps", () => {

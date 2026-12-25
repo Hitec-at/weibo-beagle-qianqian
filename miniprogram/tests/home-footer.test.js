@@ -52,7 +52,8 @@ test("home footer contract keeps the collection range before the copyright notic
       min_text: "2022-07-09 19:29",
       max_text: "2026-12-21 09:08"
     },
-    notice: "内容来自公开微博，版权归原作者所有。"
+    notice:
+      "内容来自公开微博，版权归@比格钱钱 所有；页面引用的评论、截图、图片、视频及转发素材，版权归相应原作者所有。如涉侵权，请通过原微博联系删除。"
   });
   try {
     await loaded.page.onLoad();
@@ -62,7 +63,7 @@ test("home footer contract keeps the collection range before the copyright notic
     );
     assert.equal(
       loaded.page.data.notice,
-      "内容来自公开微博，版权归原作者所有。"
+      "内容来自公开微博，版权归@比格钱钱 所有；页面引用的评论、截图、图片、视频及转发素材，版权归相应原作者所有。如涉侵权，请通过原微博联系删除。"
     );
   } finally {
     loaded.restore();
@@ -82,7 +83,8 @@ test("home footer contract keeps an explicit empty-state label when no range exi
   const loaded = loadHome({
     categories: [],
     time_range: { min_date: "", max_date: "" },
-    notice: "内容来自公开微博，版权归原作者所有。"
+    notice:
+      "内容来自公开微博，版权归@比格钱钱 所有；页面引用的评论、截图、图片、视频及转发素材，版权归相应原作者所有。如涉侵权，请通过原微博联系删除。"
   });
   try {
     await loaded.page.onLoad();
