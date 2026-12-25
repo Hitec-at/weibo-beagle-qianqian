@@ -12,7 +12,11 @@ from fastapi import HTTPException
 import mysql_import
 import store
 from app import miniapp_api
-from app.miniapp_catalog import PUBLIC_MEME_DESCRIPTIONS, public_meme_name
+from app.miniapp_catalog import (
+    PUBLIC_MEME_DESCRIPTIONS,
+    public_meme_name,
+    validate_scope,
+)
 from app.miniapp_repository import MySQLRepository, SQLiteRepository, get_repository
 
 
@@ -395,19 +399,41 @@ class MiniAppApiTest(unittest.TestCase):
         )
         self.assertEqual(
             [item["name"] for item in fan_memes["children"]],
-            ["胖爪爪", "钱田村故事", "花名册"],
+            [
+                "胖爪爪",
+                "钱田村故事",
+                "村长",
+                "杨钱钱",
+                "老猪",
+                "花猪",
+                "公公",
+            ],
         )
-        qiancun = next(
-            item for item in fan_memes["children"] if item["id"] == "qiancun-huaming"
-        )
-        self.assertEqual(qiancun["name"], "花名册")
-        self.assertEqual(qiancun["count"], 1)
         self.assertEqual(
-            [item["name"] for item in qiancun["children"]],
+            [item["id"] for item in fan_memes["children"]],
+            [
+                "meme:pangzhuazhua",
+                "meme:cunzhang",
+                "alias:cunzhang",
+                "alias:yang-qianqian",
+                "alias:lao-zhu",
+                "alias:hua-zhu",
+                "alias:gonggong",
+            ],
+        )
+        self.assertNotIn(
+            "qiancun-huaming",
+            [item["id"] for item in fan_memes["children"]],
+        )
+        alias_children = [
+            item for item in fan_memes["children"] if item["kind"] == "alias"
+        ]
+        self.assertEqual(
+            [item["name"] for item in alias_children],
             ["村长", "杨钱钱", "老猪", "花猪", "公公"],
         )
         self.assertEqual(
-            [item["description"] for item in qiancun["children"]],
+            [item["description"] for item in alias_children],
             [
                 "大家叫钱钱“村长”，钱田村梗的头号称呼。",
                 "小杨和钱钱的合体称呼，自带家属感。",
@@ -416,8 +442,12 @@ class MiniAppApiTest(unittest.TestCase):
                 "粉丝在互动评论里给钱钱起的戏称。",
             ],
         )
+        self.assertEqual(
+            [item["order"] for item in alias_children],
+            [7, 8, 9, 10, 11],
+        )
         alias_counts = {
-            item["alias_key"]: item["count"] for item in qiancun["children"]
+            item["alias_key"]: item["count"] for item in alias_children
         }
         self.assertEqual(alias_counts["cunzhang"], 1)
         self.assertEqual(alias_counts["lao-zhu"], 1)
@@ -451,6 +481,7 @@ class MiniAppApiTest(unittest.TestCase):
             [item["id"] for item in result["categories"]],
             ["memes", "fan-memes", "meme:chongni", "mengqian-interactions"],
         )
+        self.assertEqual(validate_scope("qiancun-huaming"), "qiancun-huaming")
         self.assertTrue(all(item["description"] for item in result["categories"]))
 
     def test_bijie_family_description_matches_real_family_interaction(self) -> None:

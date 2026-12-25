@@ -181,6 +181,7 @@ class Repository:
                 f"WHERE pa.alias_key IN ({placeholders})))",
                 (*fan_params, *alias_keys),
             )
+        # 旧花名册范围仅用于兼容已发布客户端和搜索参数，不作为目录节点展示。
         if scope == "qiancun-huaming":
             alias_keys = tuple(
                 str(item["key"]) for item in config.PUBLIC_ENTITY_ALIAS_DEFINITIONS

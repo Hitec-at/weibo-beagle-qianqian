@@ -40,13 +40,9 @@ ROOT_CATEGORIES = (
     },
 )
 
-QIANCUN_GROUP = {
-    "id": "qiancun-huaming",
-    "name": "花名册",
-    "description": "大家给钱钱起的各种外号。",
-    "kind": "group",
-    "order": 7,
-}
+# 旧花名册范围只保留给已发布客户端和搜索参数兼容，不再作为目录节点返回。
+LEGACY_QIANCUN_SCOPE_ID = "qiancun-huaming"
+ALIAS_ORDER_START = 7
 
 PUBLIC_MEME_NAMES = {
     "cunzhang": "钱田村故事",
@@ -64,8 +60,8 @@ PUBLIC_MEME_DESCRIPTIONS = {
 }
 
 ROOT_IDS = {item["id"] for item in ROOT_CATEGORIES}
-EMBEDDED_SCOPE_IDS = {QIANCUN_GROUP["id"]}
-VALID_SCOPE_IDS = ROOT_IDS | EMBEDDED_SCOPE_IDS
+LEGACY_SCOPE_IDS = {LEGACY_QIANCUN_SCOPE_ID}
+VALID_SCOPE_IDS = ROOT_IDS | LEGACY_SCOPE_IDS
 ALIAS_DEFINITIONS = config.PUBLIC_ENTITY_ALIAS_DEFINITIONS
 ALIAS_KEYS = {item["key"] for item in ALIAS_DEFINITIONS}
 
@@ -106,7 +102,9 @@ def public_meme_name(slug: str, fallback: str = "") -> str:
     return PUBLIC_MEME_NAMES.get(str(slug or ""), str(fallback or ""))
 
 
-def _alias_child(entry: dict[str, Any], index: int, counts: dict[str, int]) -> dict[str, Any]:
+def _alias_child(
+    entry: dict[str, Any], index: int, counts: dict[str, int]
+) -> dict[str, Any]:
     key = str(entry["key"])
     return {
         "id": f"alias:{key}",
@@ -114,7 +112,7 @@ def _alias_child(entry: dict[str, Any], index: int, counts: dict[str, int]) -> d
         "alias_key": key,
         "name": str(entry["name"]),
         "description": str(entry["description"]),
-        "order": index,
+        "order": ALIAS_ORDER_START + index - 1,
         "visible": True,
         "count": int(counts.get(key) or 0),
     }
@@ -135,14 +133,8 @@ def build_category_tree(repo: Any) -> list[dict[str, Any]]:
         _alias_child(entry, index, alias_counts)
         for index, entry in enumerate(ALIAS_DEFINITIONS, start=1)
     ]
-    qiancun_group = {
-        **QIANCUN_GROUP,
-        "visible": True,
-        "count": repo.scope_count(QIANCUN_GROUP["id"]),
-        "children": aliases,
-    }
     fan_children = sorted(
-        [*fan_fiction, qiancun_group],
+        [*fan_fiction, *aliases],
         key=lambda item: (item["order"], item["name"]),
     )
     children = {

@@ -11,6 +11,10 @@ const SEARCH_SORTS = [
   { value: "earliest", label: "最早" }
 ];
 
+const LEGACY_CATEGORY_IDS = {
+  "qiancun-huaming": "fan-memes"
+};
+
 function decodeOption(value) {
   const raw = value == null ? "" : String(value);
   try {
@@ -18,6 +22,11 @@ function decodeOption(value) {
   } catch (error) {
     return raw;
   }
+}
+
+function resolveCategoryId(categoryId) {
+  const value = String(categoryId || "");
+  return LEGACY_CATEGORY_IDS[value] || value;
 }
 
 function visibleItems(items) {
@@ -41,7 +50,7 @@ function visibleCategories(categories) {
 }
 
 function findCategory(categories, categoryId) {
-  const target = String(categoryId || "");
+  const target = resolveCategoryId(categoryId);
   if (!target) return null;
   function visit(nodes, parent) {
     for (let index = 0; index < nodes.length; index += 1) {
@@ -166,5 +175,6 @@ module.exports = {
   decodeOption,
   findCategory,
   normaliseFeaturedItems,
+  resolveCategoryId,
   visibleCategories
 };

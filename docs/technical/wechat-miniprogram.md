@@ -35,7 +35,7 @@ GitHub main
 
 ## 只读接口
 
-- `GET /api/v1/bootstrap`：入口、四类一级分类及嵌套目录、排序和收录时间范围。
+- `GET /api/v1/bootstrap`：入口、四类一级分类及直属子项目录、排序和收录时间范围。
 - `GET /api/v1/featured`：首页精选微博。人工清单非空时按清单顺序返回指定媒体，
   不足 5 条不自动补位；清单为空时才按热度返回带媒体的候选。
 - `GET /api/v1/categories`：分类目录、层级、介绍、显隐和动态收录数。
@@ -50,10 +50,12 @@ GitHub main
 接口响应是 `{"ok": true, "data": ...}`。错误由 FastAPI 返回 `detail`。
 
 分类范围使用后端返回的稳定 ID：一级分类为 `memes`、`fan-memes`、
-`meme:chongni`、`mengqian-interactions`；i钱创作下的花名册分组使用
-`qiancun-huaming`，单个称呼为 `alias:<key>`，其他二级条目为 `meme:<slug>`。
-i钱创作范围包含剩余粉丝虚构条目和花名册，排除已提级为现实家庭主题的
-比格之家。`chongni` 的内部类型为 `family_interaction`。搜索第一版
+`meme:chongni`、`mengqian-interactions`；i钱创作直接返回胖爪爪、钱田村故事
+和五个称呼，创作条目为 `meme:<slug>`，称呼为 `alias:<key>`。旧范围
+`qiancun-huaming` 只保留为不展示的接口兼容聚合范围；小程序收到旧花名册链接
+时回到 `fan-memes`，不提供独立的“花名册”聚合页面。i钱创作范围包含剩余粉丝
+虚构条目和五个公开称呼，排除已提级为现实家庭主题的比格之家。`chongni` 的
+内部类型为 `family_interaction`。搜索第一版
 只匹配微博正文，不搜索评论。单独搜索“村”时按“钱村”检索，不改“村长”这个称呼。
 
 列表和详情中的 `media` 是统一媒体数组，按原微博顺序混合图片与视频。图片项包含
