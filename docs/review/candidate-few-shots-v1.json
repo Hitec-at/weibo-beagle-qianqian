@@ -102,6 +102,54 @@
         "comment 5133654949101766：钱田村好村长",
         "二创叙事是观众解释，不等于现实身份"
       ]
+    },
+    {
+      "post_id": "5289452865848316",
+      "meme_slug": "yuer-shao",
+      "post_text": "育儿嫂把孩子哄睡了",
+      "decision": "accept",
+      "confidence": 0.9,
+      "reason": "正文把钱钱编排成哄睡孩子的育儿嫂，属于粉丝角色化二创。",
+      "evidence": [
+        "post.text 含“育儿嫂把孩子哄睡了”",
+        "人工确认归入育儿嫂，不据此证明现实职业或家庭互动"
+      ]
+    },
+    {
+      "post_id": "4698707021533088",
+      "meme_slug": "chongni",
+      "post_text": "小杨 把孩子带好 我先睡会～",
+      "decision": "reject",
+      "confidence": 0.95,
+      "reason": "正文没有展开小杨一家与钱钱的现实家庭互动，应归入同源的育儿嫂角色条目。",
+      "evidence": [
+        "post.text 只有“把孩子带好”",
+        "人工确认改归 yuer-shao"
+      ]
+    },
+    {
+      "post_id": "4668568433594604",
+      "meme_slug": "fengliuzhai",
+      "post_text": "谁年轻时不疯狂呢//@比格犬受害者联盟:还有人不知道钱钱年轻时是夜店咖吗？",
+      "decision": "accept",
+      "confidence": 0.9,
+      "reason": "转发链和评论明确使用“夜店咖”“处处留情”编排钱钱的早期往事。",
+      "evidence": [
+        "post.text 含“钱钱年轻时是夜店咖”",
+        "粉丝虚构叙事，不证明真实现实经历"
+      ]
+    },
+    {
+      "post_id": "4663281321252255",
+      "meme_slug": "pangtouyu",
+      "post_text": "湘西胖头鱼～",
+      "decision": "accept",
+      "confidence": 0.9,
+      "reason": "正文直接把钱钱称为“湘西胖头鱼”，命中已确认的新外号。",
+      "evidence": [
+        "post.text 含“湘西胖头鱼”",
+        "人工确认胖头鱼是钱钱的新外号"
+      ]
     }
   ]
 }

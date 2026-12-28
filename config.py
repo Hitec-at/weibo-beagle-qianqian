@@ -76,6 +76,7 @@ MEME_KEYWORDS = [
 INTERACT_KEYWORDS = [
     "比格犬受害者联盟",
     "比害盟",
+    "金毛巴士",
 ]
 
 # ---- 花名册（历史称“钱村花名”，只用于正文索引，不单独触发 N宗罪）----
@@ -140,6 +141,14 @@ ENTITY_ALIAS_DEFINITIONS = [
         "terms": ["公公"],
         "visible": True,
     },
+    {
+        "key": "pang-tou-yu",
+        "name": "胖头鱼",
+        "description": "粉丝给钱钱起的新外号，圆滚滚、脑袋大，像一条胖头鱼。",
+        "terms": ["胖头鱼", "湘西胖头鱼"],
+        "visible": True,
+        "catalog_visible": False,
+    },
 ]
 
 # 保留旧常量供历史脚本和测试读取；定义以 ENTITY_ALIAS_DEFINITIONS 为准。
@@ -148,6 +157,11 @@ ENTITY_ALIASES = [
 ]
 PUBLIC_ENTITY_ALIAS_DEFINITIONS = [
     item for item in ENTITY_ALIAS_DEFINITIONS if item.get("visible", True)
+]
+CATALOG_ENTITY_ALIAS_DEFINITIONS = [
+    item
+    for item in PUBLIC_ENTITY_ALIAS_DEFINITIONS
+    if item.get("catalog_visible", True)
 ]
 
 # ---- 高清图筛选：转评总数（转+评）> 阈值 ----

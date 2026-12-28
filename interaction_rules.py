@@ -126,6 +126,7 @@ QIANQIAN_SIGNALS = tuple(
             "小杨",
             "比钱格格",
             "钱田村",
+            "钱村",
             *(term for entry in config.ENTITY_ALIAS_DEFINITIONS for term in entry["terms"]),
         )
     )
@@ -183,6 +184,8 @@ UNRELATED_SIGNALS = (
 DIRECT_ADDRESS_SIGNALS = (
     "@比格犬受害者联盟",
     "@比害盟",
+    "@金毛巴士",
+    "金毛巴士",
 )
 
 
@@ -296,7 +299,11 @@ def _high_precision_decision(context: dict) -> InteractionDecision:
     cp_hits = _hits(combined, CP_SIGNALS)
     direct_hits = _hits(combined, DIRECT_ADDRESS_SIGNALS)
     qianqian_hits = _hits(combined, QIANQIAN_SIGNALS)
-    unrelated_hits = _hits(combined, UNRELATED_SIGNALS)
+    unrelated_hits = [
+        hit
+        for hit in _hits(combined, UNRELATED_SIGNALS)
+        if not (hit == "新闻" and "新闻发言人" in combined)
+    ]
 
     if unrelated_hits:
         return InteractionDecision(

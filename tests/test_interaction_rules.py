@@ -38,11 +38,11 @@ class InteractionRulesTest(unittest.TestCase):
         self.temp_dir.cleanup()
 
     @staticmethod
-    def _post(post_id: str, text: str) -> dict:
+    def _post(post_id: str, text: str, retweeted_user: str = "") -> dict:
         return {
             "id": post_id,
             "text_plain": text,
-            "retweeted_user": "",
+            "retweeted_user": retweeted_user,
             "has_pics": 0,
             "is_video": 0,
             "is_live": 0,
@@ -135,6 +135,28 @@ class InteractionRulesTest(unittest.TestCase):
 
         account_only = classify.classify_post(
             self._post("9000000000000004", "@比格犬受害者联盟 端午安康")
+        )
+        self.assertNotIn("interactions", account_only)
+
+    def test_golden_bus_alias_and_c24_interaction(self) -> None:
+        self.assertIn("金毛巴士", interaction_rules.config.INTERACT_KEYWORDS)
+
+        c24 = classify.classify_post(
+            self._post(
+                "4618994008723773",
+                "钱村新闻发言人在哪[疑问]",
+                retweeted_user="金毛巴士",
+            )
+        )
+        self.assertIn("interactions", c24)
+        self.assertNotIn("interaction_mengqian_cp", c24)
+
+        account_only = classify.classify_post(
+            self._post(
+                "9000000000000005",
+                "@金毛巴士 端午安康",
+                retweeted_user="金毛巴士",
+            )
         )
         self.assertNotIn("interactions", account_only)
 
