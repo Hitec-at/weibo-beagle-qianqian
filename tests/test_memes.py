@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 import baseline
+import config
 import memes
 import store
 
@@ -253,6 +254,115 @@ class MemeSeedTest(unittest.TestCase):
         self.assertIn("照护角色", professional)
         self.assertIn("剃毛与脱衣显瘦、脱衣显肉", weight)
         self.assertIn("mock-unfollow.md", index)
+
+    def test_20261227_categories_and_first_batch_are_registered(self) -> None:
+        seed = {item["slug"]: item for item in memes.load_seed()}
+
+        expected = {
+            "yuer-shao": {
+                "4698707021533088",
+                "4671856832154673",
+                "5053577408025052",
+                "4676214767747735",
+                "4678891837063190",
+                "4776687683764581",
+                "5014410647045338",
+                "5372087871998105",
+                "5280636770192150",
+                "4619649251545140",
+                "5289452865848316",
+                "4619294837834829",
+            },
+            "fengliuzhai": {
+                "4949910588753199",
+                "4591419652572951",
+                "4668568433594604",
+                "5089059439379052",
+                "5062970730881649",
+                "4950922021832436",
+                "4890875991688461",
+                "4874430113385201",
+                "4844369766778020",
+                "4840143712161625",
+                "4644319501484386",
+            },
+            "pangtouyu": {
+                "4658459658162974",
+                "4645062972278424",
+                "4663281321252255",
+            },
+        }
+        for slug, post_ids in expected.items():
+            with self.subTest(slug=slug):
+                item = seed[slug]
+                self.assertEqual(item["kind"], "fan_fiction")
+                self.assertEqual(item["match_mode"], "mixed")
+                self.assertEqual(item["auto_publish_terms"], [])
+                self.assertEqual(set(item["curated_post_ids"]), post_ids)
+
+        self.assertIn("同源", seed["yuer-shao"]["boundary"])
+        self.assertIn("不证明钱钱真实有过恋爱", seed["fengliuzhai"]["boundary"])
+        self.assertIn("新外号", seed["pangtouyu"]["origin"])
+        self.assertNotIn("孩子", seed["chongni"]["candidate_terms"])
+        self.assertNotIn("子女", seed["chongni"]["candidate_terms"])
+
+    def test_20261227_semantic_documents_are_registered(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        index = (root / "docs/semantics/README.md").read_text(encoding="utf-8")
+        village = (
+            root / "docs/semantics/qiantian-village-governance.md"
+        ).read_text(encoding="utf-8")
+        professional = (
+            root / "docs/semantics/professional-personas.md"
+        ).read_text(encoding="utf-8")
+
+        for filename in (
+            "qiantian-colonel-japan-tropes.md",
+            "beagle-feng-shui-and-scapegoat.md",
+            "fire-hero-and-20km-run.md",
+            "fengliuzhai.md",
+        ):
+            self.assertTrue((root / "docs/semantics" / filename).exists())
+            self.assertIn(filename, index)
+
+        self.assertIn("吃苦在前与公厕履历", village)
+        self.assertIn("不表示钱钱真实担任书记", village)
+        self.assertIn("归入“i钱创作”下的“育儿嫂”条目", professional)
+        self.assertIn(
+            "不应当作为公开实体别名",
+            (
+                root / "docs/semantics/qiantian-colonel-japan-tropes.md"
+            ).read_text(encoding="utf-8"),
+        )
+        self.assertIn(
+            "不表示钱钱真实影响人的运势",
+            (
+                root / "docs/semantics/beagle-feng-shui-and-scapegoat.md"
+            ).read_text(encoding="utf-8"),
+        )
+        self.assertIn(
+            "没有原始记录可核验",
+            (
+                root / "docs/semantics/fire-hero-and-20km-run.md"
+            ).read_text(encoding="utf-8"),
+        )
+        self.assertIn(
+            "不证明恋爱、生育、风流经历",
+            (
+                root / "docs/semantics/fengliuzhai.md"
+            ).read_text(encoding="utf-8"),
+        )
+
+    def test_pangtouyu_is_one_catalog_card_but_keeps_alias_index(self) -> None:
+        public_keys = {
+            item["key"] for item in config.PUBLIC_ENTITY_ALIAS_DEFINITIONS
+        }
+        catalog_keys = {
+            item["key"] for item in config.CATALOG_ENTITY_ALIAS_DEFINITIONS
+        }
+
+        self.assertIn("pang-tou-yu", public_keys)
+        self.assertNotIn("pang-tou-yu", catalog_keys)
 
 
 class CuratedSyncTest(unittest.TestCase):

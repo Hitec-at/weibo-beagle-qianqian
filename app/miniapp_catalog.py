@@ -44,7 +44,7 @@ ROOT_CATEGORIES = (
 
 # 旧花名册范围只保留给已发布客户端和搜索参数兼容，不再作为目录节点返回。
 LEGACY_QIANCUN_SCOPE_ID = "qiancun-huaming"
-ALIAS_ORDER_START = 7
+ALIAS_ORDER_START = 20
 GROUP_NODE_IDS = frozenset({"memes", "fan-memes"})
 GROUP_NODE_TYPE = "group"
 CONTENT_NODE_TYPE = "content"
@@ -61,14 +61,17 @@ PUBLIC_MEME_DESCRIPTIONS = {
     "touchi": "趁人不注意偷吃零食和饭菜，连猫饭都要抢。",
     "chongni": "小杨一家的比格式互动",
     "cunzhang": "钱田村系列整活：垃圾分类、上贡、审案都归钱村长管。",
+    "fengliuzhai": "钱钱早年在东莞的少爷旧事、前女友和夜店咖等风流传说。",
+    "pangtouyu": "钱钱的新外号：圆滚滚、脑袋大，粉丝口中的胖头鱼。",
     "pangzhuazhua": "钱钱胖乎乎的爪子，被粉丝写成各种离谱小剧场。",
+    "yuer-shao": "钱钱看孩子、哄睡和带娃时的反差感，被粉丝编排成育儿嫂小剧场。",
 }
 
 ROOT_IDS = {item["id"] for item in ROOT_CATEGORIES}
 LEGACY_SCOPE_IDS = {LEGACY_QIANCUN_SCOPE_ID}
 VALID_SCOPE_IDS = ROOT_IDS | LEGACY_SCOPE_IDS
-ALIAS_DEFINITIONS = config.PUBLIC_ENTITY_ALIAS_DEFINITIONS
-ALIAS_KEYS = {item["key"] for item in ALIAS_DEFINITIONS}
+ALIAS_DEFINITIONS = config.CATALOG_ENTITY_ALIAS_DEFINITIONS
+ALIAS_KEYS = {item["key"] for item in config.PUBLIC_ENTITY_ALIAS_DEFINITIONS}
 
 
 def validate_scope(scope: str) -> str:
