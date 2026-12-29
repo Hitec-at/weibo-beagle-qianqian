@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 import classify
+import config
 import filters
 import interaction_rules
 import store
@@ -160,6 +161,22 @@ class InteractionRulesTest(unittest.TestCase):
         )
         self.assertNotIn("interactions", account_only)
 
+    def test_soft_spot_candidate_term_requires_relationship_context(self) -> None:
+        self.assertIn("软肋", config.INTERACT_CONTEXT_CANDIDATE_TERMS)
+        self.assertNotIn("软肋", config.INTERACT_KEYWORDS)
+
+        plain = self._post("9000000000000006", "今天聊到一个软肋")
+        self.assertIsNone(interaction_rules.evaluate_interaction(plain))
+        self.assertNotIn("interactions", classify.classify_post(plain))
+
+        contextual = self._post("9000000000000007", "钱钱是比盟的软肋")
+        decision = interaction_rules.evaluate_interaction(contextual)
+        self.assertIsNotNone(decision)
+        self.assertEqual(decision.group, "D")
+        self.assertFalse(decision.published)
+        self.assertEqual(decision.matched_by, "candidate")
+        self.assertNotIn("interactions", classify.classify_post(contextual))
+
     def test_audit_keeps_excluded_candidates_without_category_rows(self) -> None:
         conn = store.connect()
         try:
@@ -178,6 +195,8 @@ class InteractionRulesTest(unittest.TestCase):
                         "@比格犬受害者联盟 今天官宣和钱钱炒CP",
                         4,
                     ),
+                    ("7005", "钱钱是比盟的软肋", 5),
+                    ("7006", "今天聊到一个软肋", 6),
                 ],
             )
             conn.commit()
@@ -190,6 +209,8 @@ class InteractionRulesTest(unittest.TestCase):
         self.assertEqual(groups["7002"], "C")
         self.assertEqual(groups["7003"], "B")
         self.assertEqual(groups["7004"], "A")
+        self.assertEqual(groups["7005"], "D")
+        self.assertNotIn("7006", groups)
 
     def test_search_expands_single_village_to_qiancun(self) -> None:
         self.assertEqual(filters.search_terms("村"), ["钱村"])
