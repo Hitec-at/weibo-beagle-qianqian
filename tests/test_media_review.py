@@ -128,6 +128,17 @@ class FailingVisionApi(FakeApi):
         )
 
 
+class TruncatedVisionApi(FakeApi):
+    def vision(self, image_bytes: bytes, media_type: str) -> dict:
+        self.vision_calls.append(image_bytes)
+        raise media_review.ExternalServiceError(
+            "vision_output_truncated",
+            request_id="vision-truncated",
+            finish_reason="length",
+            usage={"prompt_tokens": 1200, "completion_tokens": 800},
+        )
+
+
 class FailingAsrApi(FakeApi):
     def asr(self, audio_path: Path, duration_ms: int) -> dict:
         self.asr_calls.append((audio_path, duration_ms))
@@ -244,9 +255,142 @@ class ExternalRequestTest(unittest.TestCase):
         serialized = json.dumps(payload, ensure_ascii=False)
         for forbidden in ("xiaoyang", "qianqian", "小杨", "儿子", "女儿", "钱钱"):
             self.assertNotIn(forbidden, serialized)
+        self.assertEqual(payload["thinking"], {"type": "disabled"})
+        self.assertEqual(payload["response_format"], {"type": "json_object"})
+        self.assertEqual(payload["max_tokens"], 2_048)
+        self.assertIn("json", media_review.VISION_PROMPT)
+        self.assertIn('"visible_subjects"', media_review.VISION_PROMPT)
         content = payload["messages"][0]["content"]
         self.assertEqual(content[0]["text"], media_review.VISION_PROMPT)
         self.assertTrue(content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,"))
+
+    def test_vision_cost_requires_complete_usage(self) -> None:
+        peak = datetime.fromisoformat("2026-12-29T10:00:00+08:00")
+        self.assertEqual(
+            media_review.vision_cost_cny({}, peak),
+            media_review.VISION_RESERVATION_CNY,
+        )
+        self.assertEqual(
+            media_review.vision_cost_cny({"prompt_tokens": 1000}, peak),
+            media_review.VISION_RESERVATION_CNY,
+        )
+        self.assertEqual(
+            media_review.vision_cost_cny(
+                {"prompt_tokens": 0, "completion_tokens": 0}, peak
+            ),
+            media_review.VISION_RESERVATION_CNY,
+        )
+        self.assertEqual(
+            media_review.vision_cost_cny(
+                {"prompt_tokens": 1000, "completion_tokens": 100}, peak
+            ),
+            Decimal("0.002800"),
+        )
+
+    def test_vision_client_uses_non_thinking_json_mode(self) -> None:
+        class Cookies:
+            def clear(self) -> None:
+                return None
+
+        class Response:
+            status_code = 200
+            headers = {"x-request-id": "header-request"}
+
+            @staticmethod
+            def json() -> dict:
+                return {
+                    "id": "vision-request-1",
+                    "choices": [
+                        {
+                            "finish_reason": "stop",
+                            "message": {
+                                "content": json.dumps(
+                                    {
+                                        "visible_subjects": ["一只狗"],
+                                        "visible_actions": ["狗站立"],
+                                        "ocr_text": [],
+                                        "identity_cues": ["垂耳"],
+                                        "uncertainty": [],
+                                    },
+                                    ensure_ascii=False,
+                                )
+                            },
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 1100, "completion_tokens": 120},
+                }
+
+        class Session:
+            def __init__(self) -> None:
+                self.headers: dict[str, str] = {}
+                self.cookies = Cookies()
+                self.calls: list[tuple] = []
+
+            def post(self, url: str, **kwargs) -> Response:
+                self.calls.append((url, kwargs))
+                return Response()
+
+        session = Session()
+        client = media_review.DeepSeekClient("test-key", session=session)
+        result = client.vision(b"public-image")
+
+        url, kwargs = session.calls[0]
+        self.assertEqual(url, "https://api.deepseek.com/chat/completions")
+        self.assertEqual(kwargs["json"]["thinking"], {"type": "disabled"})
+        self.assertEqual(kwargs["json"]["max_tokens"], 2_048)
+        self.assertEqual(result["request_id"], "vision-request-1")
+        self.assertEqual(result["fields"]["visible_subjects"], ["一只狗"])
+
+    def test_vision_client_classifies_truncated_empty_and_invalid_output(self) -> None:
+        class Cookies:
+            def clear(self) -> None:
+                return None
+
+        cases = (
+            ("length", '{"visible_subjects":["截断', "vision_output_truncated"),
+            ("stop", "   ", "vision_empty_content"),
+            ("stop", "不是 json", "vision_invalid_json"),
+        )
+        for finish_reason, content, expected in cases:
+            with self.subTest(expected=expected):
+                body = {
+                    "id": f"request-{expected}",
+                    "choices": [
+                        {
+                            "finish_reason": finish_reason,
+                            "message": {"content": content},
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 1100, "completion_tokens": 1200},
+                }
+
+                class Response:
+                    status_code = 200
+                    headers = {"x-request-id": "header-request"}
+
+                    @staticmethod
+                    def json() -> dict:
+                        return body
+
+                class Session:
+                    def __init__(self) -> None:
+                        self.headers: dict[str, str] = {}
+                        self.cookies = Cookies()
+
+                    def post(self, url: str, **kwargs) -> Response:
+                        del url, kwargs
+                        return Response()
+
+                client = media_review.DeepSeekClient(
+                    "test-key", session=Session()
+                )
+                with self.assertRaises(media_review.ExternalServiceError) as caught:
+                    client.vision(b"public-image")
+                error = caught.exception
+                self.assertEqual(error.error_type, expected)
+                self.assertEqual(error.request_id, body["id"])
+                self.assertEqual(error.finish_reason, finish_reason)
+                self.assertEqual(error.usage, body["usage"])
 
     def test_asr_client_posts_only_audio_file_to_fixed_endpoint(self) -> None:
         class Cookies:
@@ -294,7 +438,8 @@ class ExternalRequestTest(unittest.TestCase):
         timestamps = media_review.video_frame_timestamps(14_300)
         self.assertEqual(len(timestamps), 6)
         self.assertEqual(timestamps[0], 0)
-        self.assertEqual(timestamps[-1], 14_200)
+        self.assertEqual(timestamps[-1], 13_800)
+        self.assertEqual(media_review.video_frame_timestamps(43_607)[-1], 43_107)
         ranges, truncated = media_review.asr_segment_ranges(500_000)
         self.assertEqual(
             ranges,
@@ -453,6 +598,23 @@ class ReviewRunnerTest(unittest.TestCase):
         self.assertTrue(vision["retryable"])
         self.assertEqual(len(api.vision_calls), 1)
         self.assertEqual(evidence["budget"]["calls"], 1)
+
+    def test_truncated_vision_settles_actual_usage_and_keeps_diagnostics(self) -> None:
+        task = _task(("image", "https://wx1.sinaimg.cn/large/truncated.jpg"))
+        evidence = self._runner(TruncatedVisionApi()).run(
+            task, self.root / "vision-truncated.json"
+        )
+
+        vision = evidence["media"][0]["vision"]
+        self.assertEqual(vision["status"], "unavailable")
+        self.assertEqual(vision["reason"], "vision_output_truncated")
+        self.assertEqual(vision["request_id"], "vision-truncated")
+        self.assertEqual(vision["finish_reason"], "length")
+        self.assertEqual(evidence["budget"]["calls"], 1)
+        self.assertEqual(evidence["budget"]["estimated_cny"], "0.004400")
+        state = self.ledger.state("2026-12-29")
+        self.assertEqual(state["settled_cny"], Decimal("0.004400"))
+        self.assertEqual(state["reserved_cny"], Decimal("0.000000"))
 
     def test_retryable_asr_failure_keeps_completed_video_frames(self) -> None:
         task = _task(("video", "https://f.video.weibocdn.com/busy.mp4"))

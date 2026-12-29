@@ -48,7 +48,8 @@ MAX_IMAGE_BYTES = 32 * 1024 * 1024
 MAX_VIDEO_BYTES = 256 * 1024 * 1024
 MAX_ASR_BYTES = 8 * 1024 * 1024
 MAX_VISION_REQUEST_BYTES = 48 * 1024 * 1024
-MAX_PROMPT_OUTPUT_TOKENS = 1_200
+MAX_PROMPT_OUTPUT_TOKENS = 2_048
+VIDEO_FRAME_END_MARGIN_MS = 500
 
 # 峰值价格、缓存未命中、图片上限 1024 token 与实际提示词余量。
 VISION_RESERVATION_CNY = Decimal("0.020000")
@@ -57,13 +58,9 @@ SHANGHAI = ZoneInfo("Asia/Shanghai")
 MICRO_CNY = Decimal("0.000001")
 
 VISION_PROMPT = """你是媒体取证组件。只描述图片中可以直接观察到的内容，不判断真实身份，不根据画外信息补全，不决定内容分类。
-只返回一个 JSON 对象，字段必须完整：
-visible_subjects：可见的狗、人物及相对位置；
-visible_actions：画面中正在发生的动作；
-ocr_text：图片中可辨认的文字原文，不解释语气；
-identity_cues：只写外观线索，例如体型、毛色、大致年龄段，不猜真实姓名或家庭关系；
-uncertainty：遮挡、裁切、模糊或无法确认的部分。
-每个字段都必须是字符串数组。看不清就返回空数组。"""
+只输出一个 json 对象，不要输出 Markdown 代码块或额外说明。输出格式示例：
+{"visible_subjects":["可见的狗、人物及相对位置"],"visible_actions":["画面中正在发生的动作"],"ocr_text":["图片中可辨认的文字原文"],"identity_cues":["只写体型、毛色、大致年龄段等外观线索"],"uncertainty":["遮挡、裁切、模糊或无法确认的部分"]}
+五个字段必须完整，值都必须是字符串数组。看不清或没有内容就返回空数组。ocr_text 不解释语气；identity_cues 不猜真实姓名或家庭关系。"""
 
 
 def _micro(value: Decimal) -> Decimal:
@@ -96,12 +93,16 @@ class ExternalServiceError(RuntimeError):
         status_code: int | None = None,
         request_id: str = "",
         retryable: bool = False,
+        finish_reason: str = "",
+        usage: dict | None = None,
     ) -> None:
         super().__init__(error_type)
         self.error_type = error_type
         self.status_code = status_code
         self.request_id = request_id
         self.retryable = retryable
+        self.finish_reason = finish_reason
+        self.usage = usage if isinstance(usage, dict) else None
 
 
 class VisionBlocked(ExternalServiceError):
@@ -300,12 +301,16 @@ def vision_cost_cny(usage: dict | None, at: datetime) -> Decimal:
     """按官方峰谷价保守估算；缺少 usage 时由调用方保留整笔预留。"""
     if not isinstance(usage, dict):
         return VISION_RESERVATION_CNY
+    if usage.get("prompt_tokens") is None or usage.get("completion_tokens") is None:
+        return VISION_RESERVATION_CNY
     try:
-        input_tokens = int(usage.get("prompt_tokens") or 0)
-        output_tokens = int(usage.get("completion_tokens") or 0)
+        input_tokens = int(usage["prompt_tokens"])
+        output_tokens = int(usage["completion_tokens"])
     except (TypeError, ValueError):
         return VISION_RESERVATION_CNY
     if input_tokens < 0 or output_tokens < 0:
+        return VISION_RESERVATION_CNY
+    if input_tokens == 0 and output_tokens == 0:
         return VISION_RESERVATION_CNY
     peak = _is_peak(at)
     input_rate = Decimal("2") if peak else Decimal("1")
@@ -718,7 +723,7 @@ def asr_segment_ranges(duration_ms: int) -> tuple[list[tuple[int, int]], bool]:
 
 
 def video_frame_timestamps(duration_ms: int) -> list[int]:
-    last = max(0, duration_ms - 100)
+    last = max(0, duration_ms - VIDEO_FRAME_END_MARGIN_MS)
     if duration_ms <= 1_000:
         candidates = [0, max(0, duration_ms // 2), last]
     else:
@@ -756,6 +761,7 @@ def build_vision_payload(image_bytes: bytes, media_type: str = "image/jpeg") -> 
             }
         ],
         "response_format": {"type": "json_object"},
+        "thinking": {"type": "disabled"},
         "max_tokens": MAX_PROMPT_OUTPUT_TOKENS,
         "temperature": 0,
         "stream": False,
@@ -782,22 +788,43 @@ def _string_list(value: object) -> list[str]:
     return []
 
 
-def _parse_vision_content(content: object) -> dict:
+def _parse_vision_content(
+    content: object,
+    *,
+    request_id: str = "",
+    finish_reason: str = "",
+    usage: dict | None = None,
+) -> dict:
+    def failure(error_type: str) -> ExternalServiceError:
+        return ExternalServiceError(
+            error_type,
+            request_id=request_id,
+            finish_reason=finish_reason,
+            usage=usage,
+        )
+
     if isinstance(content, dict):
         raw = content
     elif isinstance(content, str):
         text = content.strip()
+        if not text:
+            raise failure("vision_empty_content")
         if text.startswith("```"):
             lines = text.splitlines()
-            text = "\n".join(lines[1:-1]).strip()
+            if len(lines) >= 2 and lines[-1].strip() == "```":
+                text = "\n".join(lines[1:-1]).strip()
+            if not text:
+                raise failure("vision_empty_content")
         try:
             raw = json.loads(text)
         except ValueError as exc:
-            raise ExternalServiceError("vision_invalid_json") from exc
+            raise failure("vision_invalid_json") from exc
+    elif content is None:
+        raise failure("vision_empty_content")
     else:
-        raise ExternalServiceError("vision_invalid_response")
+        raise failure("vision_invalid_response")
     if not isinstance(raw, dict):
-        raise ExternalServiceError("vision_invalid_response")
+        raise failure("vision_invalid_response")
     return {field: _string_list(raw.get(field)) for field in VISION_FIELDS}
 
 
@@ -849,14 +876,41 @@ class DeepSeekClient:
             raise ExternalServiceError(
                 "vision_invalid_response", request_id=request_id
             ) from exc
-        if choice.get("finish_reason") == "content_filter" or message.get("refusal"):
+        response_id = str(body.get("id") or request_id)
+        finish_reason = str(choice.get("finish_reason") or "")
+        usage = body.get("usage") if isinstance(body.get("usage"), dict) else None
+        if finish_reason == "content_filter" or message.get("refusal"):
             raise VisionBlocked(
-                "vision_content_blocked", request_id=request_id
+                "vision_content_blocked",
+                request_id=response_id,
+                finish_reason=finish_reason,
+                usage=usage,
             )
-        fields = _parse_vision_content(message.get("content"))
+        if finish_reason == "length":
+            raise ExternalServiceError(
+                "vision_output_truncated",
+                request_id=response_id,
+                finish_reason=finish_reason,
+                usage=usage,
+            )
+        if finish_reason and finish_reason != "stop":
+            raise ExternalServiceError(
+                "vision_incomplete_response",
+                request_id=response_id,
+                retryable=finish_reason
+                in {"insufficient_system_resource", "aborted"},
+                finish_reason=finish_reason,
+                usage=usage,
+            )
+        fields = _parse_vision_content(
+            message.get("content"),
+            request_id=response_id,
+            finish_reason=finish_reason,
+            usage=usage,
+        )
         return {
             "fields": fields,
-            "request_id": str(body.get("id") or request_id),
+            "request_id": response_id,
             "usage": body.get("usage") or {},
         }
 
@@ -977,16 +1031,24 @@ class ReviewRunner:
                 "request_id": exc.request_id,
             }
         except ExternalServiceError as exc:
-            # 请求可能已经到达服务端；失败时按整笔预留保守入账。
-            self._settle(reservation_id, VISION_RESERVATION_CNY)
+            # 响应带回完整用量时按实际结算；否则保留整笔预留，避免低估。
+            actual = (
+                vision_cost_cny(exc.usage, self.clock())
+                if exc.usage
+                else VISION_RESERVATION_CNY
+            )
+            self._settle(reservation_id, actual)
             self._limitation(evidence, "vision_unavailable")
-            return {
+            failure = {
                 "status": "unavailable",
                 "reason": exc.error_type,
                 "status_code": exc.status_code,
                 "request_id": exc.request_id,
                 "retryable": exc.retryable,
             }
+            if exc.finish_reason:
+                failure["finish_reason"] = exc.finish_reason
+            return failure
         actual = vision_cost_cny(result.get("usage"), self.clock())
         self._settle(reservation_id, actual)
         fields = result["fields"]

@@ -41,6 +41,9 @@ python media_review.py evidence --task-file sample-task.json --output evidence.j
 2026-12-29 核对 DeepSeek 官方文档：
 
 - [图像理解](https://api-docs.deepseek.com/zh-cn/guides/vision/)
+- [JSON Output](https://api-docs.deepseek.com/zh-cn/guides/json_mode/)
+- [思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/)
+- [Chat Completions](https://api-docs.deepseek.com/zh-cn/api/create-chat-completion/)
 - [语音识别](https://api-docs.deepseek.com/zh-cn/guides/asr/)
 - [模型与价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)
 
@@ -61,10 +64,19 @@ python media_review.py evidence --task-file sample-task.json --output evidence.j
 `visible_actions`、`ocr_text`、`identity_cues`、`uncertainty` 五个字符串数组；
 不认识真实姓名、不判断分类。模型内容安全拒答标记为 `blocked`，不绕过。
 
+`deepseek-flash` 官方默认开启思考模式。本项目固定发送
+`thinking: {"type": "disabled"}`，避免思维链占用结构化输出额度；固定提示词同时
+包含 `json` 字样和五个字段的完整输出样例，满足官方 JSON Output 模式要求。
+输出上限固定为 `2048` token，足以容纳冗长中文描述；按单图最多 1024 token、
+提示词约 300 token、峰值输出价计算，最坏估算仍低于单次 `0.020000` 元预留。
+响应终止原因不是 `stop` 时按失败降级：`length` 记为 `vision_output_truncated`，
+空白内容记为 `vision_empty_content`，无法解析的对象记为 `vision_invalid_json`，
+并保留服务端请求标识和终止原因。
+
 官方价格按百万 token 和北京时间峰谷计价。通常用于单张图片的保守预留为
 `0.020000` 元；结算优先使用返回的 `prompt_tokens` 和 `completion_tokens`，按
-官方峰值缓存未命中价估算。缺少用量时保留整笔预留。折扣高低和缓存命中不能作为
-长期假设。
+官方峰值缓存未命中价估算。失败响应只要带回完整用量也按实际结算；缺少任意一项
+用量或数值无效时保留整笔预留。折扣高低和缓存命中不能作为长期假设。
 
 ### 2.2 匿名 ASR
 
@@ -101,7 +113,7 @@ ASR 按刊例价每小时 0.78 元预留，不足 1 秒按 1 秒；限时半价�
 任何新调用都必须满足“当日已占用金额 + 本次预留不超过软上限”。达到或不足时
 返回 `daily_budget_limit_reached`，已完成证据继续保留，不自动提高上限、不重试。
 进程中断留下的预留继续占额，宁可低估剩余额度，也不低估可能费用。外部调用失败
-时本轮按整笔预留保守结算。
+时，响应带回完整用量则按实际结算，否则按整笔预留保守结算。
 
 ## 4. 本地加密身份库
 
@@ -154,8 +166,9 @@ private/media-identity-vault/
 是本机下载限制，不表示服务端接受同样大小的视频。
 
 图片先由本机 `ffmpeg` 转码一次，再做 Vision。视频先由 `ffprobe` 读取时长和音轨，
-再由本机 `ffmpeg` 提取首尾与均匀时间点，最多 6 帧；逐帧做 Vision。没有音轨时
-ASR 为 `not_applicable`，不把缺失当成否定证据。
+再由本机 `ffmpeg` 提取首尾与均匀时间点，最多 6 帧；末帧保留 500 ms 余量，
+避免落在编码器尾部无法稳定出帧的位置。逐帧做 Vision；没有音轨时 ASR 为
+`not_applicable`，不把缺失当成否定证据。
 
 输出格式为 `multimodal-evidence-v1`：
 
@@ -211,9 +224,9 @@ ASR 为 `not_applicable`，不把缺失当成否定证据。
 
 媒体 URL 失效、下载禁用、下载失败、转码失败或视频探测失败时，该媒体标记
 `unavailable`；单个模态失败不阻塞其他模态。Vision 拒答标为 `blocked`；服务
-失败标为 `unavailable` 并保留状态码、请求标识和是否可重试；达到预算上限标为
-`budget_limit_reached`。各模态正常完成且缺失项有明确原因时为 `processed`，
-只有一部分成功时为 `partial`。
+失败标为 `unavailable` 并保留状态码、请求标识、终止原因和是否可重试；达到预算
+上限标为 `budget_limit_reached`。各模态正常完成且缺失项有明确原因时为
+`processed`，只有一部分成功时为 `partial`。
 
 每次 `evidence` 使用独立临时目录。原始下载、转码图、截帧和 WAV 切片只存在该
 目录；无论成功、降级还是中途异常，都在 `finally` 中递归删除。删除失败时证据
