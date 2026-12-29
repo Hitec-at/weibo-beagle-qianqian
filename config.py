@@ -79,6 +79,15 @@ INTERACT_KEYWORDS = [
     "金毛巴士",
 ]
 
+# ---- 互动语义候选线索（仅在关系语境同时出现时复查，不参与自动公开）----
+INTERACT_CONTEXT_CANDIDATE_TERMS = ["软肋"]
+INTERACT_RELATION_CONTEXT_TERMS = [
+    "比格犬受害者联盟",
+    "比害盟",
+    "比盟",
+    "萌钱",
+]
+
 # ---- 花名册（历史称“钱村花名”，只用于正文索引，不单独触发 N宗罪）----
 # 已从小程序“i钱创作”子目录提为独立一级入口的条目。
 TOP_LEVEL_MEME_SLUGS = frozenset({"chongni"})
@@ -131,7 +140,7 @@ ENTITY_ALIAS_DEFINITIONS = [
         "key": "qian-qian",
         "name": "浅钱",
         "description": "粉丝在评论里对钱钱的候选称呼，暂不公开展示。",
-        "terms": ["浅钱", "浅钱哥"],
+        "terms": ["浅钱", "浅钱哥", "浅浅哥"],
         "visible": False,
     },
     {

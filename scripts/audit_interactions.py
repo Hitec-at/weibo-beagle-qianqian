@@ -41,7 +41,7 @@ def _public_text(value: Any) -> str:
 
 
 def _candidate_rows(conn: sqlite3.Connection) -> list[dict]:
-    """读取账号线索或旧分类中的全部候选，包含已剔除的 C/D 类。"""
+    """读取账号线索、受限语义线索或旧分类中的全部候选，包含 C/D 类。"""
     clauses = [
         "EXISTS (SELECT 1 FROM post_categories pc "
         "WHERE pc.post_id = p.id AND pc.category = 'interactions')"
@@ -54,6 +54,24 @@ def _candidate_rows(conn: sqlite3.Connection) -> list[dict]:
             "p.retweeted_user LIKE ? ESCAPE '\\')"
         )
         params.extend([pattern, pattern])
+    for term in config.INTERACT_CONTEXT_CANDIDATE_TERMS:
+        term_pattern = filters.like_pattern(term)
+        context_clauses: list[str] = []
+        context_params: list[str] = []
+        for context_term in config.INTERACT_RELATION_CONTEXT_TERMS:
+            context_pattern = filters.like_pattern(context_term)
+            context_clauses.append(
+                "(p.text_plain LIKE ? ESCAPE '\\' OR "
+                "p.retweeted_user LIKE ? ESCAPE '\\')"
+            )
+            context_params.extend([context_pattern, context_pattern])
+        clauses.append(
+            "(p.text_plain LIKE ? ESCAPE '\\' AND ("
+            + " OR ".join(context_clauses)
+            + "))"
+        )
+        params.append(term_pattern)
+        params.extend(context_params)
     sql = (
         "SELECT DISTINCT p.* FROM posts p WHERE "
         + " OR ".join(f"({clause})" for clause in clauses)

@@ -9,6 +9,11 @@
 - [老猪与猪化人格](pig-persona.md)：老猪、猪八戒和花猪等拟人化称呼。
 - [称重、胖瘦与庆祝性进食](weight-duality.md)：上秤、钱田村的秤、体重数字、胖瘦评价和庆祝性进食的连续玩笑。
 - [职业化身份与品牌化](professional-personas.md)：粉丝根据宠物服装、收礼、打扫和带娃等画面把钱钱编排成外卖员、穿搭博主、模特、品牌代言对象、家政或照护角色。
+- [小杨训狗名句与粉丝点播](xiaoyang-scolding-catchphrase.md)：粉丝引用、点播并等待小杨固定训斥台词的接梗方式。
+- [圣光、飞升与大罗金仙](holy-light-and-ascension.md)：逆光、水光和洗狗画面被写成圣光、升华、飞升与仙侠身份的观众调侃。
+- [比村速报与坏莱坞通稿](bicun-news-and-bad-hollywood.md)：以“比村速报”“坏莱坞巨星”和经纪人微博戏仿娱乐新闻、代言与带货成绩。
+- [陪睡服务、侍寝与提亲](sleep-service-and-imperial-favor.md)：收礼或获准同睡时采用陪睡、侍寝、早朝、嫁妆和提亲的成人向双关。
+- [湘西水系动物外号](xiangxi-water-animal-nicknames.md)：由“胖头鱼”扩展出的鱼系变体、湘西湖水怪、河马、鳄鱼和水牛等地域化外号。
 - [钱田大佐与霓虹村官](qiantian-colonel-japan-tropes.md)：霓虹、钱田大佐、皇军、太君、海归村官和伪日语戏仿。
 - [比格风水与玄学背锅](beagle-feng-shui-and-scapegoat.md)：算命拖累、风水不好、送走改运和几世缘分的观众玩笑。
 - [救火英雄与暴走二十公里](fire-hero-and-20km-run.md)：救火英雄、暴走二十公里、怒吃扣肉和消防员角色赞美。

@@ -114,6 +114,35 @@ class MemeSeedTest(unittest.TestCase):
         self.assertNotIn("吉祥三比", chongni["auto_publish_terms"])
         self.assertNotIn("吉祥三比", chongni["search_queries"])
 
+    def test_20261228_semantic_documents_and_hidden_alias_are_registered(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        index = (root / "docs/semantics/README.md").read_text(encoding="utf-8")
+        professional = (
+            root / "docs/semantics/professional-personas.md"
+        ).read_text(encoding="utf-8")
+        expected = {
+            "xiaoyang-scolding-catchphrase.md": "与真实暴力或虐待判断的边界",
+            "holy-light-and-ascension.md": "与宗教或现实身份判断的边界",
+            "bicun-news-and-bad-hollywood.md": "与真实新闻、商业合作和代言关系的边界",
+            "sleep-service-and-imperial-favor.md": "与真实亲密关系、性行为及粉丝服务的边界",
+            "xiangxi-water-animal-nicknames.md": "与真实动物或品种判断的边界",
+        }
+        for filename, boundary in expected.items():
+            with self.subTest(filename=filename):
+                body = (root / "docs/semantics" / filename).read_text(encoding="utf-8")
+                self.assertIn(filename, index)
+                self.assertIn(boundary, body)
+        self.assertIn("照护与村务的工资、津贴和鸡排结算", professional)
+        self.assertIn("不证明钱钱真实受雇", professional)
+
+        alias = next(
+            item
+            for item in config.ENTITY_ALIAS_DEFINITIONS
+            if item["key"] == "qian-qian"
+        )
+        self.assertIn("浅浅哥", alias["terms"])
+        self.assertFalse(alias["visible"])
+
     def test_20261118_semantic_terms_are_candidate_only(self) -> None:
         seed = {item["slug"]: item for item in memes.load_seed()}
 

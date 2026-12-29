@@ -106,6 +106,7 @@ class ClassificationTest(unittest.TestCase):
             ("5", "胖媳妇想喝奶茶了", "pang-xifu"),
             ("6", "钱妃娘娘吉祥", "qian-fei"),
             ("7", "浅钱哥来了", "qian-qian"),
+            ("8", "浅浅哥上岸了", "qian-qian"),
         ):
             with self.subTest(text=text):
                 self.assertNotIn(

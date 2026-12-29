@@ -285,6 +285,20 @@ def candidate_hits(post: dict[str, Any]) -> list[str]:
     return [keyword for keyword in config.INTERACT_KEYWORDS if keyword in haystack]
 
 
+def contextual_candidate_hits(post: dict[str, Any]) -> tuple[str, ...]:
+    """返回需与关系语境共现的语义候选线索，不参与自动公开。"""
+    haystack = f"{post.get('text_plain') or ''}\n{post.get('retweeted_user') or ''}"
+    term_hits = [
+        term for term in config.INTERACT_CONTEXT_CANDIDATE_TERMS if term in haystack
+    ]
+    context_hits = [
+        term for term in config.INTERACT_RELATION_CONTEXT_TERMS if term in haystack
+    ]
+    if not term_hits or not context_hits:
+        return ()
+    return tuple(dict.fromkeys([*term_hits, *context_hits]))
+
+
 def _hits(text: str, terms: tuple[str, ...]) -> list[str]:
     lowered = text.lower()
     return [term for term in terms if term.lower() in lowered]
@@ -357,8 +371,10 @@ def _reviewed_decision(group: str, decision: InteractionDecision) -> Interaction
 def evaluate_interaction(
     post: dict[str, Any], *, context: dict | None = None
 ) -> InteractionDecision | None:
-    """判定单条微博是否属于“萌钱互动”；无账号线索时返回 None。"""
-    if not candidate_hits(post):
+    """判定单条微博是否属于“萌钱互动”；无账号或受限语义线索时返回 None。"""
+    account_hits = candidate_hits(post)
+    contextual_hits = contextual_candidate_hits(post)
+    if not account_hits and not contextual_hits:
         return None
     context = context or post_context(post)
     rule_decision = _high_precision_decision(context)
@@ -371,4 +387,11 @@ def evaluate_interaction(
         return _reviewed_decision("C", rule_decision)
     if post_id in REVIEWED_UNSURE_IDS:
         return _reviewed_decision("D", rule_decision)
+    if not account_hits:
+        return InteractionDecision(
+            group="D",
+            signals=contextual_hits,
+            reason="仅命中需关系语境约束的语义检索词，保留为候选，不自动公开",
+            matched_by="candidate",
+        )
     return rule_decision
