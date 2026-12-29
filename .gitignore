@@ -12,6 +12,9 @@ data/*
 *.db
 *.sqlite
 
+# 多模态审核的本地身份库、预算账本和临时媒体
+private/
+
 # Python
 __pycache__/
 *.pyc
