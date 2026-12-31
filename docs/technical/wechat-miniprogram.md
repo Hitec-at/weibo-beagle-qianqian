@@ -93,7 +93,9 @@ GitHub main
 scripts/run-daily-ops.sh
 ```
 
-该脚本调用 `daily_ops.py run --fetch --fetch-comments --apply-mysql`。自动抓取先
+该脚本先执行 `weibo_cookie_refresh.py preflight` 无交互预检：当前 Cookie 有效时
+保存刷新结果，失效时只用固定浏览器目录无界面续期；需要短信或人工验证时停止。
+预检通过后才调用 `daily_ops.py run --fetch --fetch-comments --apply-mysql`。自动抓取先
 补齐最新内容，再用剩余预算向旧日期续抓历史；共享每日上限默认 1000 次，抓取
 阶段默认最多使用 800 次请求。随后构建离线 baseline、按最新规则分类、生成候选
 与评论审核材料，并通过 `mysql_sync.py` 对比和写入生产 MySQL。`daily_ops.py run`

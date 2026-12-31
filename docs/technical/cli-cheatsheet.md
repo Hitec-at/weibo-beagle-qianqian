@@ -170,11 +170,17 @@ $PYBIN wbq.py comments-pilot --strategy candidate-first \
 
 # 完整每日流程：抓取、评论采样、分类、审核材料和 MySQL 写入
 scripts/run-daily-ops.sh
+
+# 每日流程会自动先执行无交互 Cookie 预检；需要人工验证时预检退出码为 2
+.venv/bin/python weibo_cookie_refresh.py preflight \
+  --profile-dir .weibo-browser-profile
 ```
 
 `scripts/run-daily-ops.sh` 从本地被忽略的 `cloudrun.private` 读取
 `MINIAPP_DB_*` 变量。只有人工确认要删除核心表行或超过默认安全阈值的派生表行时，
-才给同步命令增加 `--allow-large-delete`。
+才给同步命令增加 `--allow-large-delete`。入口在抓取前自动预检 Cookie：当前 Cookie
+有效时保存刷新结果；失效时只用固定浏览器目录无界面续期；需要短信、图形验证或
+浏览器登录时停止，不进入抓取或写库。
 
 ## 每日完成清单与统一人审
 

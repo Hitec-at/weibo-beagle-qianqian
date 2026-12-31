@@ -18,7 +18,7 @@ Playwright 自带的 Chromium：
 .venv/bin/python -m playwright install chromium
 ```
 
-需要指定浏览器时，可以给 `browser`、`keepalive`、`renew` 加
+需要指定浏览器时，可以给 `browser`、`keepalive`、`preflight`、`renew` 加
 `--browser-channel chrome` 或 `--browser-channel msedge`。
 
 ### 2. 把登录凭据交给 macOS 钥匙串
@@ -117,12 +117,30 @@ Playwright 自带的 Chromium：
 .venv/bin/python weibo_cookie_refresh.py keepalive --headed --settle-seconds 8
 ```
 
-定时任务应调用 `renew`，而不是只调用 `keepalive`，这样固定目录失效时还能回退到
-钥匙串自动登录：
+### 每日运营自动预检
+
+固定入口 `scripts/run-daily-ops.sh` 会先自动运行以下无交互预检，通过后才启动
+`daily_ops.py`：
+
+```bash
+.venv/bin/python weibo_cookie_refresh.py preflight \
+  --profile-dir .weibo-browser-profile
+```
+
+`preflight` 先验证 `.env` 中的当前 Cookie；仍有效时保存刷新后的 Cookie。当前 Cookie
+已失效或缺失时，只用 `.weibo-browser-profile/` 无界面打开 `weibo.com` 续期，验证
+成功后原子更新 `.env`。它不读取钥匙串、不打开可见浏览器、不请求短信验证码，也不
+等待终端输入。需要短信或人工验证、固定目录失效、网络异常或达到每日请求额度时，
+预检以退出码 2 停止，每日抓取和 MySQL 写入不会启动。
+
+此时在本机执行一次人工可介入的续期命令，再重新运行每日运营固定入口：
 
 ```bash
 .venv/bin/python weibo_cookie_refresh.py renew --timeout 600
 ```
+
+需要完全独立于每日运营的 Cookie 定时任务时，也可以调用 `renew`，让固定目录失效后
+继续回退到钥匙串自动登录。
 
 ### macOS 定时示例
 

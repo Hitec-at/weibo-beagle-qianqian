@@ -809,6 +809,48 @@ def command_keepalive(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_preflight(args: argparse.Namespace) -> int:
+    """每日运营前无交互预检；需要人工验证时直接失败。"""
+    try:
+        raw = read_env_cookie(args.env_file)
+    except CookieRefreshError as exc:
+        raw = ""
+        print(f"当前环境 Cookie 不可用：{exc}", file=sys.stderr)
+
+    if raw:
+        try:
+            result = probe_cookie(raw)
+        except CookieRefreshError as exc:
+            print(f"当前 Cookie 格式不可用：{exc}", file=sys.stderr)
+        else:
+            _print_probe(result)
+            if result.ok:
+                _persist_verified(args.env_file, result)
+                return 0
+            if "登录态失效" not in result.message:
+                raise CookieRefreshError(
+                    f"Cookie 预检未通过：{result.message} "
+                    "已停止每日运营，未尝试交互登录。"
+                )
+            print(
+                "当前 Cookie 已失效，尝试用固定浏览器目录无界面续期。",
+                file=sys.stderr,
+            )
+    else:
+        print("尝试用固定浏览器目录无界面续期。", file=sys.stderr)
+
+    result = _keepalive_saved_profile(args)
+    if result is None:
+        raise CookieRefreshError(
+            "固定浏览器目录没有可用登录态。请在本机运行 "
+            "`.venv/bin/python weibo_cookie_refresh.py renew` 完成一次"
+            "短信或浏览器验证，然后重新运行每日运营入口。"
+        )
+    print("固定浏览器目录续期成功。")
+    _persist_verified(args.env_file, result)
+    return 0
+
+
 def _auto_login_with_keychain(
     args: argparse.Namespace,
     username: str,
@@ -1056,6 +1098,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="显示浏览器窗口，便于排查续期问题",
     )
     keepalive.set_defaults(handler=command_keepalive)
+
+    preflight = subparsers.add_parser(
+        "preflight",
+        help="每日运营前无交互预检；必要时用固定浏览器目录静默续期",
+    )
+    preflight.add_argument(
+        "--profile-dir",
+        type=Path,
+        default=DEFAULT_PROFILE_DIR,
+        help="保存浏览器登录状态的本地目录",
+    )
+    preflight.add_argument(
+        "--browser-channel",
+        default=None,
+        help="Chrome 渠道，例如 chrome、msedge；留空自动检测",
+    )
+    preflight.add_argument(
+        "--settle-seconds",
+        type=float,
+        default=BROWSER_SETTLE_MS / 1000,
+        help="打开首页后等待网页处理会话的秒数",
+    )
+    preflight.set_defaults(handler=command_preflight)
 
     for name, handler in (
         ("browser", command_browser),
