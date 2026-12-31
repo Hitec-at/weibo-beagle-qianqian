@@ -6,9 +6,14 @@ Cookie 或账号密码。
 from __future__ import annotations
 
 import argparse
+import base64
 import getpass
+import json
 import os
 import re
+import shutil
+import sqlite3
+import subprocess
 import sys
 import tempfile
 import time
@@ -23,7 +28,12 @@ import config
 ROOT = Path(__file__).resolve().parent
 DEFAULT_ENV_FILE = ROOT / ".env"
 DEFAULT_PROFILE_DIR = ROOT / ".weibo-browser-profile"
-LOGIN_URL = "https://weibo.com/login.php"
+WEIBO_HOME_URL = "https://weibo.com/"
+LOGIN_URL = (
+    "https://passport.weibo.com/sso/signin"
+    "?entry=miniblog&source=SSOLoginState"
+    "&url=https%3A%2F%2Fweibo.com%2F"
+)
 MYBLOG_API = "https://weibo.com/ajax/statuses/mymblog"
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -32,6 +42,30 @@ USER_AGENT = (
 AUTH_COOKIES = ("SUB", "SUBP")
 AUTH_ERROR_CODES = {0, -1, -100}
 ENV_COOKIE_PATTERN = re.compile(r"^(\s*WEIBO_COOKIE\s*=).*$", re.MULTILINE)
+KEYCHAIN_SERVICE = "weibo-beagle-qianqian.weibo-login"
+KEYCHAIN_ACCOUNT = "weibo"
+BROWSER_SETTLE_MS = 5_000
+BROWSER_POLL_MS = 2_000
+VERIFICATION_MARKERS = (
+    "请完成验证",
+    "安全验证",
+    "短信验证",
+    "接收短信验证码",
+    "请输入验证码",
+    "身份验证",
+    "验证码错误",
+    "动态验证码",
+    "双因素",
+    "操作过于频繁",
+    "账号存在异常",
+    "帐号存在异常",
+)
+LOGIN_ERROR_MARKERS = (
+    "用户名或密码错误",
+    "账号或密码错误",
+    "帐号或密码错误",
+    "密码错误",
+)
 
 
 class CookieRefreshError(RuntimeError):
@@ -170,12 +204,21 @@ def probe_cookie(
     if record_request:
         try:
             from fetch_weibo import RateLimiter, WeiboBlocked
+            import store
 
+            store.init_db()
             RateLimiter(max_requests=1).wait(MYBLOG_API)
         except WeiboBlocked as exc:
             return CookieProbe(
                 ok=False,
                 message=str(exc),
+                cookie_header=normalized,
+                cookie_names=names_before,
+            )
+        except (OSError, sqlite3.Error) as exc:
+            return CookieProbe(
+                ok=False,
+                message=f"请求账本不可用（{exc.__class__.__name__}）。",
                 cookie_header=normalized,
                 cookie_names=names_before,
             )
@@ -274,6 +317,105 @@ def _persist_verified(path: Path, result: CookieProbe) -> None:
     print(f"文件权限：{oct(path.stat().st_mode & 0o777)}")
 
 
+def _keychain_available() -> bool:
+    return sys.platform == "darwin" and shutil.which("security") is not None
+
+
+def _encode_keychain_credentials(username: str, password: str) -> str:
+    payload = json.dumps(
+        {"username": username, "password": password},
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return base64.b64encode(payload).decode("ascii")
+
+
+def save_keychain_credentials(username: str, password: str) -> None:
+    """把登录凭据写入 macOS 钥匙串；密码不进入进程参数或日志。"""
+    account = (username or "").strip()
+    if not account or not password:
+        raise CookieRefreshError("微博账号和密码不能为空。")
+    if not _keychain_available():
+        raise CookieRefreshError("自动保存登录凭据仅支持带 security 命令的 macOS。")
+    token = _encode_keychain_credentials(account, password)
+    command = (
+        f"add-generic-password -U -a {KEYCHAIN_ACCOUNT} "
+        f"-s {KEYCHAIN_SERVICE} -w {token}\n"
+    )
+    try:
+        completed = subprocess.run(
+            ["security", "-i"],
+            input=command,
+            text=True,
+            capture_output=True,
+            timeout=20,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise CookieRefreshError("无法调用 macOS 钥匙串。") from exc
+    if completed.returncode != 0:
+        raise CookieRefreshError("无法写入 macOS 钥匙串。")
+
+
+def load_keychain_credentials() -> tuple[str, str] | None:
+    """从 macOS 钥匙串读取账号密码；不存在时返回 None。"""
+    if not _keychain_available():
+        return None
+    try:
+        completed = subprocess.run(
+            [
+                "security",
+                "find-generic-password",
+                "-a",
+                KEYCHAIN_ACCOUNT,
+                "-s",
+                KEYCHAIN_SERVICE,
+                "-w",
+            ],
+            text=True,
+            capture_output=True,
+            timeout=20,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise CookieRefreshError("无法读取 macOS 钥匙串。") from exc
+    if completed.returncode != 0:
+        return None
+    try:
+        decoded = base64.b64decode(completed.stdout.strip().encode("ascii"))
+        payload = json.loads(decoded.decode("utf-8"))
+        username = str(payload["username"]).strip()
+        password = str(payload["password"])
+    except (ValueError, KeyError, TypeError) as exc:
+        raise CookieRefreshError("钥匙串中的微博登录凭据格式无效。") from exc
+    if not username or not password:
+        raise CookieRefreshError("钥匙串中的微博登录凭据不完整。")
+    return username, password
+
+
+def delete_keychain_credentials() -> bool:
+    if not _keychain_available():
+        return False
+    try:
+        completed = subprocess.run(
+            [
+                "security",
+                "delete-generic-password",
+                "-a",
+                KEYCHAIN_ACCOUNT,
+                "-s",
+                KEYCHAIN_SERVICE,
+            ],
+            text=True,
+            capture_output=True,
+            timeout=20,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise CookieRefreshError("无法访问 macOS 钥匙串。") from exc
+    return completed.returncode == 0
+
+
 def command_check(args: argparse.Namespace) -> int:
     result = probe_cookie(read_env_cookie(args.env_file))
     _print_probe(result)
@@ -315,7 +457,43 @@ def _cookie_header_from_playwright(cookies: list[dict]) -> str:
     return format_cookie_header(values)
 
 
-def command_browser(args: argparse.Namespace) -> int:
+def _try_cookie_header_from_playwright(cookies: list[dict]) -> str:
+    try:
+        return _cookie_header_from_playwright(cookies)
+    except CookieRefreshError:
+        return ""
+
+
+def _auth_cookie_signature(cookies: list[dict]) -> tuple[tuple[str, str], ...]:
+    values: dict[str, str] = {}
+    for cookie in cookies:
+        name = str(cookie.get("name") or "")
+        if name in AUTH_COOKIES:
+            values[name] = str(cookie.get("value") or "")
+    if not all(values.get(name) for name in AUTH_COOKIES):
+        return ()
+    return tuple((name, values[name]) for name in AUTH_COOKIES)
+
+
+def _needs_human_verification(page_text: str) -> bool:
+    return any(marker in page_text for marker in VERIFICATION_MARKERS)
+
+
+def _login_error_message(page_text: str) -> str:
+    for marker in LOGIN_ERROR_MARKERS:
+        if marker in page_text:
+            return marker
+    return ""
+
+
+def _safe_page_text(page) -> str:
+    try:
+        return str(page.text_content("body", timeout=2_000) or "")
+    except Exception:
+        return ""
+
+
+def _load_sync_playwright():
     try:
         from playwright.sync_api import sync_playwright
     except ImportError as exc:
@@ -323,74 +501,310 @@ def command_browser(args: argparse.Namespace) -> int:
             "缺少 Playwright。请先执行："
             " .venv/bin/python -m pip install -r requirements-cookie-refresh.txt"
         ) from exc
+    return sync_playwright
 
-    profile_dir = Path(args.profile_dir).expanduser().resolve()
+
+def _resolve_browser_channel(configured: str | None) -> str:
+    if configured is not None:
+        return configured.strip()
+    from_env = os.environ.get("WEIBO_BROWSER_CHANNEL", "").strip()
+    if from_env:
+        return from_env
+    if sys.platform == "darwin":
+        for channel, app_path in (
+            ("chrome", "/Applications/Google Chrome.app"),
+            ("msedge", "/Applications/Microsoft Edge.app"),
+        ):
+            if Path(app_path).exists():
+                return channel
+    return ""
+
+
+def _launch_persistent_context(
+    playwright,
+    profile_dir: Path,
+    *,
+    headless: bool,
+    channel: str,
+):
+    options: dict[str, object] = {"headless": headless}
+    if channel:
+        options["channel"] = channel
+    return playwright.chromium.launch_persistent_context(
+        str(profile_dir),
+        **options,
+    )
+
+
+def _prepare_profile_dir(raw_path: Path) -> Path:
+    profile_dir = Path(raw_path).expanduser().resolve()
     profile_dir.mkdir(parents=True, exist_ok=True)
     os.chmod(profile_dir, 0o700)
+    return profile_dir
+
+
+def _profile_is_ready(raw_path: Path) -> Path | None:
+    profile_dir = Path(raw_path).expanduser().resolve()
+    if not profile_dir.is_dir():
+        return None
+    try:
+        if next(profile_dir.iterdir(), None) is None:
+            return None
+    except OSError:
+        return None
+    return profile_dir
+
+
+def _fill_login_form(page, username: str, password: str) -> None:
+    page.goto(LOGIN_URL, wait_until="domcontentloaded", timeout=60_000)
+    page.get_by_text("账号登录", exact=True).click(timeout=15_000)
+    page.get_by_placeholder("手机号或邮箱").fill(username, timeout=15_000)
+    page.get_by_placeholder("密码").fill(password, timeout=15_000)
+    page.get_by_role("button", name="登录", exact=True).click(timeout=15_000)
+
+
+def _wait_for_browser_cookie(
+    context,
+    page,
+    *,
+    timeout_seconds: int,
+    poll_ms: int = BROWSER_POLL_MS,
+    clear_stale_auth: bool = False,
+    probe_fn=None,
+    clock=time.monotonic,
+) -> CookieProbe:
+    probe_fn = probe_fn or probe_cookie
+    deadline = clock() + max(0, timeout_seconds)
+    attempted = ""
+    announced = False
+    while True:
+        if page.is_closed():
+            raise CookieRefreshError("浏览器已关闭，未完成登录。")
+        cookies = context.cookies([WEIBO_HOME_URL])
+        signature = _auth_cookie_signature(cookies)
+        signature_text = repr(signature)
+        if signature and signature_text != attempted:
+            attempted = signature_text
+            raw = _cookie_header_from_playwright(cookies)
+            result = probe_fn(raw)
+            if result.ok:
+                print("登录成功。")
+                _print_probe(result)
+                return result
+            print(f"登录态尚未生效：{result.message}")
+            if clear_stale_auth and "登录态失效" in result.message:
+                print("已清除失效的旧登录态，请重新登录。")
+                context.clear_cookies()
+                attempted = ""
+                page.goto(LOGIN_URL, wait_until="domcontentloaded", timeout=60_000)
+        page_text = _safe_page_text(page)
+        login_error = _login_error_message(page_text)
+        if login_error:
+            raise CookieRefreshError(
+                f"微博登录失败：{login_error}。请检查钥匙串中的账号密码。"
+            )
+        if not announced and _needs_human_verification(page_text):
+            print(
+                "检测到验证码或安全验证，请在打开的浏览器中完成；"
+                "脚本会继续等待登录结果。",
+                flush=True,
+            )
+            announced = True
+        if clock() >= deadline:
+            break
+        page.wait_for_timeout(max(1, poll_ms))
+    raise CookieRefreshError(f"等待浏览器登录或续期超时（{timeout_seconds} 秒）。")
+
+
+def command_browser(args: argparse.Namespace) -> int:
+    sync_playwright = _load_sync_playwright()
+    profile_dir = _prepare_profile_dir(args.profile_dir)
+    channel = _resolve_browser_channel(getattr(args, "browser_channel", None))
+
     print("将打开微博官方登录页。")
     print("你可以使用二维码、账号密码或手机验证码完成登录。")
     print("登录成功后脚本会验证并自动更新 .env；请勿关闭浏览器。")
-    deadline = time.monotonic() + args.timeout
     try:
         with sync_playwright() as playwright:
-            context = playwright.chromium.launch_persistent_context(
-                str(profile_dir),
+            context = _launch_persistent_context(
+                playwright,
+                profile_dir,
                 headless=False,
+                channel=channel,
             )
             try:
                 page = context.pages[0] if context.pages else context.new_page()
                 page.goto(LOGIN_URL, wait_until="domcontentloaded", timeout=60_000)
-                attempted_cookie = ""
-                while time.monotonic() < deadline:
-                    if page.is_closed():
-                        raise CookieRefreshError("浏览器已关闭，未完成登录。")
-                    cookies = context.cookies(["https://weibo.com/"])
-                    names = {str(cookie.get("name") or "") for cookie in cookies}
-                    if set(AUTH_COOKIES).issubset(names):
-                        raw = _cookie_header_from_playwright(cookies)
-                        if raw != attempted_cookie:
-                            attempted_cookie = raw
-                            result = probe_cookie(raw)
-                            if result.ok:
-                                print("登录成功。")
-                                _print_probe(result)
-                                _persist_verified(args.env_file, result)
-                                return 0
-                            print(f"登录态尚未生效：{result.message}")
-                            if "登录态失效" in result.message:
-                                print("已清除失效的旧登录态，请重新登录。")
-                                context.clear_cookies()
-                                page.goto(
-                                    LOGIN_URL,
-                                    wait_until="domcontentloaded",
-                                    timeout=60_000,
-                                )
-                    page.wait_for_timeout(3_000)
+                result = _wait_for_browser_cookie(
+                    context,
+                    page,
+                    timeout_seconds=args.timeout,
+                    clear_stale_auth=True,
+                )
+                _persist_verified(args.env_file, result)
+                return 0
             finally:
                 context.close()
     except CookieRefreshError:
         raise
     except Exception as exc:
         raise CookieRefreshError(
-            "浏览器启动失败。请确认已执行 "
-            "`.venv/bin/python -m playwright install chromium`。"
+            "浏览器启动或操作失败。请确认已执行 "
+            "`.venv/bin/python -m playwright install chromium`，"
+            "或使用 --browser-channel 指定已安装的 Chrome/Edge。"
             f"（{exc.__class__.__name__}）"
         ) from exc
-    raise CookieRefreshError(f"等待登录超时（{args.timeout} 秒）。")
+
+
+def _keepalive_saved_profile(args: argparse.Namespace) -> CookieProbe | None:
+    profile_dir = _profile_is_ready(args.profile_dir)
+    if profile_dir is None:
+        return None
+    sync_playwright = _load_sync_playwright()
+    channel = _resolve_browser_channel(getattr(args, "browser_channel", None))
+    settle_seconds = max(
+        0.0,
+        float(getattr(args, "settle_seconds", BROWSER_SETTLE_MS / 1000)),
+    )
+    try:
+        with sync_playwright() as playwright:
+            context = _launch_persistent_context(
+                playwright,
+                profile_dir,
+                headless=not bool(getattr(args, "headed", False)),
+                channel=channel,
+            )
+            try:
+                page = context.pages[0] if context.pages else context.new_page()
+                page.goto(
+                    WEIBO_HOME_URL,
+                    wait_until="domcontentloaded",
+                    timeout=60_000,
+                )
+                page.wait_for_timeout(int(settle_seconds * 1000))
+                cookies = context.cookies([WEIBO_HOME_URL])
+                raw = _try_cookie_header_from_playwright(cookies)
+                if not raw:
+                    return None
+                result = probe_cookie(raw)
+                _print_probe(result)
+                return result if result.ok else None
+            finally:
+                context.close()
+    except CookieRefreshError:
+        raise
+    except Exception as exc:
+        raise CookieRefreshError(
+            "固定浏览器目录续期失败。请确认 Playwright 浏览器可用，"
+            "或使用 --browser-channel 指定已安装的 Chrome/Edge。"
+            f"（{exc.__class__.__name__}）"
+        ) from exc
+
+
+def command_keepalive(args: argparse.Namespace) -> int:
+    if _profile_is_ready(args.profile_dir) is None:
+        raise CookieRefreshError(
+            "固定浏览器目录不存在或为空。请先运行 browser 完成一次登录。"
+        )
+    result = _keepalive_saved_profile(args)
+    if result is None:
+        raise CookieRefreshError(
+            "固定浏览器目录没有可用登录态。请运行 renew 自动登录或人工验证。"
+        )
+    _persist_verified(args.env_file, result)
+    return 0
+
+
+def _auto_login_with_keychain(
+    args: argparse.Namespace,
+    username: str,
+    password: str,
+) -> CookieProbe:
+    sync_playwright = _load_sync_playwright()
+    profile_dir = _prepare_profile_dir(args.profile_dir)
+    channel = _resolve_browser_channel(getattr(args, "browser_channel", None))
+    try:
+        with sync_playwright() as playwright:
+            context = _launch_persistent_context(
+                playwright,
+                profile_dir,
+                headless=False,
+                channel=channel,
+            )
+            try:
+                context.clear_cookies()
+                page = context.pages[0] if context.pages else context.new_page()
+                _fill_login_form(page, username, password)
+                return _wait_for_browser_cookie(
+                    context,
+                    page,
+                    timeout_seconds=args.timeout,
+                )
+            finally:
+                context.close()
+    except CookieRefreshError:
+        raise
+    except Exception as exc:
+        raise CookieRefreshError(
+            "自动登录浏览器启动或操作失败。请运行 browser 模式人工登录。"
+            f"（{exc.__class__.__name__}）"
+        ) from exc
 
 
 def command_renew(args: argparse.Namespace) -> int:
     try:
         raw = read_env_cookie(args.env_file)
     except CookieRefreshError:
-        return command_browser(args)
-    result = probe_cookie(raw)
-    _print_probe(result)
-    if result.ok:
+        raw = ""
+    if raw:
+        result = probe_cookie(raw)
+        _print_probe(result)
+        if result.ok:
+            _persist_verified(args.env_file, result)
+            return 0
+        print("旧 Cookie 已失效，尝试固定浏览器目录续期。", file=sys.stderr)
+
+    result = _keepalive_saved_profile(args)
+    if result is not None:
+        print("固定浏览器目录续期成功。")
         _persist_verified(args.env_file, result)
         return 0
-    print("旧 Cookie 已失效，转交浏览器登录。", file=sys.stderr)
+
+    credentials = load_keychain_credentials()
+    if credentials is not None:
+        print(
+            "将使用 macOS 钥匙串凭据打开官方登录页；"
+            "如出现验证码或短信验证，请在浏览器内完成。"
+        )
+        result = _auto_login_with_keychain(args, *credentials)
+        _persist_verified(args.env_file, result)
+        return 0
+
+    print("固定浏览器目录没有可用登录态，转交人工登录。", file=sys.stderr)
     return command_browser(args)
+
+
+def command_credentials_set(_args: argparse.Namespace) -> int:
+    print("账号密码只保存到 macOS 钥匙串，不写入项目文件，也不会回显。")
+    username = input("微博账号（手机号或邮箱）：").strip()
+    password = getpass.getpass("微博密码：")
+    save_keychain_credentials(username, password)
+    print("微博登录凭据已保存到 macOS 钥匙串。")
+    return 0
+
+
+def command_credentials_status(_args: argparse.Namespace) -> int:
+    credentials = load_keychain_credentials()
+    print("钥匙串凭据：已保存" if credentials else "钥匙串凭据：未保存")
+    return 0
+
+
+def command_credentials_delete(_args: argparse.Namespace) -> int:
+    if delete_keychain_credentials():
+        print("已删除钥匙串中的微博登录凭据。")
+        return 0
+    print("钥匙串中没有微博登录凭据。")
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -420,6 +834,58 @@ def build_parser() -> argparse.ArgumentParser:
     )
     refresh.set_defaults(handler=command_refresh)
 
+    credentials = subparsers.add_parser(
+        "credentials",
+        help="管理 macOS 钥匙串中的微博账号密码",
+    )
+    credential_subparsers = credentials.add_subparsers(
+        dest="credentials_command",
+        required=True,
+    )
+    credentials_set = credential_subparsers.add_parser(
+        "set",
+        help="交互式保存微博账号密码到 macOS 钥匙串",
+    )
+    credentials_set.set_defaults(handler=command_credentials_set)
+    credentials_status = credential_subparsers.add_parser(
+        "status",
+        help="只查询是否保存了钥匙串凭据",
+    )
+    credentials_status.set_defaults(handler=command_credentials_status)
+    credentials_delete = credential_subparsers.add_parser(
+        "delete",
+        help="删除钥匙串中的微博账号密码",
+    )
+    credentials_delete.set_defaults(handler=command_credentials_delete)
+
+    keepalive = subparsers.add_parser(
+        "keepalive",
+        help="用固定浏览器目录打开 weibo.com 并静默续期 Cookie",
+    )
+    keepalive.add_argument(
+        "--profile-dir",
+        type=Path,
+        default=DEFAULT_PROFILE_DIR,
+        help="保存浏览器登录状态的本地目录",
+    )
+    keepalive.add_argument(
+        "--browser-channel",
+        default=None,
+        help="Chrome 渠道，例如 chrome、msedge；留空自动检测",
+    )
+    keepalive.add_argument(
+        "--settle-seconds",
+        type=float,
+        default=BROWSER_SETTLE_MS / 1000,
+        help="打开首页后等待网页处理会话的秒数",
+    )
+    keepalive.add_argument(
+        "--headed",
+        action="store_true",
+        help="显示浏览器窗口，便于排查续期问题",
+    )
+    keepalive.set_defaults(handler=command_keepalive)
+
     for name, handler in (
         ("browser", command_browser),
         ("renew", command_renew),
@@ -443,6 +909,11 @@ def build_parser() -> argparse.ArgumentParser:
             type=int,
             default=300,
             help="等待登录完成的秒数",
+        )
+        command.add_argument(
+            "--browser-channel",
+            default=None,
+            help="Chrome 渠道，例如 chrome、msedge；留空自动检测",
         )
         command.set_defaults(handler=handler)
     return parser
