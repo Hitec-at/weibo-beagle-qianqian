@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -592,6 +593,246 @@ class WeiboCookieRefreshTest(unittest.TestCase):
         self.assertEqual(code, 2)
         loader.assert_not_called()
         self.assertIn("固定浏览器目录不存在或为空", stderr.getvalue())
+
+
+    def test_preflight_persists_valid_cookie_without_opening_browser(self) -> None:
+        args = SimpleNamespace(
+            env_file=Path("/tmp/.env"),
+            profile_dir=Path("/tmp/profile"),
+            browser_channel=None,
+            settle_seconds=0,
+        )
+        valid = CookieProbe(
+            True,
+            "Cookie 有效。",
+            "SUB=fresh; SUBP=fresh",
+            ("SUB", "SUBP"),
+            1,
+        )
+        with patch.object(
+            cookie_refresh,
+            "read_env_cookie",
+            return_value="SUB=old; SUBP=old",
+        ), patch.object(
+            cookie_refresh, "probe_cookie", return_value=valid
+        ), patch.object(
+            cookie_refresh, "_keepalive_saved_profile"
+        ) as keepalive, patch.object(
+            cookie_refresh, "_persist_verified"
+        ) as persist, patch.object(
+            cookie_refresh, "load_keychain_credentials"
+        ) as keychain, contextlib.redirect_stdout(
+            io.StringIO()
+        ), contextlib.redirect_stderr(io.StringIO()):
+            code = cookie_refresh.command_preflight(args)
+
+        self.assertEqual(code, 0)
+        persist.assert_called_once_with(args.env_file, valid)
+        keepalive.assert_not_called()
+        keychain.assert_not_called()
+
+
+    def test_preflight_renews_expired_cookie_from_fixed_profile_only(self) -> None:
+        args = SimpleNamespace(
+            env_file=Path("/tmp/.env"),
+            profile_dir=Path("/tmp/profile"),
+            browser_channel=None,
+            settle_seconds=0,
+        )
+        invalid = CookieProbe(
+            False,
+            "登录态失效（ok=-100）。",
+            "SUB=old; SUBP=old",
+            ("SUB", "SUBP"),
+        )
+        valid = CookieProbe(
+            True,
+            "Cookie 有效。",
+            "SUB=fresh; SUBP=fresh",
+            ("SUB", "SUBP"),
+            1,
+        )
+        output = io.StringIO()
+        stderr = io.StringIO()
+        with patch.object(
+            cookie_refresh,
+            "read_env_cookie",
+            return_value="SUB=old; SUBP=old",
+        ), patch.object(
+            cookie_refresh, "probe_cookie", return_value=invalid
+        ), patch.object(
+            cookie_refresh, "_keepalive_saved_profile", return_value=valid
+        ) as keepalive, patch.object(
+            cookie_refresh, "_persist_verified"
+        ) as persist, patch.object(
+            cookie_refresh, "load_keychain_credentials"
+        ) as keychain, patch.object(
+            cookie_refresh, "_auto_login_with_sms"
+        ) as sms_login, patch.object(
+            cookie_refresh, "_auto_login_with_keychain"
+        ) as password_login, patch.object(
+            cookie_refresh, "command_browser"
+        ) as browser_login, contextlib.redirect_stdout(
+            output
+        ), contextlib.redirect_stderr(stderr):
+            code = cookie_refresh.command_preflight(args)
+
+        self.assertEqual(code, 0)
+        keepalive.assert_called_once_with(args)
+        persist.assert_called_once_with(args.env_file, valid)
+        keychain.assert_not_called()
+        sms_login.assert_not_called()
+        password_login.assert_not_called()
+        browser_login.assert_not_called()
+        self.assertIn("固定浏览器目录续期成功", output.getvalue())
+        self.assertNotIn("fresh-sub", output.getvalue())
+        self.assertNotIn("fresh-sub", stderr.getvalue())
+
+
+    def test_preflight_stops_when_profile_cannot_renew_without_sms_login(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            invalid = CookieProbe(
+                False,
+                "登录态失效（ok=-100）。",
+                "SUB=old; SUBP=old",
+                ("SUB", "SUBP"),
+            )
+            stderr = io.StringIO()
+            with patch.object(
+                cookie_refresh,
+                "read_env_cookie",
+                return_value="SUB=old; SUBP=old",
+            ), patch.object(
+                cookie_refresh, "probe_cookie", return_value=invalid
+            ), patch.object(
+                cookie_refresh, "_keepalive_saved_profile", return_value=None
+            ), patch.object(
+                cookie_refresh,
+                "load_keychain_credentials",
+                return_value=LoginCredentials("sms", "13800138000"),
+            ) as keychain, patch.object(
+                cookie_refresh, "_auto_login_with_sms"
+            ) as sms_login, contextlib.redirect_stdout(
+                io.StringIO()
+            ), contextlib.redirect_stderr(stderr):
+                code = cookie_refresh.main(
+                    [
+                        "--env-file",
+                        str(root / ".env"),
+                        "preflight",
+                        "--profile-dir",
+                        str(root / "profile"),
+                        "--settle-seconds",
+                        "0",
+                    ]
+                )
+
+        self.assertEqual(code, 2)
+        keychain.assert_not_called()
+        sms_login.assert_not_called()
+        self.assertIn("固定浏览器目录没有可用登录态", stderr.getvalue())
+        self.assertIn("weibo_cookie_refresh.py renew", stderr.getvalue())
+        self.assertNotIn("13800138000", stderr.getvalue())
+
+
+    def test_preflight_does_not_treat_network_error_as_expired_cookie(self) -> None:
+        failure = CookieProbe(
+            False,
+            "网络请求失败：ConnectionError",
+            "SUB=old; SUBP=old",
+            ("SUB", "SUBP"),
+        )
+        stderr = io.StringIO()
+        with patch.object(
+            cookie_refresh,
+            "read_env_cookie",
+            return_value="SUB=old; SUBP=old",
+        ), patch.object(
+            cookie_refresh, "probe_cookie", return_value=failure
+        ), patch.object(
+            cookie_refresh, "_keepalive_saved_profile"
+        ) as keepalive, patch.object(
+            cookie_refresh, "_persist_verified"
+        ) as persist, contextlib.redirect_stdout(
+            io.StringIO()
+        ), contextlib.redirect_stderr(stderr):
+            code = cookie_refresh.main(
+                [
+                    "--env-file",
+                    "/tmp/.env",
+                    "preflight",
+                    "--profile-dir",
+                    "/tmp/profile",
+                ]
+            )
+
+        self.assertEqual(code, 2)
+        keepalive.assert_not_called()
+        persist.assert_not_called()
+        self.assertIn("网络请求失败", stderr.getvalue())
+        self.assertIn("未尝试交互登录", stderr.getvalue())
+
+
+    def test_daily_ops_entry_runs_preflight_before_daily_command(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            scripts_dir = root / "scripts"
+            python_bin = root / ".venv" / "bin" / "python"
+            trace_file = root / "trace.log"
+            scripts_dir.mkdir(parents=True)
+            python_bin.parent.mkdir(parents=True)
+            source = Path(__file__).resolve().parents[1] / "scripts" / "run-daily-ops.sh"
+            script = scripts_dir / "run-daily-ops.sh"
+            script.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+            script.chmod(0o755)
+            python_bin.write_text(
+                "#!/bin/sh\n"
+                'case "$1" in\n'
+                "  */weibo_cookie_refresh.py)\n"
+                '    printf "preflight\\n" >> "$TRACE_FILE"\n'
+                '    exit "${PREFLIGHT_EXIT:-0}"\n'
+                "    ;;\n"
+                "  */daily_ops.py)\n"
+                '    printf "daily\\n" >> "$TRACE_FILE"\n'
+                "    exit 0\n"
+                "    ;;\n"
+                "  *) exit 9 ;;\n"
+                "esac\n",
+                encoding="utf-8",
+            )
+            python_bin.chmod(0o755)
+            env = os.environ.copy()
+            env["TRACE_FILE"] = str(trace_file)
+
+            env["PREFLIGHT_EXIT"] = "0"
+            success = subprocess.run(
+                [str(script)],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(success.returncode, 0, success.stderr)
+            self.assertEqual(
+                trace_file.read_text(encoding="utf-8").splitlines(),
+                ["preflight", "daily"],
+            )
+
+            trace_file.unlink()
+            env["PREFLIGHT_EXIT"] = "2"
+            failed = subprocess.run(
+                [str(script)],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(failed.returncode, 2)
+            self.assertEqual(
+                trace_file.read_text(encoding="utf-8").splitlines(),
+                ["preflight"],
+            )
 
 
     def test_auto_login_with_sms_fills_phone_and_submits_terminal_code(self) -> None:
