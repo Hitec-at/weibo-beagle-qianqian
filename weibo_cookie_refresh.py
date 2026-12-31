@@ -46,6 +46,9 @@ KEYCHAIN_SERVICE = "weibo-beagle-qianqian.weibo-login"
 KEYCHAIN_ACCOUNT = "weibo"
 BROWSER_SETTLE_MS = 5_000
 BROWSER_POLL_MS = 2_000
+PASSWORD_LOGIN_MODE = "password"
+SMS_LOGIN_MODE = "sms"
+LOGIN_MODES = (PASSWORD_LOGIN_MODE, SMS_LOGIN_MODE)
 VERIFICATION_MARKERS = (
     "请完成验证",
     "安全验证",
@@ -53,7 +56,6 @@ VERIFICATION_MARKERS = (
     "接收短信验证码",
     "请输入验证码",
     "身份验证",
-    "验证码错误",
     "动态验证码",
     "双因素",
     "操作过于频繁",
@@ -65,6 +67,12 @@ LOGIN_ERROR_MARKERS = (
     "账号或密码错误",
     "帐号或密码错误",
     "密码错误",
+    "验证码错误",
+    "验证码不正确",
+    "验证码已失效",
+    "验证码过期",
+    "验证码失效",
+    "请重新获取验证码",
 )
 
 
@@ -79,6 +87,13 @@ class CookieProbe:
     cookie_header: str
     cookie_names: tuple[str, ...]
     post_count: int = 0
+
+
+@dataclass(frozen=True)
+class LoginCredentials:
+    mode: str
+    username: str
+    password: str = ""
 
 
 def parse_cookie_header(raw: str) -> tuple[OrderedDict[str, str], str]:
@@ -321,23 +336,57 @@ def _keychain_available() -> bool:
     return sys.platform == "darwin" and shutil.which("security") is not None
 
 
-def _encode_keychain_credentials(username: str, password: str) -> str:
-    payload = json.dumps(
-        {"username": username, "password": password},
+def _normalize_sms_phone(raw: str) -> str:
+    value = re.sub(r"[\s-]", "", (raw or "").strip())
+    if value.startswith("+86"):
+        value = value[3:]
+    elif value.startswith("86") and len(value) == 13:
+        value = value[2:]
+    if not re.fullmatch(r"1\d{10}", value):
+        raise CookieRefreshError("手机号格式错误，请输入 11 位中国大陆手机号。")
+    return value
+
+
+def _encode_keychain_credentials(credentials: LoginCredentials) -> str:
+    payload: dict[str, str | int] = {
+        "version": 1,
+        "mode": credentials.mode,
+        "username": credentials.username,
+    }
+    if credentials.mode == PASSWORD_LOGIN_MODE:
+        payload["password"] = credentials.password
+    serialized = json.dumps(
+        payload,
         ensure_ascii=False,
         separators=(",", ":"),
     ).encode("utf-8")
-    return base64.b64encode(payload).decode("ascii")
+    return base64.b64encode(serialized).decode("ascii")
 
 
-def save_keychain_credentials(username: str, password: str) -> None:
+def save_keychain_credentials(
+    username: str,
+    password: str = "",
+    *,
+    mode: str = PASSWORD_LOGIN_MODE,
+) -> None:
     """把登录凭据写入 macOS 钥匙串；密码不进入进程参数或日志。"""
     account = (username or "").strip()
-    if not account or not password:
-        raise CookieRefreshError("微博账号和密码不能为空。")
+    if mode not in LOGIN_MODES:
+        raise CookieRefreshError("不支持的微博登录方式。")
+    if mode == SMS_LOGIN_MODE:
+        account = _normalize_sms_phone(account)
+        credentials = LoginCredentials(mode=mode, username=account)
+    else:
+        if not account or not password:
+            raise CookieRefreshError("微博账号和密码不能为空。")
+        credentials = LoginCredentials(
+            mode=mode,
+            username=account,
+            password=password,
+        )
     if not _keychain_available():
         raise CookieRefreshError("自动保存登录凭据仅支持带 security 命令的 macOS。")
-    token = _encode_keychain_credentials(account, password)
+    token = _encode_keychain_credentials(credentials)
     command = (
         f"add-generic-password -U -a {KEYCHAIN_ACCOUNT} "
         f"-s {KEYCHAIN_SERVICE} -w {token}\n"
@@ -357,8 +406,8 @@ def save_keychain_credentials(username: str, password: str) -> None:
         raise CookieRefreshError("无法写入 macOS 钥匙串。")
 
 
-def load_keychain_credentials() -> tuple[str, str] | None:
-    """从 macOS 钥匙串读取账号密码；不存在时返回 None。"""
+def load_keychain_credentials() -> LoginCredentials | None:
+    """从 macOS 钥匙串读取登录方式和凭据；不存在时返回 None。"""
     if not _keychain_available():
         return None
     try:
@@ -384,13 +433,27 @@ def load_keychain_credentials() -> tuple[str, str] | None:
     try:
         decoded = base64.b64decode(completed.stdout.strip().encode("ascii"))
         payload = json.loads(decoded.decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise TypeError
+        mode = str(payload.get("mode") or PASSWORD_LOGIN_MODE)
         username = str(payload["username"]).strip()
-        password = str(payload["password"])
     except (ValueError, KeyError, TypeError) as exc:
         raise CookieRefreshError("钥匙串中的微博登录凭据格式无效。") from exc
-    if not username or not password:
-        raise CookieRefreshError("钥匙串中的微博登录凭据不完整。")
-    return username, password
+    if mode == SMS_LOGIN_MODE:
+        return LoginCredentials(
+            mode=mode,
+            username=_normalize_sms_phone(username),
+        )
+    if mode == PASSWORD_LOGIN_MODE:
+        password = str(payload.get("password") or "")
+        if not username or not password:
+            raise CookieRefreshError("钥匙串中的微博登录凭据不完整。")
+        return LoginCredentials(
+            mode=mode,
+            username=username,
+            password=password,
+        )
+    raise CookieRefreshError("钥匙串中的微博登录方式不受支持。")
 
 
 def delete_keychain_credentials() -> bool:
@@ -436,7 +499,7 @@ def command_refresh(args: argparse.Namespace) -> int:
     _print_probe(result)
     if not result.ok:
         print(
-            "旧 Cookie 已无法自行续期。请使用 browser 模式重新登录。",
+            "旧 Cookie 已无法自行续期。请使用 renew 或 browser 模式重新登录。",
             file=sys.stderr,
         )
         return 2
@@ -563,11 +626,44 @@ def _fill_login_form(page, username: str, password: str) -> None:
     page.get_by_role("button", name="登录", exact=True).click(timeout=15_000)
 
 
+def _request_sms_login_code(page, phone: str) -> None:
+    page.goto(LOGIN_URL, wait_until="domcontentloaded", timeout=60_000)
+    page.get_by_text("验证码登录", exact=True).click(timeout=15_000)
+    page.get_by_placeholder("手机号").fill(phone, timeout=15_000)
+    page.get_by_text("获取验证码", exact=True).click(timeout=15_000)
+
+
+def _normalize_sms_code(raw: str) -> str:
+    value = re.sub(r"\s+", "", raw or "")
+    if not re.fullmatch(r"\d{4,8}", value):
+        raise CookieRefreshError("短信验证码格式错误，应为 4 至 8 位数字。")
+    return value
+
+
+def _read_sms_code(reader=None) -> str:
+    reader = reader or getpass.getpass
+    while True:
+        try:
+            raw = reader("短信验证码（输入不回显）：")
+        except EOFError as exc:
+            raise CookieRefreshError("未读取到短信验证码。") from exc
+        try:
+            return _normalize_sms_code(raw)
+        except CookieRefreshError as exc:
+            print(f"{exc}请重新输入。", file=sys.stderr)
+
+
+def _fill_sms_login_code(page, code: str) -> None:
+    page.get_by_placeholder("验证码").fill(code, timeout=15_000)
+    page.get_by_role("button", name="登录/注册", exact=True).click(timeout=15_000)
+
+
 def _wait_for_browser_cookie(
     context,
     page,
     *,
     timeout_seconds: int,
+    failure_hint: str = "请检查钥匙串中的账号密码。",
     poll_ms: int = BROWSER_POLL_MS,
     clear_stale_auth: bool = False,
     probe_fn=None,
@@ -600,9 +696,7 @@ def _wait_for_browser_cookie(
         page_text = _safe_page_text(page)
         login_error = _login_error_message(page_text)
         if login_error:
-            raise CookieRefreshError(
-                f"微博登录失败：{login_error}。请检查钥匙串中的账号密码。"
-            )
+            raise CookieRefreshError(f"微博登录失败：{login_error}。{failure_hint}")
         if not announced and _needs_human_verification(page_text):
             print(
                 "检测到验证码或安全验证，请在打开的浏览器中完成；"
@@ -704,7 +798,7 @@ def _keepalive_saved_profile(args: argparse.Namespace) -> CookieProbe | None:
 def command_keepalive(args: argparse.Namespace) -> int:
     if _profile_is_ready(args.profile_dir) is None:
         raise CookieRefreshError(
-            "固定浏览器目录不存在或为空。请先运行 browser 完成一次登录。"
+            "固定浏览器目录不存在或为空。请先运行 renew 或 browser 完成一次登录。"
         )
     result = _keepalive_saved_profile(args)
     if result is None:
@@ -751,6 +845,53 @@ def _auto_login_with_keychain(
         ) from exc
 
 
+def _auto_login_with_sms(
+    args: argparse.Namespace,
+    phone: str,
+    *,
+    code_reader=None,
+) -> CookieProbe:
+    sync_playwright = _load_sync_playwright()
+    profile_dir = _prepare_profile_dir(args.profile_dir)
+    channel = _resolve_browser_channel(getattr(args, "browser_channel", None))
+    try:
+        with sync_playwright() as playwright:
+            context = _launch_persistent_context(
+                playwright,
+                profile_dir,
+                headless=False,
+                channel=channel,
+            )
+            try:
+                context.clear_cookies()
+                page = context.pages[0] if context.pages else context.new_page()
+                _request_sms_login_code(page, phone)
+                print(
+                    "已请求短信验证码。如浏览器出现安全验证，请先完成验证并按页面提示"
+                    "获取验证码；随后在终端输入收到的短信验证码。",
+                    flush=True,
+                )
+                code = _normalize_sms_code(
+                    code_reader() if code_reader is not None else _read_sms_code()
+                )
+                _fill_sms_login_code(page, code)
+                return _wait_for_browser_cookie(
+                    context,
+                    page,
+                    timeout_seconds=args.timeout,
+                    failure_hint="请重新运行 renew 获取新的验证码。",
+                )
+            finally:
+                context.close()
+    except CookieRefreshError:
+        raise
+    except Exception as exc:
+        raise CookieRefreshError(
+            "短信登录浏览器启动或操作失败。请运行 browser 模式人工登录。"
+            f"（{exc.__class__.__name__}）"
+        ) from exc
+
+
 def command_renew(args: argparse.Namespace) -> int:
     try:
         raw = read_env_cookie(args.env_file)
@@ -772,11 +913,22 @@ def command_renew(args: argparse.Namespace) -> int:
 
     credentials = load_keychain_credentials()
     if credentials is not None:
-        print(
-            "将使用 macOS 钥匙串凭据打开官方登录页；"
-            "如出现验证码或短信验证，请在浏览器内完成。"
-        )
-        result = _auto_login_with_keychain(args, *credentials)
+        if credentials.mode == SMS_LOGIN_MODE:
+            print(
+                "将使用 macOS 钥匙串中的手机号打开官方验证码登录页；"
+                "图形验证或风控仍需在打开的浏览器内完成。"
+            )
+            result = _auto_login_with_sms(args, credentials.username)
+        else:
+            print(
+                "将使用 macOS 钥匙串凭据打开官方登录页；"
+                "如出现验证码或短信验证，请在浏览器内完成。"
+            )
+            result = _auto_login_with_keychain(
+                args,
+                credentials.username,
+                credentials.password,
+            )
         _persist_verified(args.env_file, result)
         return 0
 
@@ -784,18 +936,31 @@ def command_renew(args: argparse.Namespace) -> int:
     return command_browser(args)
 
 
-def command_credentials_set(_args: argparse.Namespace) -> int:
+def command_credentials_set(args: argparse.Namespace) -> int:
+    mode = getattr(args, "mode", PASSWORD_LOGIN_MODE)
+    if mode == SMS_LOGIN_MODE:
+        print("手机号只保存到 macOS 钥匙串；短信验证码不会保存，也不会回显。")
+        raw_phone = input("微博绑定手机号（可带 +86）：").strip()
+        save_keychain_credentials(raw_phone, mode=SMS_LOGIN_MODE)
+        print("短信登录手机号已保存到 macOS 钥匙串。")
+        return 0
+
     print("账号密码只保存到 macOS 钥匙串，不写入项目文件，也不会回显。")
     username = input("微博账号（手机号或邮箱）：").strip()
     password = getpass.getpass("微博密码：")
-    save_keychain_credentials(username, password)
-    print("微博登录凭据已保存到 macOS 钥匙串。")
+    save_keychain_credentials(username, password, mode=PASSWORD_LOGIN_MODE)
+    print("账号密码登录凭据已保存到 macOS 钥匙串。")
     return 0
 
 
 def command_credentials_status(_args: argparse.Namespace) -> int:
     credentials = load_keychain_credentials()
-    print("钥匙串凭据：已保存" if credentials else "钥匙串凭据：未保存")
+    if credentials is None:
+        print("钥匙串凭据：未保存")
+    elif credentials.mode == SMS_LOGIN_MODE:
+        print("钥匙串凭据：已保存（手机短信验证码登录）")
+    else:
+        print("钥匙串凭据：已保存（账号密码登录）")
     return 0
 
 
@@ -836,7 +1001,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     credentials = subparsers.add_parser(
         "credentials",
-        help="管理 macOS 钥匙串中的微博账号密码",
+        help="管理 macOS 钥匙串中的微博登录凭据",
     )
     credential_subparsers = credentials.add_subparsers(
         dest="credentials_command",
@@ -844,7 +1009,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     credentials_set = credential_subparsers.add_parser(
         "set",
-        help="交互式保存微博账号密码到 macOS 钥匙串",
+        help="交互式保存微博登录凭据到 macOS 钥匙串",
+    )
+    credentials_set.add_argument(
+        "--mode",
+        choices=LOGIN_MODES,
+        default=PASSWORD_LOGIN_MODE,
+        help="password 为账号密码登录，sms 为手机短信验证码登录",
     )
     credentials_set.set_defaults(handler=command_credentials_set)
     credentials_status = credential_subparsers.add_parser(
@@ -854,7 +1025,7 @@ def build_parser() -> argparse.ArgumentParser:
     credentials_status.set_defaults(handler=command_credentials_status)
     credentials_delete = credential_subparsers.add_parser(
         "delete",
-        help="删除钥匙串中的微博账号密码",
+        help="删除钥匙串中的微博登录凭据",
     )
     credentials_delete.set_defaults(handler=command_credentials_delete)
 
