@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import base64
 import contextlib
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -18,6 +20,7 @@ import weibo_cookie_refresh as cookie_refresh
 from weibo_cookie_refresh import (
     CookieRefreshError,
     CookieProbe,
+    LoginCredentials,
     _cookie_header_from_playwright,
     format_cookie_header,
     parse_cookie_header,
@@ -297,12 +300,75 @@ class WeiboCookieRefreshTest(unittest.TestCase):
             loaded = cookie_refresh.load_keychain_credentials()
             deleted = cookie_refresh.delete_keychain_credentials()
 
-        self.assertEqual(loaded, ("user@example.com", password))
+        self.assertEqual(
+            loaded,
+            LoginCredentials(
+                mode="password",
+                username="user@example.com",
+                password=password,
+            ),
+        )
         self.assertTrue(deleted)
         save_args, save_input = fake_security.calls[0]
         self.assertEqual(save_args, ["security", "-i"])
         self.assertNotIn(password, " ".join(save_args))
         self.assertNotIn(password, save_input or "")
+
+
+    def test_keychain_roundtrips_sms_phone_without_password(self) -> None:
+        fake_security = _FakeSecurity()
+
+        with patch.object(
+            cookie_refresh, "_keychain_available", return_value=True
+        ), patch.object(
+            cookie_refresh.subprocess, "run", side_effect=fake_security
+        ):
+            cookie_refresh.save_keychain_credentials(
+                "+86 138-0013-8000",
+                mode="sms",
+            )
+            loaded = cookie_refresh.load_keychain_credentials()
+
+        self.assertEqual(
+            loaded,
+            LoginCredentials(mode="sms", username="13800138000"),
+        )
+        save_args, save_input = fake_security.calls[0]
+        self.assertEqual(save_args, ["security", "-i"])
+        self.assertNotIn("13800138000", " ".join(save_args))
+        self.assertNotIn("13800138000", save_input or "")
+
+
+    def test_loads_legacy_password_keychain_payload(self) -> None:
+        fake_security = _FakeSecurity()
+        legacy = json.dumps(
+            {"username": "user@example.com", "password": "legacy-pass"}
+        ).encode("utf-8")
+        fake_security.token = base64.b64encode(legacy).decode("ascii")
+
+        with patch.object(
+            cookie_refresh, "_keychain_available", return_value=True
+        ), patch.object(
+            cookie_refresh.subprocess, "run", side_effect=fake_security
+        ):
+            loaded = cookie_refresh.load_keychain_credentials()
+
+        self.assertEqual(
+            loaded,
+            LoginCredentials(
+                mode="password",
+                username="user@example.com",
+                password="legacy-pass",
+            ),
+        )
+
+
+    def test_sms_phone_normalization_rejects_invalid_without_echoing(self) -> None:
+        with self.assertRaises(CookieRefreshError) as raised:
+            cookie_refresh._normalize_sms_phone("not-a-phone")
+
+        self.assertIn("手机号格式错误", str(raised.exception))
+        self.assertNotIn("not-a-phone", str(raised.exception))
 
 
     def test_keychain_invalid_payload_returns_safe_error(self) -> None:
@@ -337,6 +403,44 @@ class WeiboCookieRefreshTest(unittest.TestCase):
                 ("click", "登录"),
             ],
         )
+
+
+    def test_sms_login_form_requests_code_and_submits_it(self) -> None:
+        page = _FakePage()
+
+        cookie_refresh._request_sms_login_code(page, "13800138000")
+        cookie_refresh._fill_sms_login_code(page, "123456")
+
+        self.assertEqual(
+            page.events,
+            [
+                ("goto", cookie_refresh.LOGIN_URL),
+                ("text", "验证码登录", True),
+                ("click", "验证码登录"),
+                ("placeholder", "手机号"),
+                ("fill", "手机号", "13800138000"),
+                ("text", "获取验证码", True),
+                ("click", "获取验证码"),
+                ("placeholder", "验证码"),
+                ("fill", "验证码", "123456"),
+                ("role", "button", "登录/注册", True),
+                ("click", "登录/注册"),
+            ],
+        )
+
+
+    def test_read_sms_code_reprompts_without_printing_code(self) -> None:
+        values = iter(["bad", "12 34 56"])
+        stderr = io.StringIO()
+
+        with contextlib.redirect_stderr(stderr):
+            code = cookie_refresh._read_sms_code(
+                lambda _prompt: next(values)
+            )
+
+        self.assertEqual(code, "123456")
+        self.assertIn("格式错误", stderr.getvalue())
+        self.assertNotIn("123456", stderr.getvalue())
 
 
     def test_wait_for_browser_cookie_pauses_for_human_verification_then_succeeds(self) -> None:
@@ -391,6 +495,24 @@ class WeiboCookieRefreshTest(unittest.TestCase):
             )
 
         self.assertIn("用户名或密码错误", str(raised.exception))
+
+
+    def test_wait_for_browser_cookie_stops_on_wrong_sms_code(self) -> None:
+        context = _FakeContext([])
+        context.page.page_text = "验证码错误，请重新获取验证码"
+
+        with self.assertRaises(CookieRefreshError) as raised:
+            cookie_refresh._wait_for_browser_cookie(
+                context,
+                context.page,
+                timeout_seconds=5,
+                poll_ms=1,
+                failure_hint="请重新运行 renew 获取新的验证码。",
+            )
+
+        message = str(raised.exception)
+        self.assertIn("验证码错误", message)
+        self.assertIn("重新运行 renew", message)
 
 
     def test_keepalive_uses_fixed_profile_and_only_persists_verified_cookie(self) -> None:
@@ -472,6 +594,79 @@ class WeiboCookieRefreshTest(unittest.TestCase):
         self.assertIn("固定浏览器目录不存在或为空", stderr.getvalue())
 
 
+    def test_auto_login_with_sms_fills_phone_and_submits_terminal_code(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            args = SimpleNamespace(
+                profile_dir=Path(temporary) / "profile",
+                timeout=7,
+                browser_channel=None,
+            )
+            context = _FakeContext()
+            fake_playwright = _FakeSyncPlaywright()
+            fake_playwright.context = context
+            fake_playwright.chromium = SimpleNamespace(
+                launch_persistent_context=fake_playwright.launch
+            )
+            valid = CookieProbe(
+                True,
+                "Cookie 有效。",
+                "SUB=fresh; SUBP=fresh",
+                ("SUB", "SUBP"),
+                1,
+            )
+            output = io.StringIO()
+            with patch.object(
+                cookie_refresh,
+                "_load_sync_playwright",
+                return_value=lambda: fake_playwright,
+            ), patch.object(
+                cookie_refresh,
+                "_resolve_browser_channel",
+                return_value="msedge",
+            ), patch.object(
+                cookie_refresh,
+                "_wait_for_browser_cookie",
+                return_value=valid,
+            ) as waiter, contextlib.redirect_stdout(output):
+                result = cookie_refresh._auto_login_with_sms(
+                    args,
+                    "13800138000",
+                    code_reader=lambda: " 123456 ",
+                )
+
+            self.assertIs(result, valid)
+            self.assertEqual(context.cleared, 1)
+            self.assertEqual(
+                fake_playwright.launch_kwargs,
+                {"headless": False, "channel": "msedge"},
+            )
+            self.assertEqual(
+                context.page.events,
+                [
+                    ("goto", cookie_refresh.LOGIN_URL),
+                    ("text", "验证码登录", True),
+                    ("click", "验证码登录"),
+                    ("placeholder", "手机号"),
+                    ("fill", "手机号", "13800138000"),
+                    ("text", "获取验证码", True),
+                    ("click", "获取验证码"),
+                    ("placeholder", "验证码"),
+                    ("fill", "验证码", "123456"),
+                    ("role", "button", "登录/注册", True),
+                    ("click", "登录/注册"),
+                ],
+            )
+            waiter.assert_called_once_with(
+                context,
+                context.page,
+                timeout_seconds=7,
+                failure_hint="请重新运行 renew 获取新的验证码。",
+            )
+            self.assertIn("已请求短信验证码", output.getvalue())
+            self.assertNotIn("13800138000", output.getvalue())
+            self.assertNotIn("123456", output.getvalue())
+
+
     def test_renew_falls_back_from_old_cookie_to_profile_then_keychain(self) -> None:
         args = SimpleNamespace(
             env_file=Path("/tmp/.env"),
@@ -493,7 +688,9 @@ class WeiboCookieRefreshTest(unittest.TestCase):
         ), patch.object(
             cookie_refresh, "_keepalive_saved_profile", return_value=None
         ), patch.object(
-            cookie_refresh, "load_keychain_credentials", return_value=("user", "pass")
+            cookie_refresh,
+            "load_keychain_credentials",
+            return_value=LoginCredentials("password", "user", "pass"),
         ), patch.object(
             cookie_refresh, "_auto_login_with_keychain", return_value=valid
         ) as auto_login, patch.object(
@@ -505,6 +702,50 @@ class WeiboCookieRefreshTest(unittest.TestCase):
 
         self.assertEqual(code, 0)
         auto_login.assert_called_once_with(args, "user", "pass")
+        persist.assert_called_once_with(args.env_file, valid)
+
+
+    def test_renew_dispatches_saved_sms_mode_to_sms_login(self) -> None:
+        args = SimpleNamespace(
+            env_file=Path("/tmp/.env"),
+            profile_dir=Path("/tmp/profile"),
+            timeout=1,
+            browser_channel=None,
+        )
+        invalid = CookieProbe(False, "登录态失效（ok=-100）。", "", ("SUB", "SUBP"))
+        valid = CookieProbe(
+            True,
+            "Cookie 有效。",
+            "SUB=fresh; SUBP=fresh",
+            ("SUB", "SUBP"),
+            1,
+        )
+        with patch.object(
+            cookie_refresh,
+            "read_env_cookie",
+            return_value="SUB=old; SUBP=old",
+        ), patch.object(
+            cookie_refresh, "probe_cookie", return_value=invalid
+        ), patch.object(
+            cookie_refresh, "_keepalive_saved_profile", return_value=None
+        ), patch.object(
+            cookie_refresh,
+            "load_keychain_credentials",
+            return_value=LoginCredentials("sms", "13800138000"),
+        ), patch.object(
+            cookie_refresh, "_auto_login_with_sms", return_value=valid
+        ) as sms_login, patch.object(
+            cookie_refresh, "_auto_login_with_keychain"
+        ) as password_login, patch.object(
+            cookie_refresh, "_persist_verified"
+        ) as persist, contextlib.redirect_stdout(
+            io.StringIO()
+        ), contextlib.redirect_stderr(io.StringIO()):
+            code = cookie_refresh.command_renew(args)
+
+        self.assertEqual(code, 0)
+        sms_login.assert_called_once_with(args, "13800138000")
+        password_login.assert_not_called()
         persist.assert_called_once_with(args.env_file, valid)
 
 
@@ -539,6 +780,46 @@ class WeiboCookieRefreshTest(unittest.TestCase):
         self.assertEqual(code, 0)
         load_credentials.assert_not_called()
         persist.assert_called_once_with(args.env_file, valid)
+
+
+    def test_credentials_set_supports_sms_mode_without_printing_phone(self) -> None:
+        args = SimpleNamespace(mode="sms")
+        output = io.StringIO()
+
+        with patch("builtins.input", return_value="+86 138-0013-8000"), patch.object(
+            cookie_refresh, "save_keychain_credentials"
+        ) as save, contextlib.redirect_stdout(output):
+            code = cookie_refresh.command_credentials_set(args)
+
+        self.assertEqual(code, 0)
+        save.assert_called_once_with("+86 138-0013-8000", mode="sms")
+        self.assertIn("短信登录手机号已保存", output.getvalue())
+        self.assertNotIn("13800138000", output.getvalue())
+
+
+    def test_credentials_status_reports_mode_without_printing_phone(self) -> None:
+        output = io.StringIO()
+        with patch.object(
+            cookie_refresh,
+            "load_keychain_credentials",
+            return_value=LoginCredentials("sms", "13800138000"),
+        ), contextlib.redirect_stdout(output):
+            code = cookie_refresh.command_credentials_status(
+                SimpleNamespace()
+            )
+
+        self.assertEqual(code, 0)
+        self.assertIn("手机短信验证码登录", output.getvalue())
+        self.assertNotIn("13800138000", output.getvalue())
+
+
+    def test_cli_parser_accepts_sms_credentials_mode(self) -> None:
+        args = cookie_refresh.build_parser().parse_args(
+            ["credentials", "set", "--mode", "sms"]
+        )
+
+        self.assertEqual(args.mode, "sms")
+        self.assertIs(args.handler, cookie_refresh.command_credentials_set)
 
 
 if __name__ == "__main__":
